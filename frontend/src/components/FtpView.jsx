@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import api from '../services/api';
+import ServiceConfigPanel from './ServiceConfigPanel';
 import { useSessionOperations } from '../context/SessionOperationsContext';
 import { formatDateTime } from '../utils/formatDate';
 
@@ -55,7 +56,16 @@ function formatFtpDate(value) {
   return raw;
 }
 
-export default function FtpView({ canUpload }) {
+export default function FtpView({ canUpload, canReadFiles, userRole }) {
+  return (
+    <div className="space-y-6">
+      {canReadFiles && <FileOperations canUpload={canUpload} />}
+      <ServiceConfigPanel serviceName="vsftpd" userRole={userRole} />
+    </div>
+  );
+}
+
+function FileOperations({ canUpload }) {
   const [files, setFiles] = useState([]);
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);

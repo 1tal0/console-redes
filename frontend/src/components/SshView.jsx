@@ -1,8 +1,22 @@
 import React, { useState, useEffect } from 'react';
 import api from '../services/api';
+import ServiceConfigPanel from './ServiceConfigPanel';
 import { useSessionOperations } from '../context/SessionOperationsContext';
 
-export default function SshView({ canChangeHostname }) {
+export default function SshView({ canChangeHostname, canReadSsh, userRole }) {
+  return (
+    <div className="space-y-6">
+      {canReadSsh && <SshOperations canChangeHostname={canChangeHostname} />}
+      <p className="rounded-lg border border-indigo-500/30 bg-slate-800 p-4 text-sm text-slate-200">
+        <strong>Recuperação local do SSH.</strong> O backend executa a restauração no Debian e pode iniciar
+        o serviço via systemd mesmo com o canal SSH indisponível, desde que a API do console esteja acessível.
+      </p>
+      <ServiceConfigPanel serviceName="ssh" userRole={userRole} />
+    </div>
+  );
+}
+
+function SshOperations({ canChangeHostname }) {
   const [sshInfo, setSshInfo] = useState(null);
   const [newHostname, setNewHostname] = useState('servidor-n2-teste');
   const [loading, setLoading] = useState(true);

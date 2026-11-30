@@ -48,7 +48,8 @@ const TABS_BY_ROLE = {
   leitor: [
     { id: 'dashboard', label: 'Observabilidade' },
     { id: 'files', label: 'Arquivos & FTP' },
-    { id: 'mail', label: 'Correio E-mail' }
+    { id: 'mail', label: 'Correio E-mail' },
+    { id: 'ssh', label: 'OpenSSH' }
   ]
 };
 
@@ -65,9 +66,6 @@ const TAB_ICONS = {
 };
 
 const OPERATOR_TABS = {
-  files: 'ftp.read',
-  mail: 'mail.read',
-  ssh: 'ssh.read',
   logs: 'logs.read'
 };
 
@@ -333,9 +331,9 @@ export default function App() {
           <main className="flex-1 p-3 md:p-6 w-full max-w-7xl mx-auto">
             {selectedTab === 'dashboard' && <DashboardView />}
             {allowedTabIds.includes('services') && <ServicesView active={selectedTab === 'services'} can={can} />}
-            {selectedTab === 'files' && <FtpView canUpload={can('ftp.upload')} />}
-            {selectedTab === 'mail' && <MailView canSend={can('mail.send')} />}
-            {selectedTab === 'ssh' && <SshView canChangeHostname={can('ssh.hostname')} />}
+            {selectedTab === 'files' && <FtpView canUpload={can('ftp.upload')} canReadFiles={user.role !== 'operador' || can('ftp.read')} userRole={user.role} />}
+            {selectedTab === 'mail' && <MailView canSend={can('mail.send')} canReadMail={user.role !== 'operador' || can('mail.read')} userRole={user.role} />}
+            {selectedTab === 'ssh' && <SshView canChangeHostname={can('ssh.hostname')} canReadSsh={can('ssh.read')} userRole={user.role} />}
             {selectedTab === 'logs' && <LogsView />}
             {selectedTab === 'users' && <UsersView />}
             {selectedTab === 'audit' && <AuditView />}

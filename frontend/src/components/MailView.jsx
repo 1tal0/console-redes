@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import api from '../services/api';
+import ServiceConfigPanel from './ServiceConfigPanel';
 import { Mail, Mails, Send, SendHorizontal, CloudSync, Reply, X } from 'lucide-react';
 import { formatDateTime } from '../utils/formatDate';
 import { useSessionOperations } from '../context/SessionOperationsContext';
@@ -7,7 +8,35 @@ import { useSessionOperations } from '../context/SessionOperationsContext';
 // Formata datas; evita exibir 1970 quando a mensagem não tem data
 const formatDate = (date) => formatDateTime(date);
 
-export default function MailView({ canSend }) {
+export default function MailView({ canSend, canReadMail, userRole }) {
+  const [showConfig, setShowConfig] = useState(!canReadMail);
+  const configOnly = showConfig || !canReadMail;
+
+  return (
+    <div className="space-y-4">
+      {canReadMail && (
+        <div className="flex flex-wrap gap-2">
+          {[['Caixas de e-mail', false], ['Configurações e fila', true]].map(([label, config]) => (
+            <button key={label} type="button" aria-pressed={configOnly === config}
+              onClick={() => setShowConfig(config)}
+              className={`rounded border border-slate-700 px-3 py-2 text-sm ${configOnly === config ? 'bg-indigo-600 text-white' : 'bg-slate-800 text-slate-200'}`}>
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
+      {canReadMail && <div hidden={configOnly}><MailClient canSend={canSend} /></div>}
+      {configOnly && (
+        <div className="space-y-4">
+          <ServiceConfigPanel serviceName="postfix" userRole={userRole} />
+          <ServiceConfigPanel serviceName="dovecot" userRole={userRole} />
+        </div>
+      )}
+    </div>
+  );
+}
+
+function MailClient({ canSend }) {
   const { startOperation, finishOperation } = useSessionOperations();
   // Estado da Sessão do Cliente de E-mail
   const [session, setSession] = useState(null); // { account, password }
