@@ -22,6 +22,7 @@ const userRoutes = require('./routes/userRoutes');
 const serviceRoutes = require('./routes/serviceRoutes');
 const auditRoutes = require('./routes/auditRoutes');
 const configRoutes = require('./routes/configRoutes');
+const dnsRoutes = require('./routes/dnsRoutes');
 const { auditRequest } = require('./middleware/auditMiddleware');
 
 const app = express();
@@ -41,6 +42,7 @@ app.use('/api/users', userRoutes);
 app.use('/api/services', serviceRoutes);
 app.use('/api/audit', auditRoutes);
 app.use('/api/configs', configRoutes);
+app.use('/api/dns', dnsRoutes);
 
 app.get('/api/health', (req, res) => {
   res.json({ status: 'online', server: 'Debian 13', timestamp: new Date() });

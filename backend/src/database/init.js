@@ -11,6 +11,18 @@ const db = new sqlite3.Database(dbPath);
 db.serialize(async () => {
   createAuditSchema(db);
   createConfigSchema(db);
+  db.run(`CREATE TABLE IF NOT EXISTS dns_zone_versions (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    operation TEXT NOT NULL CHECK(operation IN ('create', 'update', 'delete', 'restore')),
+    status TEXT NOT NULL CHECK(status IN ('applied', 'failed')),
+    created_by TEXT NOT NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    backup TEXT,
+    before_snapshot TEXT,
+    after_snapshot TEXT,
+    forward_serial INTEGER,
+    reverse_serial INTEGER
+  )`);
   // Criar Tabela de Utilizadores
   db.run(`
     CREATE TABLE IF NOT EXISTS users (

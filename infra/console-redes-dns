@@ -1,0 +1,318 @@
+#!/usr/bin/python3 -I
+"""Local BIND adapter. Install as a root-owned executable outside the checkout."""
+import fcntl
+import ipaddress
+import json
+import os
+from pathlib import Path
+import re
+import stat
+import subprocess
+import sys
+import tempfile
+import time
+from datetime import datetime, timezone
+from uuid import uuid4
+
+FORWARD = 'empresa.test'
+REVERSE = '100.168.192.in-addr.arpa'
+FILES = {FORWARD: Path('/etc/bind/db.empresa.test'), REVERSE: Path('/etc/bind/db.192.168.100')}
+BACKUPS = Path('/var/backups/console-redes/dns')
+LABEL = re.compile(r'[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?', re.ASCII)
+EDITABLE = {'A', 'MX', 'CNAME'}
+
+
+class Failure(Exception):
+    def __init__(self, status, message):
+        self.status = status
+        super().__init__(message)
+
+
+def command(*args):
+    return subprocess.run(args, check=True, timeout=15, stdin=subprocess.DEVNULL,
+                          stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                          env={'PATH': '/usr/sbin:/usr/bin:/sbin:/bin', 'LC_ALL': 'C'}).stdout
+
+
+def fqdn(value, relative=False):
+    if not isinstance(value, str) or len(value) > 254:
+        raise Failure(400, 'Nome DNS inválido.')
+    name = value.lower().removesuffix('.')
+    if relative and value == '@':
+        return FORWARD + '.'
+    if relative and '.' not in name:
+        name += '.' + FORWARD
+    if len(name) > 253 or not all(LABEL.fullmatch(label) for label in name.split('.')):
+        raise Failure(400, 'Nome DNS inválido.')
+    if relative and name != FORWARD and not name.endswith('.' + FORWARD):
+        raise Failure(400, 'O nome deve pertencer à zona empresa.test.')
+    return name + '.'
+
+
+def integer(value, low, high):
+    if type(value) is not int or not low <= value <= high:
+        raise Failure(400, 'TTL ou prioridade fora da faixa permitida.')
+    return value
+
+
+def record(fields):
+    if type(fields) is not dict or set(fields) - {'name', 'type', 'value', 'ttl', 'priority'}:
+        raise Failure(400, 'Registro inválido.')
+    kind = fields.get('type')
+    if type(kind) is not str or kind not in EDITABLE:
+        raise Failure(400, 'Somente A, MX e CNAME podem ser editados.')
+    owner = fqdn(fields.get('name'), relative=True)
+    value = fields.get('value')
+    if kind == 'A':
+        try:
+            value = str(ipaddress.IPv4Address(value)) if isinstance(value, str) else None
+        except ValueError:
+            value = None
+        if value is None:
+            raise Failure(400, 'Endereço IPv4 inválido.')
+    else:
+        value = fqdn(value)
+        if kind == 'MX':
+            value = str(integer(fields.get('priority'), 0, 65535)) + ' ' + value
+    return [owner, integer(fields.get('ttl'), 0, 2147483647), 'IN', kind, value]
+
+
+def file_data(path, private=False):
+    with os.fdopen(os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK), 'rb') as file:
+        info = os.fstat(file.fileno())
+        if (not stat.S_ISREG(info.st_mode) or info.st_uid != 0 or info.st_mode & (0o077 if private else 0o022)
+                or info.st_size > 512 * 1024):
+            raise Failure(502, 'Arquivo DNS ausente ou com permissões inadequadas.')
+        return file.read(), info
+
+
+def canonical(zone, path):
+    output = command('/usr/bin/named-checkzone', '-q', '-D', '-s', 'full', '-w', '/etc/bind', '-o', '-', zone, str(path))
+    rows = []
+    for line in output.decode('utf-8').splitlines():
+        if not line.strip() or line.lstrip().startswith(';'):
+            continue
+        owner, ttl, dns_class, kind, value = line.split(None, 4)
+        if dns_class != 'IN':
+            raise Failure(502, 'Classe DNS incompatível com a zona gerenciada.')
+        rows.append([owner.lower(), int(ttl), dns_class, kind, value])
+    soa(rows)
+    return rows
+
+
+def soa(rows):
+    return next(row for row in rows if row[3] == 'SOA')
+
+
+def serial(rows):
+    return int(soa(rows)[4].split()[2])
+
+
+def increment(rows, current):
+    today = int(datetime.now(timezone.utc).strftime('%Y%m%d')) * 100
+    if current >= today + 99:
+        raise Failure(409, 'Serial futuro ou limite diário alcançado. Revise o SOA pelo console local.')
+    values = soa(rows)[4].split()
+    values[2] = str(max(today, current + 1))
+    soa(rows)[4] = ' '.join(values)
+
+
+def reverse_owner(address):
+    ip = ipaddress.IPv4Address(address)
+    return ip.reverse_pointer + '.' if ip in NETWORK else None
+
+
+NETWORK = ipaddress.IPv4Network('192.168.100.0/24')
+
+
+def synchronize_ptr(forward, reverse, old, new):
+    if old and old[3] == 'A':
+        owner = reverse_owner(old[4])
+        for row in list(reverse):
+            if row[0] == owner and row[3] == 'PTR' and row[4].lower() == old[0]:
+                candidates = [r for r in forward if r[3] == 'A' and r[4] == old[4]]
+                reverse.remove(row)
+                if candidates:
+                    target = new if new in candidates else candidates[0]
+                    reverse.append([owner, target[1], 'IN', 'PTR', target[0]])
+    if new and new[3] == 'A':
+        owner = reverse_owner(new[4])
+        if owner and not any(r[0] == owner and r[3] == 'PTR' for r in reverse):
+            reverse.append([owner, new[1], 'IN', 'PTR', new[0]])
+
+
+def identity(row):
+    owner, _, _, kind, value = row
+    return owner, kind, value.lower() if kind in {'CNAME', 'MX', 'PTR'} else value
+
+
+def edit(zones, payload):
+    forward, reverse = zones[FORWARD], zones[REVERSE]
+    operation = payload['operation']
+    old = None
+    new = record(payload.get('record')) if operation != 'delete' else None
+    if operation != 'create':
+        original = record(payload.get('original'))
+        old = next((row for row in forward if identity(row) == identity(original) and row[1] == original[1]), None)
+        if old is None:
+            raise Failure(409, 'O registro mudou ou foi removido. Atualize a lista.')
+        forward.remove(old)
+    if new:
+        if any(identity(row) == identity(new) for row in forward):
+            raise Failure(400, 'Registro duplicado.')
+        for row in forward:
+            if row[0] == new[0] and ('CNAME' in {row[3], new[3]}):
+                raise Failure(400, 'CNAME não pode coexistir com outro registro do mesmo nome.')
+            if row[0] == new[0] and row[3] == new[3] and row[1] != new[1]:
+                raise Failure(400, 'Registros do mesmo conjunto devem ter o mesmo TTL.')
+        forward.append(new)
+    synchronize_ptr(forward, reverse, old, new)
+    return {'before': old, 'after': new}
+
+
+def present(zones):
+    return {zone: {'serial': serial(rows), 'records': rows} for zone, rows in zones.items()}
+
+
+def stage(path, data, info):
+    with tempfile.NamedTemporaryFile(dir=path.parent, prefix='.console-dns-', delete=False) as file:
+        candidate = Path(file.name)
+        try:
+            os.fchown(file.fileno(), info.st_uid, info.st_gid)
+            os.fchmod(file.fileno(), stat.S_IMODE(info.st_mode))
+            file.write(data)
+            file.flush()
+            os.fsync(file.fileno())
+            return candidate
+        except OSError:
+            candidate.unlink(missing_ok=True)
+            raise
+
+
+def backup_directory(path, create=False):
+    if create:
+        path.mkdir(mode=0o700, exist_ok=True)
+    info = path.lstat()
+    if not stat.S_ISDIR(info.st_mode) or info.st_uid != 0 or info.st_mode & 0o077:
+        raise Failure(502, 'Diretório de backup com permissões inadequadas.')
+
+
+def change(zones, payload, originals):
+    import copy
+    before = present(copy.deepcopy(zones))
+    if payload['operation'] == 'restore':
+        token = payload.get('backup')
+        if not isinstance(token, str) or not re.fullmatch(r'[a-f0-9]{32}', token):
+            raise Failure(400, 'Identificador de backup inválido.')
+        directory = BACKUPS / token
+        backup_directory(directory)
+        for zone, path in FILES.items():
+            saved = directory / path.name
+            file_data(saved, private=True)
+            zones[zone] = canonical(zone, saved)
+        difference = None
+    else:
+        difference = edit(zones, payload)
+
+    token = uuid4().hex
+    directory = BACKUPS / token
+    directory.mkdir(mode=0o700)
+    for zone, path in FILES.items():
+        with (directory / path.name).open('xb') as file:
+            os.fchmod(file.fileno(), 0o600)
+            file.write(originals[zone][0])
+            file.flush()
+            os.fsync(file.fileno())
+
+    staged, installed = {}, []
+    try:
+        for zone, path in FILES.items():
+            increment(zones[zone], before[zone]['serial'])
+            data = ''.join(f'{owner}\t{ttl}\t{cls}\t{kind}\t{value}\n'
+                           for owner, ttl, cls, kind, value in zones[zone]).encode('utf-8')
+            staged[zone] = stage(path, data, originals[zone][1])
+            try:
+                canonical(zone, staged[zone])
+            except subprocess.SubprocessError:
+                raise Failure(400, 'A zona foi rejeitada pelo named-checkzone. Os arquivos ativos foram preservados.') from None
+        for zone, path in FILES.items():
+            os.replace(staged[zone], path)
+            installed.append(zone)
+        try:
+            command('/usr/bin/named-checkconf')
+        except subprocess.SubprocessError:
+            raise Failure(400, 'O named-checkconf rejeitou a configuração. Os arquivos anteriores foram repostos.') from None
+        command('/usr/sbin/rndc', 'reload')
+        verify_loaded(zones)
+        return {'backup': token, 'before': before, 'after': present(zones), 'difference': difference}
+    except (OSError, subprocess.SubprocessError, Failure) as error:
+        if installed:
+            try:
+                for zone in installed:
+                    path = FILES[zone]
+                    os.replace(stage(path, *originals[zone]), path)
+                command('/usr/sbin/rndc', 'reload')
+                verify_loaded({zone: item['records'] for zone, item in before.items()})
+            except (OSError, subprocess.SubprocessError, Failure):
+                raise Failure(502, 'A reversão não pôde ser confirmada. Verifique o BIND pelo console local.') from None
+        if isinstance(error, Failure):
+            raise
+        raise Failure(502, 'O BIND não confirmou a aplicação. A configuração anterior foi reposta.') from None
+    finally:
+        for path in staged.values():
+            path.unlink(missing_ok=True)
+
+
+def verify_loaded(zones):
+    pending = set(zones)
+    for attempt in range(4):
+        for zone in tuple(pending):
+            try:
+                answer = command('/usr/bin/dig', '@192.168.100.10', zone, 'SOA', '+short', '+norecurse',
+                                 '+time=2', '+tries=1').decode('ascii')
+            except subprocess.SubprocessError:
+                continue
+            fields = answer.split()
+            if len(fields) == 7 and fields[2] == str(serial(zones[zone])):
+                pending.remove(zone)
+        if not pending:
+            return
+        if attempt < 3:
+            time.sleep(1)
+    raise Failure(502, 'O DNS não confirmou o serial solicitado.')
+
+
+def run(payload):
+    if type(payload) is not dict or payload.get('operation') not in ('read', 'create', 'update', 'delete', 'restore'):
+        raise Failure(400, 'Operação DNS inválida.')
+    for path in (BACKUPS.parent, BACKUPS):
+        backup_directory(path, create=True)
+    with os.fdopen(os.open(BACKUPS / 'zones.lock', os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o600), 'r+b') as lock:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            raise Failure(409, 'Outra operação DNS está em andamento.') from None
+        if any(Path(str(path) + '.jnl').exists() for path in FILES.values()):
+            raise Failure(409, 'O Console requer zonas primárias estáticas, sem journal de atualização dinâmica.')
+        originals = {zone: file_data(path) for zone, path in FILES.items()}
+        zones = {zone: canonical(zone, path) for zone, path in FILES.items()}
+        if payload['operation'] != 'read':
+            return change(zones, payload, originals)
+        try:
+            logs = command('/usr/bin/journalctl', '-u', 'named.service', '-n', '30', '--no-pager', '-o', 'short-iso')
+            lines = logs.decode('utf-8', errors='replace').splitlines()[-30:]
+        except subprocess.SubprocessError:
+            lines = None
+        return {'zones': present(zones), 'logs': lines}
+
+
+if __name__ == '__main__':
+    try:
+        data = sys.stdin.buffer.read(8193)
+        if len(data) > 8192:
+            raise Failure(400, 'Solicitação DNS muito grande.')
+        print(json.dumps(run(json.loads(data))))
+    except Failure as error:
+        print(json.dumps({'status': error.status, 'error': str(error)}))
+    except (OSError, subprocess.SubprocessError, ValueError, StopIteration):
+        print(json.dumps({'status': 502, 'error': 'Não foi possível ler ou validar as zonas estáticas no Debian.'}))

@@ -3,6 +3,12 @@ const { SERVICES } = require('../services/serviceControlService');
 
 const SERVICE_ACTIONS = new Map([['start', 'Iniciar serviço'], ['stop', 'Parar serviço'], ['restart', 'Reiniciar serviço']]);
 const ROUTES = [
+  ['GET', /^\/dns$/, 'DNS', 'Consultar zonas'],
+  ['GET', /^\/dns\/query$/, 'DNS', 'Testar resolução'],
+  ['POST', /^\/dns$/, 'DNS', 'Criar registro'],
+  ['PUT', /^\/dns$/, 'DNS', 'Alterar registro'],
+  ['DELETE', /^\/dns$/, 'DNS', 'Excluir registro'],
+  ['POST', /^\/dns\/restore$/, 'DNS', 'Restaurar zonas'],
   ['POST', /^\/auth\/login$/, 'Sessão', 'Entrar'],
   ['POST', /^\/auth\/logout$/, 'Sessão', 'Sair'],
   ['GET', /^\/auth\/me$/, 'Sessão', 'Consultar sessão'],
@@ -43,6 +49,7 @@ function describeRequest(method, path) {
     if (method !== verb && !(method === 'HEAD' && verb === 'GET')) continue;
     const match = pattern.exec(path.toLowerCase());
     if (!match) continue;
+    if (module === 'DNS') return { module, action: label, resource: 'empresa.test / 100.168.192.in-addr.arpa' };
     if (module === 'Serviços') {
       const [, scope, service, action] = path.split('/').map(decodeSegment);
       return {
