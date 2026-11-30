@@ -8,6 +8,10 @@ const ROUTES = [
   ['GET', /^\/auth\/me$/, 'Sessão', 'Consultar sessão'],
   ['GET', /^\/metrics$/, 'Observabilidade', 'Coletar métricas'],
   ['POST', /^\/services\/[^/]+\/[^/]+$/, 'Serviços', 'Controlar serviço'],
+  ['GET', /^\/configs\/postfix\/queue$/, 'Serviços', 'Consultar fila do Postfix'],
+  ['GET', /^\/configs\/[^/]+$/, 'Serviços', 'Consultar configuração'],
+  ['PUT', /^\/configs\/[^/]+$/, 'Serviços', 'Aplicar configuração'],
+  ['POST', /^\/configs\/[^/]+\/restore\/[^/]+$/, 'Serviços', 'Restaurar configuração'],
   ['GET', /^\/files$/, 'FTP', 'Listar arquivos'],
   ['POST', /^\/files\/upload$/, 'FTP', 'Enviar arquivo'],
   ['GET', /^\/files\/download\/[^/]+$/, 'FTP', 'Baixar arquivo'],
@@ -40,10 +44,10 @@ function describeRequest(method, path) {
     const match = pattern.exec(path.toLowerCase());
     if (!match) continue;
     if (module === 'Serviços') {
-      const [, , service, action] = path.split('/').map(decodeSegment);
+      const [, scope, service, action] = path.split('/').map(decodeSegment);
       return {
         module,
-        action: SERVICE_ACTIONS.get(action) || label,
+        action: scope.toLowerCase() === 'services' ? SERVICE_ACTIONS.get(action) || label : label,
         resource: SERVICES.includes(service) ? service : null
       };
     }
@@ -65,8 +69,10 @@ function auditRequest(req, res, next) {
   const start = process.hrtime.bigint();
   const sourceIp = req.ip;
 
-  function record(interrupted) {
-    const status = interrupted && !res.headersSent ? null : res.statusCode;
+  let recorded = false;
+  function record(interrupted, status = interrupted && !res.headersSent ? null : res.statusCode) {
+    if (recorded) return;
+    recorded = true;
     const actor = req.user;
     recordAuditEvent({
       ...event,
@@ -83,9 +89,12 @@ function auditRequest(req, res, next) {
     });
   }
 
+  res.locals.completeConfigAudit = (status) => {
+    if (res.locals.deferConfigAudit) record(false, status);
+  };
   res.once('finish', () => record(false));
   res.once('close', () => {
-    if (!res.writableFinished) record(true);
+    if (!res.writableFinished && !res.locals.deferConfigAudit) record(true);
   });
   return next();
 }

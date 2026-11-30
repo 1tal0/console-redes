@@ -1,0 +1,252 @@
+#!/usr/bin/python3 -I
+"""Privileged, local configuration adapter. Install as root outside the checkout."""
+import fcntl
+import json
+import os
+from pathlib import Path
+import re
+import stat
+import subprocess
+import sys
+import tempfile
+from datetime import datetime, timezone
+
+BACKUPS = Path('/var/backups/console-redes')
+LEGACY_BACKUPS = Path('/var/backups/console-n2')
+SERVICES = {
+    'vsftpd': (Path('/etc/vsftpd.conf'), 'max_clients', 5, 200),
+    'postfix': (Path('/etc/postfix/main.cf'), 'message_size_limit', 1048576, 52428800),
+    'dovecot': (Path('/etc/dovecot/dovecot.conf'), 'mail_max_userip_connections', 2, 50),
+    'ssh': (Path('/etc/ssh/sshd_config'), 'MaxAuthTries', 2, 10),
+}
+SYSTEMCTL = '/bin/systemctl'
+
+
+class ConfigError(Exception):
+    def __init__(self, status, reason):
+        self.status = status
+        self.reason = reason
+
+
+def command(*args, capture=False, timeout=25):
+    return subprocess.run(
+        args, stdin=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+        stdout=subprocess.PIPE if capture else subprocess.DEVNULL,
+        timeout=timeout, check=True, env={'PATH': '/usr/sbin:/usr/bin:/sbin:/bin', 'LC_ALL': 'C'},
+    ).stdout
+
+
+def read_file(path, private=False):
+    with os.fdopen(os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK), 'rb') as file:
+        metadata = os.fstat(file.fileno())
+        if (not stat.S_ISREG(metadata.st_mode) or metadata.st_uid != 0
+                or metadata.st_mode & (0o077 if private else 0o022)
+                or metadata.st_size > 2 * 1024 * 1024):
+            raise ConfigError(500, 'unsafe_file')
+        return file.read(), metadata
+
+
+def replace_file(path, content, metadata):
+    with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as file:
+        stage = Path(file.name)
+        try:
+            os.fchown(file.fileno(), metadata.st_uid, metadata.st_gid)
+            os.fchmod(file.fileno(), stat.S_IMODE(metadata.st_mode))
+            file.write(content)
+            file.flush()
+            os.fsync(file.fileno())
+            os.replace(stage, path)
+        finally:
+            stage.unlink(missing_ok=True)
+
+
+def number(raw):
+    raw = raw.strip()
+    if not re.fullmatch(rb'[0-9]{1,20}', raw):
+        raise ConfigError(400, 'invalid_config')
+    return str(int(raw))
+
+
+def prepare_sshd_runtime():
+    directory = Path('/run/sshd')
+    directory.mkdir(mode=0o755, exist_ok=True)
+    metadata = directory.lstat()
+    if not stat.S_ISDIR(metadata.st_mode) or metadata.st_uid != 0 or metadata.st_mode & 0o022:
+        raise ConfigError(500, 'unsafe_file')
+
+
+def current_value(service, content, key):
+    if service == 'postfix':
+        return number(command('/usr/sbin/postconf', '-h', key, capture=True))
+    if service == 'dovecot':
+        return number(command('/usr/bin/doveconf', '-f', 'protocol=imap', '-h', key, capture=True))
+    if service == 'ssh':
+        prepare_sshd_runtime()
+        config = command('/usr/sbin/sshd', '-T', capture=True)
+        match = re.search(rb'^maxauthtries[ \t]+([^\r\n]+)$', config, re.M)
+        if match:
+            return number(match[1])
+        raise ConfigError(400, 'invalid_config')
+    matches = re.findall(rb'^max_clients[ \t]*=[ \t]*([^\r\n]*)', content, re.M)
+    return number(matches[-1]) if matches else '0'
+
+
+def edited_content(service, content, key, value):
+    encoded_key = key.encode('ascii')
+    assignment = encoded_key + (b' ' if service == 'ssh' else b'=') + str(value).encode('ascii') + b'\n'
+    if service == 'ssh':
+        # The first global setting wins. Keep Match blocks and includes intact.
+        marker = b'# Managed by Console N2\n'
+        content = re.sub(rb'\A# Managed by Console N2\nMaxAuthTries [0-9]+\n', b'', content)
+        return marker + assignment + content
+    if service == 'dovecot':
+        # A final global setting retains existing protocol scopes. Effective IMAP value is checked later.
+        marker = b'# Managed by Console N2\n'
+        content = re.sub(rb'(?m)^# Managed by Console N2\nmail_max_userip_connections=[0-9]+\n\Z', b'', content)
+        return content.rstrip(b'\n') + b'\n' + marker + assignment
+    suffix = rb'(?:\n[ \t]+[^\r\n]*)*' if service == 'postfix' else b''
+    pattern = rb'(?m)^' + encoded_key + rb'[ \t]*=[^\r\n]*' + suffix + rb'(?:\r?\n|\Z)'
+    content = re.sub(pattern, b'', content)
+    return content.rstrip(b'\n') + b'\n' + assignment
+
+
+def service_state(service):
+    output = command(SYSTEMCTL, 'show', service, '-p', 'ActiveState', '-p', 'SubState', capture=True)
+    properties = dict(line.split('=', 1) for line in output.decode('ascii').splitlines())
+    return {'activeState': properties['ActiveState'], 'subState': properties['SubState']}
+
+
+def validate(service, candidate, key, expected):
+    validators = {
+        'postfix': ('/usr/sbin/postfix', 'check'),
+        'dovecot': ('/usr/bin/doveconf', '-n'),
+        'ssh': ('/usr/sbin/sshd', '-t'),
+    }
+    try:
+        if service == 'ssh':
+            prepare_sshd_runtime()
+        if service in validators:
+            command(*validators[service])
+        effective = current_value(service, candidate, key)
+        if expected is not None and effective != expected:
+            raise ConfigError(400, 'ineffective_value')
+        return effective
+    except subprocess.SubprocessError:
+        raise ConfigError(400, 'invalid_config') from None
+
+
+def activate(service, state):
+    if state['activeState'] == 'inactive' or state['activeState'] == 'failed':
+        action = 'start'
+    elif service == 'vsftpd':
+        action = 'reload-or-restart'
+    else:
+        action = 'reload'
+    command(SYSTEMCTL, action, service, timeout=60)
+    result = service_state(service)
+    if result['activeState'] != 'active':
+        raise ConfigError(502, 'unhealthy')
+    return result
+
+
+def mutate(service, operation, payload, path, key, original, metadata):
+    try:
+        previous = current_value(service, original, key)
+    except (ConfigError, subprocess.SubprocessError):
+        if operation != 'restore':
+            raise
+        previous = None
+    if operation == 'apply':
+        candidate = edited_content(service, original, key, payload['value'])
+        expected = str(payload['value'])
+    else:
+        name = payload['backup']
+        directory = LEGACY_BACKUPS if payload.get('legacy') else BACKUPS
+        validate_backup_directory(directory)
+        candidate, _ = read_file(directory / name, private=True)
+        expected = None
+
+    state = service_state(service)
+    active = state['activeState'] == 'active'
+    backup = BACKUPS / (service + '_' + datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S%fZ') + '.bak')
+    with os.fdopen(os.open(backup, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), 'wb') as file:
+        file.write(original)
+        file.flush()
+        os.fsync(file.fileno())
+
+    result = {'previousValue': previous, 'appliedValue': expected, 'backupPath': str(backup)}
+    activated = False
+    try:
+        replace_file(path, candidate, metadata)
+        result['appliedValue'] = validate(service, candidate, key, expected)
+        activated = True
+        result['state'] = activate(service, state)
+        return result
+    except (ConfigError, OSError, subprocess.SubprocessError) as error:
+        try:
+            replace_file(path, original, metadata)
+            if activated:
+                if active:
+                    activate(service, service_state(service))
+                else:
+                    command(SYSTEMCTL, 'stop', service, timeout=60)
+        except (ConfigError, OSError, subprocess.SubprocessError):
+            return dict(result, status=500, reason='rollback_failed')
+        if isinstance(error, ConfigError):
+            return dict(result, status=error.status, reason=error.reason)
+        return dict(result, status=502, reason='apply_failed')
+
+
+def validate_backup_directory(directory):
+    try:
+        metadata = directory.lstat()
+    except FileNotFoundError:
+        raise ConfigError(404, 'backup_missing') from None
+    if not stat.S_ISDIR(metadata.st_mode) or metadata.st_uid != 0 or metadata.st_mode & 0o077:
+        raise ConfigError(500, 'unsafe_file')
+
+
+def run(payload):
+    if type(payload) is not dict:
+        raise ConfigError(400, 'invalid_request')
+    service, operation = payload.get('service'), payload.get('operation')
+    if type(service) is not str or service not in SERVICES:
+        raise ConfigError(400, 'invalid_request')
+    path, key, lower, upper = SERVICES[service]
+    if operation == 'apply':
+        if set(payload) != {'service', 'operation', 'value'} or type(payload['value']) is not int or not lower <= payload['value'] <= upper:
+            raise ConfigError(400, 'invalid_request')
+    elif operation == 'restore':
+        name = payload.get('backup')
+        if (set(payload) - {'service', 'operation', 'backup', 'legacy'} or type(name) is not str
+                or type(payload.get('legacy', False)) is not bool
+                or not re.fullmatch(service + r'_[0-9]{8}T[0-9]{12}Z\.bak', name)):
+            raise ConfigError(400, 'invalid_request')
+    elif operation != 'read' or set(payload) != {'service', 'operation'}:
+        raise ConfigError(400, 'invalid_request')
+    BACKUPS.mkdir(mode=0o700, exist_ok=True)
+    validate_backup_directory(BACKUPS)
+    with os.fdopen(os.open(BACKUPS / (service + '.lock'), os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o600), 'r+b') as lock:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            raise ConfigError(409, 'busy') from None
+        try:
+            original, metadata = read_file(path)
+        except FileNotFoundError:
+            raise ConfigError(502, 'config_missing') from None
+        if operation == 'read':
+            return {'value': current_value(service, original, key), 'state': service_state(service)}
+        return mutate(service, operation, payload, path, key, original, metadata)
+
+
+if __name__ == '__main__':
+    try:
+        raw = sys.stdin.buffer.read(4097)
+        if len(raw) > 4096:
+            raise ConfigError(400, 'invalid_request')
+        print(json.dumps(run(json.loads(raw))))
+    except ConfigError as error:
+        print(json.dumps({'status': error.status, 'reason': error.reason}))
+    except (OSError, subprocess.SubprocessError, ValueError, KeyError):
+        print(json.dumps({'status': 502, 'reason': 'helper_failed'}))

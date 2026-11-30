@@ -37,17 +37,24 @@ async function getServiceStatus(serviceName) {
   };
 }
 
-async function controlService(serviceName, action) {
+async function withServiceLock(serviceName, operation) {
   validateService(serviceName);
-  if (!ACTIONS.includes(action)) {
-    throw controlError(400, 'Ação não permitida.');
-  }
   if (busyServices.has(serviceName)) {
     throw controlError(409, 'Já existe uma operação em andamento para este serviço.');
   }
 
   busyServices.add(serviceName);
   try {
+    return await operation();
+  } finally {
+    busyServices.delete(serviceName);
+  }
+}
+
+async function controlService(serviceName, action) {
+  validateService(serviceName);
+  if (!ACTIONS.includes(action)) throw controlError(400, 'Ação não permitida.');
+  return withServiceLock(serviceName, async () => {
     try {
       await execFileAsync('/usr/bin/sudo', ['-n', SYSTEMCTL, action, serviceName], {
         timeout: 120000
@@ -64,9 +71,7 @@ async function controlService(serviceName, action) {
     } catch (error) {
       throw controlError(500, 'A ação foi executada, mas não foi possível consultar o novo estado.', error);
     }
-  } finally {
-    busyServices.delete(serviceName);
-  }
+  });
 }
 
-module.exports = { SERVICES, getServiceStatus, controlService };
+module.exports = { SERVICES, getServiceStatus, controlService, withServiceLock };
