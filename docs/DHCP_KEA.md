@@ -6,7 +6,7 @@ O modelo gerenciado usa Kea DHCPv4 exclusivamente em `enp0s8/192.168.100.10`, co
 
 1. No VirtualBox, confirme que o adaptador correspondente a `enp0s8` está em **Rede Interna** e que o Ubuntu está na mesma rede. Compare o MAC do adaptador com `ip link show enp0s8`. Garanta que não existe outro DHCP no segmento, inclusive no hipervisor. Reserve no plano de endereçamento todos os IPs estáticos antes de ativar o pool. Guarde a configuração de rede atual do Ubuntu e mantenha o console da VM acessível.
 2. Instale `kea-dhcp4-server` no Debian com o segmento de laboratório isolado durante a preparação. Use a unidade padrão `kea-dhcp4-server.service`, que deve carregar `/etc/kea/kea-dhcp4.conf`. Confira com `systemctl cat kea-dhcp4-server` antes de reiniciar, em especial se houver overrides.
-3. O modelo usa memfile no caminho padrão com compactação LFC desativada para o laboratório. Em uma migração com dados existentes, preserve o CSV e seus arquivos de compactação. Se houver `.1`, `.2` ou `.completed`, o painel informa a necessidade de migrar o memfile. Use uma instância de laboratório nova ou consolide os dados em manutenção com as ferramentas do Kea. Preserve os leases ao restaurar configurações.
+3. O modelo usa memfile no caminho padrão com compactação LFC desativada para o laboratório. Preserve o CSV e seus arquivos de compactação. O painel lê `.completed` quando existe ou, na sua ausência, `.2` seguido de `.1`. O CSV principal é lido por último para considerar as alterações mais recentes. A consulta é somente leitura. A restauração de configuração preserva as concessões.
 4. Na raiz do repositório, instale o auxiliar e o modelo como arquivos protegidos do root:
 
 ```bash

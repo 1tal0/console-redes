@@ -129,25 +129,56 @@ def version_directory(path, create=False):
         raise Failure(502, 'Diretório de backups DHCP com permissões inadequadas.')
 
 
-def lease_rows(reservations):
-    latest = {}
-    # The managed profile disables LFC. Refuse old fragments rather than display incomplete data.
-    if any(LEASES.with_name(LEASES.name + suffix).exists() for suffix in ('.1', '.2', '.completed')):
-        raise Failure(409, 'Há arquivos de compactação de concessões. Migre o memfile antes de usar este painel.')
-    try:
-        raw, _ = regular_file(LEASES, 16 * 1024 * 1024, trusted=False)
-    except FileNotFoundError:
-        return None
+def lease_file_snapshot():
+    def metadata():
+        result = {}
+        for suffix in ('.completed', '.2', '.1', ''):
+            path = LEASES.with_name(LEASES.name + suffix)
+            try:
+                info = path.lstat()
+            except FileNotFoundError:
+                continue
+            # The daemon can append to the main file while the panel reads it.
+            signature = (info.st_dev, info.st_ino)
+            if suffix:
+                signature += (info.st_size, info.st_mtime_ns)
+            result[suffix] = (path, signature)
+        return result
+
+    for _ in range(3):
+        files = metadata()
+        archives = ['.completed'] if '.completed' in files else ['.2', '.1']
+        try:
+            contents = [(suffix, regular_file(files[suffix][0], 16 * 1024 * 1024, trusted=False)[0])
+                        for suffix in (*archives, '') if suffix in files]
+        except FileNotFoundError:
+            continue
+        if metadata() == files:
+            return contents
+    raise Failure(409, 'Os arquivos de concessões mudaram durante a leitura. Atualize o painel.')
+
+
+def parse_lease_file(raw, live):
     lines = raw.decode('utf-8').splitlines()
-    if lines and not raw.endswith(b'\n'):
+    if live and lines and not raw.endswith(b'\n'):
         lines.pop()  # The daemon may be appending a lease.
+    if not lines:
+        return
     reader = csv.DictReader(io.StringIO('\n'.join(lines)))
     required = {'address', 'hwaddr', 'hostname', 'valid_lifetime', 'expire', 'state'}
     if not required.issubset(reader.fieldnames or []):
         raise Failure(502, 'Cabeçalho do CSV do Kea incompleto.')
+    yield from reader
+
+
+def lease_rows(reservations):
+    files = lease_file_snapshot()
+    if not files:
+        return None
+    latest = {}
     reserved = {row['ip-address']: row['hw-address'] for row in reservations}
     now = int(time.time())
-    for row in reader:
+    for row in (record for suffix, raw in files for record in parse_lease_file(raw, live=suffix == '')):
         address = row['address']
         if ipaddress.IPv4Address(address) not in NETWORK:
             continue
