@@ -1,2 +1,3 @@
 infra/console-redes-config text eol=lf
 infra/console-redes-dns text eol=lf
+infra/console-redes-dhcp text eol=lf

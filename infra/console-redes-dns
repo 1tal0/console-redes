@@ -1,6 +1,7 @@
 #!/usr/bin/python3 -I
 """Local BIND adapter. Install as a root-owned executable outside the checkout."""
 import fcntl
+import errno
 import ipaddress
 import json
 import os
@@ -78,11 +79,25 @@ def record(fields):
 
 
 def file_data(path, private=False):
-    with os.fdopen(os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK), 'rb') as file:
+    try:
+        descriptor = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    except FileNotFoundError:
+        raise Failure(502, f'Arquivo DNS ausente: {path.name}.') from None
+    except OSError as error:
+        if error.errno == errno.ELOOP:
+            raise Failure(502, f'{path.name}: links simbólicos não são aceitos.') from None
+        raise Failure(502, f'Não foi possível abrir o arquivo DNS {path.name}.') from None
+    with os.fdopen(descriptor, 'rb') as file:
         info = os.fstat(file.fileno())
-        if (not stat.S_ISREG(info.st_mode) or info.st_uid != 0 or info.st_mode & (0o077 if private else 0o022)
-                or info.st_size > 512 * 1024):
-            raise Failure(502, 'Arquivo DNS ausente ou com permissões inadequadas.')
+        if not stat.S_ISREG(info.st_mode):
+            raise Failure(502, f'{path.name}: esperado um arquivo regular.')
+        if info.st_uid != 0:
+            raise Failure(502, f'{path.name}: o proprietário deve ser root.')
+        if info.st_mode & (0o077 if private else 0o022):
+            reason = 'o backup deve ser privado' if private else 'grupo e outros não podem ter permissão de escrita'
+            raise Failure(502, f'{path.name}: {reason}.')
+        if info.st_size > 512 * 1024:
+            raise Failure(502, f'{path.name}: excede o limite de 512 KiB do auxiliar.')
         return file.read(), info
 
 

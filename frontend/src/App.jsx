@@ -24,6 +24,7 @@ import UsersView from './components/UsersView';
 import AuditView from './components/AuditView';
 import ServicesView from './components/ServicesView';
 import DnsView from './components/DnsView';
+import DhcpView from './components/DhcpView';
 import api from './services/api';
 import { SessionOperationsProvider } from './context/SessionOperationsContext';
 import { subscribeConnection } from './services/notifyBus';
@@ -31,6 +32,7 @@ import { subscribeConnection } from './services/notifyBus';
 const TABS_BY_ROLE = {
   admin: [
     { id: 'dns', label: 'DNS (BIND 9)' },
+    { id: 'dhcp', label: 'DHCP (Kea)' },
     { id: 'dashboard', label: 'Observabilidade' },
     { id: 'services', label: 'Gestão de Serviços' },
     { id: 'files', label: 'Arquivos & FTP' },
@@ -42,6 +44,7 @@ const TABS_BY_ROLE = {
   ],
   operador: [
     { id: 'dns', label: 'DNS (BIND 9)' },
+    { id: 'dhcp', label: 'DHCP (Kea)' },
     { id: 'dashboard', label: 'Observabilidade' },
     { id: 'services', label: 'Gestão de Serviços' },
     { id: 'files', label: 'Arquivos & FTP' },
@@ -51,6 +54,7 @@ const TABS_BY_ROLE = {
   ],
   leitor: [
     { id: 'dns', label: 'DNS (BIND 9)' },
+    { id: 'dhcp', label: 'DHCP (Kea)' },
     { id: 'dashboard', label: 'Observabilidade' },
     { id: 'files', label: 'Arquivos & FTP' },
     { id: 'mail', label: 'Correio E-mail' },
@@ -68,6 +72,7 @@ const TAB_ICONS = {
   audit: Shield,
   services: Settings,
   dns: Globe,
+  dhcp: Settings,
   enterprise: Building2
 };
 
@@ -337,6 +342,7 @@ export default function App() {
           <main className="flex-1 p-3 md:p-6 w-full max-w-7xl mx-auto">
             {selectedTab === 'dashboard' && <DashboardView />}
             {selectedTab === 'dns' && <DnsView userRole={user.role} />}
+            {selectedTab === 'dhcp' && <DhcpView userRole={user.role} />}
             {allowedTabIds.includes('services') && <ServicesView active={selectedTab === 'services'} can={can} />}
             {selectedTab === 'files' && <FtpView canUpload={can('ftp.upload')} canReadFiles={user.role !== 'operador' || can('ftp.read')} userRole={user.role} />}
             {selectedTab === 'mail' && <MailView canSend={can('mail.send')} canReadMail={user.role !== 'operador' || can('mail.read')} userRole={user.role} />}

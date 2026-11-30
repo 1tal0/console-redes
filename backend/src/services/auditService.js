@@ -1,7 +1,7 @@
 const db = require('../database/init');
 
 const OUTCOMES = ['sucesso', 'parcial', 'falha', 'negado', 'interrompido'];
-const MODULES = ['Sessão', 'Observabilidade', 'Serviços', 'DNS', 'FTP', 'Correio', 'SSH', 'Logs', 'Usuários', 'Auditoria', 'API'];
+const MODULES = ['Sessão', 'Observabilidade', 'Serviços', 'DNS', 'DHCP', 'FTP', 'Correio', 'SSH', 'Logs', 'Usuários', 'Auditoria', 'API'];
 const PAGE_SIZE = 25;
 
 function recordAuditEvent(event) {

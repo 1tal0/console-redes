@@ -3,6 +3,12 @@ const { SERVICES } = require('../services/serviceControlService');
 
 const SERVICE_ACTIONS = new Map([['start', 'Iniciar serviço'], ['stop', 'Parar serviço'], ['restart', 'Reiniciar serviço']]);
 const ROUTES = [
+  ['GET', /^\/dhcp$/, 'DHCP', 'Consultar configuração'],
+  ['GET', /^\/dhcp\/leases$/, 'DHCP', 'Consultar concessões'],
+  ['POST', /^\/dhcp\/reservations$/, 'DHCP', 'Criar reserva'],
+  ['PUT', /^\/dhcp\/reservations$/, 'DHCP', 'Alterar reserva'],
+  ['DELETE', /^\/dhcp\/reservations$/, 'DHCP', 'Excluir reserva'],
+  ['POST', /^\/dhcp\/restore\/[^/]+$/, 'DHCP', 'Restaurar configuração'],
   ['GET', /^\/dns$/, 'DNS', 'Consultar zonas'],
   ['GET', /^\/dns\/query$/, 'DNS', 'Testar resolução'],
   ['POST', /^\/dns$/, 'DNS', 'Criar registro'],
@@ -50,6 +56,7 @@ function describeRequest(method, path) {
     const match = pattern.exec(path.toLowerCase());
     if (!match) continue;
     if (module === 'DNS') return { module, action: label, resource: 'empresa.test / 100.168.192.in-addr.arpa' };
+    if (module === 'DHCP') return { module, action: label, resource: 'enp0s8 / 192.168.100.0/24' };
     if (module === 'Serviços') {
       const [, scope, service, action] = path.split('/').map(decodeSegment);
       return {

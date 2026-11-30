@@ -1,0 +1,286 @@
+#!/usr/bin/python3 -I
+"""Restricted local adapter for the Kea DHCPv4 lab configuration."""
+import csv
+import fcntl
+import io
+import ipaddress
+import json
+import os
+from pathlib import Path
+import re
+import stat
+import subprocess
+import sys
+import tempfile
+import time
+from uuid import uuid4
+
+CONFIG = Path('/etc/kea/kea-dhcp4.conf')
+LEASES = Path('/var/lib/kea/kea-leases4.csv')
+BACKUPS = Path('/var/backups/console-redes/dhcp')
+TEMPLATE = Path('/usr/local/share/console-redes/kea-dhcp4.lab.json')
+UNIT = 'kea-dhcp4-server.service'
+SYSTEMCTL = '/bin/systemctl'
+NETWORK = ipaddress.IPv4Network('192.168.100.0/24')
+MAC = re.compile(r'(?:[0-9a-f]{2}:){5}[0-9a-f]{2}', re.I | re.ASCII)
+
+
+class Failure(Exception):
+    def __init__(self, status, message):
+        super().__init__(message)
+        self.status = status
+
+
+def command(*args, timeout=15):
+    return subprocess.run(args, check=True, timeout=timeout, stdin=subprocess.DEVNULL,
+                          stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                          env={'PATH': '/usr/sbin:/usr/bin:/sbin:/bin', 'LC_ALL': 'C'}).stdout
+
+
+def regular_file(path, limit, trusted=True):
+    with os.fdopen(os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK), 'rb') as file:
+        info = os.fstat(file.fileno())
+        if not stat.S_ISREG(info.st_mode) or (trusted and (info.st_uid != 0 or info.st_mode & 0o022)):
+            raise Failure(502, f'{path.name}: proprietário ou permissões inadequados.')
+        data = file.read(limit + 1)
+        if len(data) > limit:
+            raise Failure(502, f'{path.name}: tamanho máximo excedido.')
+        return data, info
+
+
+def reservation(value):
+    if type(value) is not dict or set(value) != {'hw-address', 'ip-address'}:
+        raise Failure(400, 'Informe somente MAC e IPv4 da reserva.')
+    mac, address = value['hw-address'], value['ip-address']
+    if not isinstance(mac, str) or not MAC.fullmatch(mac):
+        raise Failure(400, 'Endereço MAC inválido.')
+    mac = mac.lower()
+    if mac == '00:00:00:00:00:00' or int(mac[:2], 16) & 1:
+        raise Failure(400, 'O MAC deve identificar uma interface individual.')
+    try:
+        ip = ipaddress.IPv4Address(address) if isinstance(address, str) else None
+    except ValueError:
+        ip = None
+    if ip is None or ip not in NETWORK or ip in (NETWORK.network_address, NETWORK.broadcast_address):
+        raise Failure(400, 'IPv4 fora da faixa de hosts da sub-rede.')
+    if str(ip) == '192.168.100.10' or 100 <= (int(ip) & 255) <= 150:
+        raise Failure(400, 'IPv4 reservado ao Debian ou à faixa dinâmica.')
+    return {'hw-address': mac, 'ip-address': str(ip)}
+
+
+def parse_config(raw):
+    try:
+        config = json.loads(raw)
+        template = json.loads(regular_file(TEMPLATE, 32768)[0])
+        subnet = config['Dhcp4']['subnet4'][0]
+        reservations = subnet['reservations']
+        if type(reservations) is not list or len(reservations) > 253:
+            raise ValueError()
+        subnet['reservations'] = []
+        if config != template or type(config['Dhcp4']['valid-lifetime']) is not int:
+            raise ValueError()
+        normalized = [reservation(row) for row in reservations]
+        for key in ('hw-address', 'ip-address'):
+            if len({row[key] for row in normalized}) != len(normalized):
+                raise ValueError()
+        subnet['reservations'] = normalized
+        return config
+    except (ValueError, KeyError, TypeError, IndexError, Failure):
+        raise Failure(409, 'Configuração fora do perfil gerenciado. Confira a interface, o pool e o modelo do laboratório.') from None
+
+
+def stage(data, info):
+    with tempfile.NamedTemporaryFile(dir=CONFIG.parent, prefix='.console-dhcp-', delete=False) as file:
+        path = Path(file.name)
+        try:
+            os.fchown(file.fileno(), info.st_uid, info.st_gid)
+            os.fchmod(file.fileno(), stat.S_IMODE(info.st_mode))
+            file.write(data)
+            file.flush()
+            os.fsync(file.fileno())
+            return path
+        except OSError:
+            path.unlink(missing_ok=True)
+            raise
+
+
+def service_state():
+    return command(SYSTEMCTL, 'show', UNIT, '-p', 'ActiveState', '--value').decode().strip()
+
+
+def check_interface():
+    # Also reject a Linux bridge member. The VM attachment mode must be checked on the host.
+    output = command('/usr/sbin/ip', '-j', '-4', 'address', 'show', 'dev', 'enp0s8')
+    links = json.loads(output)
+    if (len(links) != 1 or links[0].get('master')
+            or not any(row.get('local') == '192.168.100.10' and row.get('prefixlen') == 24
+                       and not row.get('dynamic') for row in links[0].get('addr_info', []))):
+        raise Failure(409, 'enp0s8 deve estar isolada e ter o IP estático 192.168.100.10/24.')
+    routes = json.loads(command('/usr/sbin/ip', '-j', '-4', 'route', 'show', 'default', 'dev', 'enp0s8'))
+    if routes:
+        raise Failure(409, 'A interface do laboratório possui uma rota padrão.')
+
+
+def version_directory(path, create=False):
+    if create:
+        path.mkdir(mode=0o700, exist_ok=True)
+    info = path.lstat()
+    if not stat.S_ISDIR(info.st_mode) or info.st_uid != 0 or info.st_mode & 0o077:
+        raise Failure(502, 'Diretório de backups DHCP com permissões inadequadas.')
+
+
+def lease_rows(reservations):
+    latest = {}
+    # The managed profile disables LFC. Refuse old fragments rather than display incomplete data.
+    if any(LEASES.with_name(LEASES.name + suffix).exists() for suffix in ('.1', '.2', '.completed')):
+        raise Failure(409, 'Há arquivos de compactação de concessões. Migre o memfile antes de usar este painel.')
+    try:
+        raw, _ = regular_file(LEASES, 16 * 1024 * 1024, trusted=False)
+    except FileNotFoundError:
+        return None
+    lines = raw.decode('utf-8').splitlines()
+    if lines and not raw.endswith(b'\n'):
+        lines.pop()  # The daemon may be appending a lease.
+    reader = csv.DictReader(io.StringIO('\n'.join(lines)))
+    required = {'address', 'hwaddr', 'hostname', 'valid_lifetime', 'expire', 'state'}
+    if not required.issubset(reader.fieldnames or []):
+        raise Failure(502, 'Cabeçalho do CSV do Kea incompleto.')
+    reserved = {row['ip-address']: row['hw-address'] for row in reservations}
+    now = int(time.time())
+    for row in reader:
+        address = row['address']
+        if ipaddress.IPv4Address(address) not in NETWORK:
+            continue
+        lifetime, expires, state = int(row['valid_lifetime']), int(row['expire']), int(row['state'])
+        if lifetime == 0:
+            latest.pop(address, None)
+            continue
+        if not 0 < lifetime <= 4294967295 or not 0 <= expires <= 253402300799:
+            raise Failure(502, 'Validade inválida no CSV do Kea.')
+        mac = row['hwaddr'].lower()
+        latest[address] = {'ip': address, 'mac': mac, 'hostname': row['hostname'][:253],
+                           'startsAt': expires - lifetime, 'expiresAt': expires, 'lifetime': lifetime,
+                           'active': expires > now and state == 0,
+                           'state': 'declined' if state == 1 else 'lease',
+                           'origin': ('reservation' if reserved.get(address) == mac else
+                                      'pool' if 100 <= (int(ipaddress.IPv4Address(address)) & 255) <= 150 else 'outside')}
+    return sorted(latest.values(), key=lambda item: ipaddress.IPv4Address(item['ip']))
+
+
+def change_reservations(rows, request):
+    op = request['operation']
+    old = reservation(request.get('original')) if op != 'create' else None
+    new = reservation(request.get('reservation')) if op != 'delete' else None
+    if old is not None:
+        if old not in rows:
+            raise Failure(409, 'A reserva mudou. Atualize a lista.')
+        rows.remove(old)
+    if new is not None:
+        if any(row['hw-address'] == new['hw-address'] or row['ip-address'] == new['ip-address'] for row in rows):
+            raise Failure(409, 'MAC ou IPv4 já cadastrado.')
+        leases = lease_rows(rows)
+        if any(row['active'] and row['ip'] == new['ip-address'] and row['mac'] != new['hw-address']
+               for row in leases or []):
+            raise Failure(409, 'O IPv4 possui uma concessão ativa para outro cliente.')
+        rows.append(new)
+    return {'before': old, 'after': new}
+
+
+def apply(request, raw, info, config):
+    check_interface()
+    if service_state() != 'active':
+        raise Failure(409, 'Inicie o Kea no Debian antes de alterar as reservas.')
+    difference = None
+    if request['operation'] == 'restore':
+        token = request.get('backup')
+        if not isinstance(token, str) or not re.fullmatch(r'[a-f0-9]{32}', token):
+            raise Failure(400, 'Backup inválido.')
+        saved, _ = regular_file(BACKUPS / (token + '.json'), 131072)
+        candidate = parse_config(saved)
+        rows = candidate['Dhcp4']['subnet4'][0]['reservations']
+        expected = {row['ip-address']: row['hw-address'] for row in rows}
+        if any(row['active'] and row['ip'] in expected and row['mac'] != expected[row['ip']]
+               for row in lease_rows(rows) or []):
+            raise Failure(409, 'O backup contém reserva em conflito com uma concessão ativa.')
+    else:
+        candidate = config
+        difference = change_reservations(candidate['Dhcp4']['subnet4'][0]['reservations'], request)
+    token = uuid4().hex
+    with os.fdopen(os.open(BACKUPS / (token + '.json'), os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), 'wb') as file:
+        file.write(raw)
+        file.flush()
+        os.fsync(file.fileno())
+    pending = stage((json.dumps(candidate, indent=2) + '\n').encode(), info)
+    try:
+        try:
+            command('/usr/sbin/kea-dhcp4', '-t', str(pending))
+        except subprocess.SubprocessError:
+            raise Failure(400, 'Kea rejeitou a configuração. O arquivo ativo foi preservado.') from None
+        if regular_file(CONFIG, 131072)[0] != raw:
+            raise Failure(409, 'A configuração mudou durante a operação.')
+        os.replace(pending, CONFIG)
+        restarted = False
+        try:
+            command('/usr/sbin/kea-dhcp4', '-t', str(CONFIG))
+            restarted = True
+            command(SYSTEMCTL, 'restart', 'kea-dhcp4-server', timeout=60)
+            time.sleep(1)
+            if service_state() != 'active':
+                raise Failure(502, 'Kea inativo.')
+        except (OSError, subprocess.SubprocessError, Failure) as error:
+            try:
+                os.replace(stage(raw, info), CONFIG)
+                if restarted:
+                    command(SYSTEMCTL, 'restart', 'kea-dhcp4-server', timeout=60)
+                    if service_state() != 'active':
+                        raise Failure(502, 'Kea inativo.')
+            except (OSError, subprocess.SubprocessError, Failure):
+                raise Failure(502, 'A reversão do Kea não pôde ser confirmada no Debian.') from None
+            raise Failure(502 if restarted else 400, 'Falha ao aplicar; a configuração anterior foi restaurada.') from error
+    finally:
+        pending.unlink(missing_ok=True)
+    return {'backup': token, 'configuration': candidate, 'difference': difference, 'validation': 'passed'}
+
+
+def run(request):
+    if type(request) is not dict or request.get('operation') not in ('read', 'leases', 'create', 'update', 'delete', 'restore'):
+        raise Failure(400, 'Operação DHCP inválida.')
+    operation = request['operation']
+    for directory in (BACKUPS.parent, BACKUPS):
+        version_directory(directory, create=True)
+    with os.fdopen(os.open(BACKUPS / 'kea.lock', os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o600), 'r+b') as lock:
+        try:
+            mode = fcntl.LOCK_SH if operation in ('read', 'leases') else fcntl.LOCK_EX
+            fcntl.flock(lock, mode | fcntl.LOCK_NB)
+        except BlockingIOError:
+            raise Failure(409, 'Outra operação DHCP está em andamento.') from None
+        raw, info = regular_file(CONFIG, 131072)
+        config = parse_config(raw)
+        if operation == 'leases':
+            rows = lease_rows(config['Dhcp4']['subnet4'][0]['reservations'])
+            return {'leases': rows or [], 'available': rows is not None}
+        if operation != 'read':
+            return apply(request, raw, info, config)
+        try:
+            command('/usr/sbin/kea-dhcp4', '-t', str(CONFIG))
+            validation = 'passed'
+        except subprocess.SubprocessError:
+            validation = 'failed'
+        try:
+            logs = command('/usr/bin/journalctl', '-u', UNIT, '-n', '30', '--no-pager', '-o', 'short-iso')
+        except subprocess.SubprocessError:
+            logs = b''
+        return {'configuration': config, 'service': service_state(), 'validation': validation,
+                'logs': logs.decode('utf-8', errors='replace').splitlines()[-30:]}
+
+
+if __name__ == '__main__':
+    try:
+        raw = sys.stdin.buffer.read(2049)
+        if len(raw) > 2048:
+            raise Failure(400, 'Solicitação DHCP muito grande.')
+        print(json.dumps(run(json.loads(raw))))
+    except Failure as error:
+        print(json.dumps({'status': error.status, 'error': str(error)}))
+    except (OSError, ValueError, TypeError, subprocess.SubprocessError):
+        print(json.dumps({'status': 502, 'error': 'Falha no auxiliar DHCP. Confira a instalação e os arquivos do Kea no Debian.'}))

@@ -1,0 +1,24 @@
+{
+  "Dhcp4": {
+    "interfaces-config": { "interfaces": ["enp0s8/192.168.100.10"] },
+    "lease-database": {
+      "type": "memfile",
+      "persist": true,
+      "name": "/var/lib/kea/kea-leases4.csv",
+      "lfc-interval": 0
+    },
+    "valid-lifetime": 600,
+    "host-reservation-identifiers": ["hw-address"],
+    "subnet4": [
+      {
+        "id": 1,
+        "subnet": "192.168.100.0/24",
+        "interface": "enp0s8",
+        "pools": [{ "pool": "192.168.100.100 - 192.168.100.150" }],
+        "option-data": [{ "name": "domain-name-servers", "data": "192.168.100.10" }],
+        "reservations-out-of-pool": true,
+        "reservations": []
+      }
+    ]
+  }
+}
