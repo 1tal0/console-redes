@@ -1,0 +1,49 @@
+# Sincronização de tempo com Chrony
+
+Escopo das seções 8.4 e 8.5. Categoria exclusiva: sincronização de tempo. Registre a opção com o professor e anexe a validação à entrega. O Debian fornece NTP ao Ubuntu no segmento interno. O painel administra o Chrony do Debian e observa os contadores de clientes. A configuração e o tracking do cliente são verificados no próprio Ubuntu.
+
+## Implantação
+
+1. Instale o pacote `chrony` em ambas as VMs. Use apenas um serviço de sincronização por VM. No Debian, confirme que `chrony.service` usa `/etc/chrony/chrony.conf`.
+2. No Debian, configure pelo menos uma fonte externa autorizada e disponível. Para o experimento, escolha se o servidor manterá uma referência local de contingência. Ajuste o arquivo como administrador, preserve as diretivas apropriadas da distribuição e evite duplicar as opções abaixo.
+
+```conf
+bindaddress 192.168.100.10
+allow 192.168.100.0/24
+# Opcional para o cenário com contingência local:
+# local stratum 10
+```
+
+No Ubuntu, use `server 192.168.100.10 iburst` como fonte do experimento. Revise também arquivos de fontes incluídos na configuração e fontes obtidas pelo DHCP para que a seleção do cliente seja atribuível ao Debian. O painel gerencia linhas simples `server/pool <host> iburst` do arquivo principal do Debian. Linhas com outras opções e fontes em arquivos incluídos são administradas no sistema.
+
+Na raiz do projeto no Debian:
+
+```bash
+sudo install -D -o root -g root -m 0755 infra/console-redes-ntp /usr/local/sbin/console-redes-ntp
+sudo /usr/sbin/chronyd -p -f /etc/chrony/chrony.conf
+sudo systemctl restart chrony.service
+sudo visudo -f /etc/sudoers.d/console-n2
+```
+
+No editor do sudoers, acrescente para a conta do backend:
+
+```sudoers
+italo ALL=(root) NOPASSWD: /usr/local/sbin/console-redes-ntp "", \
+    /usr/bin/chronyc -n clients, /usr/bin/chronyc -a makestep, \
+    /usr/bin/chronyc -a burst 4/4, /usr/bin/chronyc -a offline, \
+    /usr/bin/chronyc -a online, /usr/bin/journalctl -u chrony.service -n 30 --no-pager
+```
+
+Valide com `sudo visudo -c` e reinicie o backend. Os backups do arquivo principal ficam em `/var/backups/console-redes/ntp`. A restauração pelo painel recupera o estado anterior à operação selecionada.
+
+## Experimento
+
+**Hipótese.** Após a volta das fontes externas, o Debian volta a selecionar uma fonte externa e atualiza a hora de referência. Com referência local habilitada, o Ubuntu pode continuar recebendo hora do Debian durante a falha, com possível mudança de stratum.
+
+1. Comece com o Debian sincronizado com uma fonte externa. No Ubuntu, confirme o Debian como fonte escolhida com `chronyc -n sources -v` e registre `chronyc tracking`. No painel, colha pelo menos 12 amostras em referência. Mantenha o mesmo cliente e intervalo em todas as fases.
+2. No painel, clique em **Simular indisponibilidade**. Registre o horário, o resultado de `chronyc activity` no Debian e 12 amostras. Confira novamente `chronyc tracking` no Ubuntu. A última referência pode persistir por algum tempo. O indicador offline confirma a ação antes de uma eventual mudança no desvio ou no stratum.
+3. Clique em **Recuperar sincronização**. Observe a volta de uma fonte externa selecionada e uma nova hora de referência. Registre o tempo mostrado, colha pelo menos 12 amostras e repita a consulta no Ubuntu. Se a fonte externa não voltar, registre recuperação não observada e o tempo de observação.
+4. Exporte o CSV pela aba, compare o maior desvio absoluto, o stratum e a condição da fonte por fase. Registre a quantidade de amostras, a duração da interrupção e as configurações de contingência e de virtualização. A telemetria do painel mede o Debian, com resolução temporal limitada pelo intervalo de coleta. O teste do Ubuntu mede separadamente o efeito no cliente.
+5. Confira a auditoria em **Trilha de Auditoria → NTP**. Teste a criação e remoção de uma fonte autorizada e a restauração. Confirme o perfil somente leitura com operador ou leitor.
+
+Use `makestep` apenas na VM de laboratório quando uma correção imediata fizer parte do teste. Faça o experimento de falha e recuperação separadamente para distinguir o efeito do retorno da fonte do efeito de um salto manual do relógio.

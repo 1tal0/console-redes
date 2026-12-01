@@ -3,6 +3,12 @@ const { SERVICES } = require('../services/serviceControlService');
 
 const SERVICE_ACTIONS = new Map([['start', 'Iniciar serviço'], ['stop', 'Parar serviço'], ['restart', 'Reiniciar serviço']]);
 const ROUTES = [
+  ['GET', /^\/ntp$/, 'NTP', 'Consultar estado do Chrony'],
+  ['GET', /^\/ntp\/telemetry$/, 'NTP', 'Coletar telemetria'],
+  ['POST', /^\/ntp\/sources$/, 'NTP', 'Adicionar fonte'],
+  ['DELETE', /^\/ntp\/sources$/, 'NTP', 'Remover fonte'],
+  ['POST', /^\/ntp\/action$/, 'NTP', 'Executar ação operacional'],
+  ['POST', /^\/ntp\/restore\/[^/]+$/, 'NTP', 'Restaurar configuração'],
   ['GET', /^\/dhcp$/, 'DHCP', 'Consultar configuração'],
   ['GET', /^\/dhcp\/leases$/, 'DHCP', 'Consultar concessões'],
   ['POST', /^\/dhcp\/reservations$/, 'DHCP', 'Criar reserva'],
@@ -57,6 +63,7 @@ function describeRequest(method, path) {
     if (!match) continue;
     if (module === 'DNS') return { module, action: label, resource: 'empresa.test / 100.168.192.in-addr.arpa' };
     if (module === 'DHCP') return { module, action: label, resource: 'enp0s8 / 192.168.100.0/24' };
+    if (module === 'NTP') return { module, action: label, resource: 'chrony.service' };
     if (module === 'Serviços') {
       const [, scope, service, action] = path.split('/').map(decodeSegment);
       return {

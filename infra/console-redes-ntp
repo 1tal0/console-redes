@@ -1,0 +1,182 @@
+#!/usr/bin/python3 -I
+"""Restricted local editor for Chrony sources and their backups."""
+import fcntl
+import ipaddress
+import json
+import os
+from pathlib import Path
+import re
+import stat
+import subprocess
+import sys
+import tempfile
+from uuid import uuid4
+
+CONFIG = Path('/etc/chrony/chrony.conf')
+BACKUPS = Path('/var/backups/console-redes/ntp')
+LABEL = re.compile(r'[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?', re.I | re.ASCII)
+
+
+class Failure(Exception):
+    def __init__(self, status, message):
+        super().__init__(message)
+        self.status = status
+
+
+def command(*args, timeout=12):
+    return subprocess.run(args, check=True, timeout=timeout, stdin=subprocess.DEVNULL,
+                          stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                          env={'PATH': '/usr/sbin:/usr/bin:/sbin:/bin', 'LC_ALL': 'C'}).stdout
+
+
+def read_file(path):
+    with os.fdopen(os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK), 'rb') as file:
+        info = os.fstat(file.fileno())
+        if not stat.S_ISREG(info.st_mode) or info.st_uid != 0 or info.st_mode & 0o022:
+            raise Failure(502, 'O arquivo Chrony deve ser regular, pertencer ao root e impedir escrita por terceiros.')
+        content = file.read(262145)
+        if len(content) > 262144:
+            raise Failure(502, 'Arquivo Chrony acima do limite de leitura.')
+        return content, info
+
+
+def parse_source(payload):
+    if type(payload) is not dict or set(payload) != {'kind', 'host'} or payload['kind'] not in ('server', 'pool'):
+        raise Failure(400, 'Escolha server ou pool.')
+    host = payload['host']
+    if not isinstance(host, str) or not 1 <= len(host) <= 254:
+        raise Failure(400, 'Hostname ou IPv4 inválido.')
+    host = host.lower().removesuffix('.')
+    if re.fullmatch(r'[0-9.]+', host):
+        try:
+            if payload['kind'] != 'server':
+                raise ValueError()
+            host = str(ipaddress.IPv4Address(host))
+        except ValueError:
+            raise Failure(400, 'Informe um IPv4 válido para server ou um hostname para pool.') from None
+    elif len(host) > 253 or not all(LABEL.fullmatch(label) for label in host.split('.')):
+        raise Failure(400, 'Hostname ou IPv4 inválido.')
+    return payload['kind'], host
+
+
+def sources(content):
+    for index, line in enumerate(content.splitlines()):
+        fields = line.split(b'#', 1)[0].split()
+        if len(fields) < 2 or fields[0] not in (b'server', b'pool'):
+            continue
+        kind, host = (field.decode('utf-8') for field in fields[:2])
+        yield index, {'kind': kind, 'host': host, 'editable': fields[2:] == [b'iburst']}
+
+
+def edit(content, operation, payload):
+    kind, host = parse_source(payload)
+    matches = [(index, row) for index, row in sources(content)
+               if row['host'].lower().removesuffix('.') == host]
+    if operation == 'create':
+        if matches:
+            raise Failure(409, 'Fonte NTP já cadastrada no arquivo principal.')
+        prefix = content if not content or content.endswith(b'\n') else content + b'\n'
+        return prefix + f'{kind} {host} iburst\n'.encode('ascii'), {'kind': kind, 'host': host}
+    selected = [(index, row) for index, row in matches if row['kind'] == kind and row['editable']]
+    if len(selected) != 1:
+        raise Failure(409, 'A fonte mudou ou possui opções que precisam ser editadas no Debian.')
+    index, _ = selected[0]
+    rows = content.splitlines(keepends=True)
+    del rows[index]
+    return b''.join(rows), {'kind': kind, 'host': host}
+
+
+def stage(content, info):
+    with tempfile.NamedTemporaryFile(dir=CONFIG.parent, prefix='.console-ntp-', delete=False) as file:
+        path = Path(file.name)
+        try:
+            os.fchown(file.fileno(), info.st_uid, info.st_gid)
+            os.fchmod(file.fileno(), stat.S_IMODE(info.st_mode))
+            file.write(content)
+            file.flush()
+            os.fsync(file.fileno())
+            return path
+        except OSError:
+            path.unlink(missing_ok=True)
+            raise
+
+
+def prepare_backups():
+    for directory in (BACKUPS.parent, BACKUPS):
+        directory.mkdir(mode=0o700, exist_ok=True)
+        info = directory.lstat()
+        if not stat.S_ISDIR(info.st_mode) or info.st_uid != 0 or info.st_mode & 0o077:
+            raise Failure(502, 'Diretório de backups NTP com permissões inadequadas.')
+
+
+def restart():
+    command('/bin/systemctl', 'restart', 'chrony.service', timeout=45)
+    command('/bin/systemctl', 'is-active', 'chrony.service')
+
+
+def apply(request, current, info):
+    operation = request['operation']
+    if operation == 'restore':
+        token = request.get('backup')
+        if not isinstance(token, str) or not re.fullmatch(r'[a-f0-9]{32}', token):
+            raise Failure(400, 'Backup inválido.')
+        try:
+            candidate, _ = read_file(BACKUPS / (token + '.conf'))
+        except FileNotFoundError:
+            raise Failure(404, 'Arquivo de backup não encontrado no Debian.') from None
+        difference = None
+    else:
+        candidate, difference = edit(current, operation, request.get('source'))
+    backup = uuid4().hex
+    with os.fdopen(os.open(BACKUPS / (backup + '.conf'), os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), 'wb') as file:
+        file.write(current)
+        file.flush()
+        os.fsync(file.fileno())
+    pending = stage(candidate, info)
+    try:
+        try:
+            command('/usr/sbin/chronyd', '-p', '-f', str(pending))
+        except subprocess.SubprocessError:
+            raise Failure(400, 'O Chrony rejeitou a configuração candidata.') from None
+        if read_file(CONFIG)[0] != current:
+            raise Failure(409, 'O arquivo foi alterado durante a operação.')
+        os.replace(pending, CONFIG)
+        try:
+            restart()
+        except (OSError, subprocess.SubprocessError):
+            try:
+                os.replace(stage(current, info), CONFIG)
+                restart()
+            except (OSError, subprocess.SubprocessError):
+                raise Failure(502, 'A reversão do Chrony não pôde ser confirmada no Debian.') from None
+            raise Failure(502, 'O Chrony falhou ao iniciar. A configuração anterior foi restaurada.') from None
+    finally:
+        pending.unlink(missing_ok=True)
+    return {'backup': backup, 'sources': [row for _, row in sources(candidate)], 'difference': difference}
+
+
+def run(request):
+    if type(request) is not dict or request.get('operation') not in ('read', 'create', 'delete', 'restore'):
+        raise Failure(400, 'Operação NTP inválida.')
+    prepare_backups()
+    with os.fdopen(os.open(BACKUPS / 'chrony.lock', os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o600), 'r+b') as lock:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            raise Failure(409, 'Outra operação NTP está em andamento.') from None
+        current, info = read_file(CONFIG)
+        if request['operation'] == 'read':
+            return {'sources': [row for _, row in sources(current)]}
+        return apply(request, current, info)
+
+
+if __name__ == '__main__':
+    try:
+        raw = sys.stdin.buffer.read(2049)
+        if len(raw) > 2048:
+            raise Failure(400, 'Solicitação NTP muito grande.')
+        print(json.dumps(run(json.loads(raw))))
+    except Failure as error:
+        print(json.dumps({'status': error.status, 'error': str(error)}))
+    except (OSError, ValueError, subprocess.SubprocessError):
+        print(json.dumps({'status': 502, 'error': 'Falha no auxiliar NTP. Confira o Chrony, a configuração e os backups no Debian.'}))

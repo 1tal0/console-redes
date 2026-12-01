@@ -3,7 +3,7 @@ import api from '../services/api';
 import { formatDateTime } from '../utils/formatDate';
 
 const EMPTY_FILTERS = { username: '', module: '', outcome: '', from: '', to: '' };
-const MODULES = ['Sessão', 'Observabilidade', 'Serviços', 'DNS', 'DHCP', 'FTP', 'Correio', 'SSH', 'Logs', 'Usuários', 'Auditoria', 'API'];
+const MODULES = ['Sessão', 'Observabilidade', 'Serviços', 'DNS', 'DHCP', 'NTP', 'FTP', 'Correio', 'SSH', 'Logs', 'Usuários', 'Auditoria', 'API'];
 const OUTCOMES = {
   sucesso: ['Sucesso', 'text-emerald-300'],
   parcial: ['Parcial', 'text-amber-300'],
