@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Chart as ChartJS, CategoryScale, LinearScale, PointElement, LineElement, Tooltip, Legend } from 'chart.js';
 import { Line } from 'react-chartjs-2';
+import { configRequest } from '../services/configRequest';
 import api from '../services/api';
 import { formatDateTime, formatTime } from '../utils/formatDate';
 
@@ -40,9 +41,10 @@ function milliseconds(value) {
   return value == null ? '—' : `${value.toFixed(4)} ms`;
 }
 
-function exportSamples(samples) {
-  const rows = samples.map(row => [row.at, row.elapsed, PHASES[row.phase], row.offset, row.stratum, row.synchronized ? 'sim' : 'não'].join(','));
-  const url = URL.createObjectURL(new Blob([['utc,tempo_s,fase,offset_ms,stratum,sincronizado', ...rows].join('\n')], { type: 'text/csv' }));
+async function exportSamples(samples) {
+  const rows = samples.map(row => [row.at, Number(row.elapsed), row.phase, row.offset, row.stratum, row.synchronized]);
+  const { data } = await api.post('/ntp/export', { rows }, { responseType: 'text' });
+  const url = URL.createObjectURL(new Blob([data], { type: 'text/csv;charset=utf-8' }));
   const link = document.createElement('a');
   link.href = url;
   link.download = 'experimento-ntp.csv';
@@ -126,7 +128,8 @@ export default function NtpView({ userRole }) {
     setError('');
     setNotice('');
     try {
-      const { data } = await api.request({ method, url, data: body, timeout: 155000 });
+      const send = url === '/ntp/action' ? options => api.request(options) : configRequest;
+      const { data } = await send({ method, url, data: body, timeout: 155000 });
       if (data.action === 'simulate_offline') setPhase('offline');
       if (data.action === 'recover_online') {
         experiment.current.recovery = monotonicTime();
@@ -211,7 +214,7 @@ export default function NtpView({ userRole }) {
         ? `Nova referência externa observada ${firstRecovery.recovery.toFixed(1)} s após a confirmação de recuperação.`
         : 'Aguardando uma nova referência externa selecionada.'}</p>}
       <div className="flex flex-wrap gap-2">
-        <button type="button" className={BUTTON} disabled={!samples.length} onClick={() => exportSamples(samples)}>Exportar amostras CSV</button>
+        <button type="button" className={BUTTON} disabled={!samples.length} onClick={() => exportSamples(samples).catch(() => setError('Falha ao exportar as amostras NTP.'))}>Exportar amostras CSV</button>
         {canManage && <button type="button" className={BUTTON} disabled={busy || phase === 'offline'} onClick={() => {
           experiment.current = { start: null, recovery: null, previousReference: null };
           setSamples([]);
@@ -269,7 +272,7 @@ export default function NtpView({ userRole }) {
       <h3 className="font-semibold">Histórico da configuração</h3>
       {data?.history.length === 0 && <p className="text-sm text-slate-400">Nenhuma operação registrada.</p>}
       {data?.history.map(version => <div key={version.id} className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-700 pt-2 text-sm">
-        <span>#{version.id} · {OPERATIONS[version.operation]} · {version.created_by} · {formatDateTime(version.created_at.replace(' ', 'T') + 'Z')} · {version.status === 'applied' ? 'Aplicada' : 'Falhou'}</span>
+        <span>#{version.id} · {OPERATIONS[version.operation]} · {version.created_by} · {formatDateTime(version.created_at.replace(' ', 'T') + 'Z')} · {version.status === 'applied' ? 'Aplicada' : ({ running: 'Em execução', unknown: 'Resultado desconhecido', failed: 'Falhou' })[version.status]}</span>
         {canManage && version.status === 'applied' && <button type="button" className={BUTTON} disabled={busy} onClick={() =>
           void mutate('post', `/ntp/restore/${version.id}`, null, `Restaurar a configuração anterior à operação #${version.id} e reiniciar o Chrony?`)}>Restaurar estado anterior</button>}
       </div>)}

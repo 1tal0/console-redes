@@ -1,3 +1,4 @@
+const { configOperations } = require('./configOperation');
 const { execFile } = require('node:child_process');
 const { promisify } = require('node:util');
 const db = require('../database/init');
@@ -110,14 +111,22 @@ async function readTelemetry() {
   return { tracking, sources, service, activity, sampledAt: new Date().toISOString() };
 }
 
+const operations = configOperations('ntp_operations', sql, helper, async (id, result) => {
+  const response = { id, difference: result.difference };
+  await sql('run', "UPDATE ntp_operations SET status='applied', backup=?, sources=?, response=? WHERE id=?",
+    [result.backup, JSON.stringify(result.sources), JSON.stringify(response), id]);
+  return response;
+});
+
 async function listNtp(before = Number.MAX_SAFE_INTEGER) {
+  await operations.reconcile();
   const [telemetry, configuration, clients, logs, history] = await Promise.all([
     readTelemetry(),
     helper({ operation: 'read' }).catch(err => ({ error: err.message })),
     readCommand(SUDO, ['-n', CHRONYC, '-n', 'clients'], parseClients).catch(() => null),
     readCommand(SUDO, ['-n', '/usr/bin/journalctl', '-u', 'chrony.service', '-n', '30', '--no-pager'],
       output => output.trim().split(/\r?\n/).filter(Boolean)).catch(() => null),
-    sql('all', `SELECT id, operation, status, created_by, created_at FROM ntp_config_versions
+    sql('all', `SELECT id, operation, status, created_by, created_at FROM ntp_operations
       WHERE id < ? ORDER BY id DESC LIMIT 51`, [before])
   ]);
   return { ...telemetry, configuration, clients, logs, history: history.slice(0, 50),
@@ -156,11 +165,11 @@ function runAction(action) {
   });
 }
 
-function changeNtp(operation, body, versionId, username) {
+function changeNtp(operation, body, versionId, username, requestId) {
   return exclusive(async () => {
     const request = { operation };
     if (operation === 'restore') {
-      const version = await sql('get', "SELECT backup FROM ntp_config_versions WHERE id = ? AND status = 'applied'", [versionId]);
+      const version = await sql('get', "SELECT backup FROM ntp_operations WHERE id = ? AND status = 'applied'", [versionId]);
       if (!version) throw error(404, 'Versão restaurável não encontrada.');
       request.backup = version.backup;
     } else {
@@ -169,16 +178,7 @@ function changeNtp(operation, body, versionId, username) {
           || /\s/.test(host)) throw error(400, 'Fonte NTP inválida.');
       request.source = { kind, host };
     }
-    const id = await sql('run', "INSERT INTO ntp_config_versions (operation, status, created_by) VALUES (?, 'failed', ?)",
-      [operation, username]);
-    const result = await helper(request);
-    try {
-      await sql('run', "UPDATE ntp_config_versions SET status = 'applied', backup = ?, sources = ? WHERE id = ?",
-        [result.backup, JSON.stringify(result.sources), id]);
-    } catch {
-      throw error(500, 'Chrony atualizado, mas o histórico não foi finalizado. Confira os backups no Debian.');
-    }
-    return { id, difference: result.difference };
+    return operations.execute(request, username, requestId);
   });
 }
 

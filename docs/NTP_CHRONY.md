@@ -19,6 +19,7 @@ No Ubuntu, use `server 192.168.100.10 iburst` como fonte do experimento. Revise 
 Na raiz do projeto no Debian:
 
 ```bash
+sudo install -D -o root -g root -m 0644 infra/console_redes_receipt.py /usr/local/sbin/console_redes_receipt.py
 sudo install -D -o root -g root -m 0755 infra/console-redes-ntp /usr/local/sbin/console-redes-ntp
 sudo /usr/sbin/chronyd -p -f /etc/chrony/chrony.conf
 sudo systemctl restart chrony.service
@@ -47,3 +48,11 @@ Valide com `sudo visudo -c` e reinicie o backend. Os backups do arquivo principa
 5. Confira a auditoria em **Trilha de Auditoria → NTP**. Teste a criação e remoção de uma fonte autorizada e a restauração. Confirme o perfil somente leitura com operador ou leitor.
 
 Use `makestep` apenas na VM de laboratório quando uma correção imediata fizer parte do teste. Faça o experimento de falha e recuperação separadamente para distinguir o efeito do retorno da fonte do efeito de um salto manual do relógio.
+
+
+O histórico identifica cada alteração antes de chamar o auxiliar. Em caso de perda da resposta,
+atualize o painel. A API consulta o recibo privado da operação sob o bloqueio do serviço e
+recupera a versão e seu backup. Enquanto o resultado permanecer desconhecido, novas alterações
+ficam bloqueadas. Após reinício da API, uma operação em execução tem uma janela de até 310 segundos
+antes da inspeção. Se o arquivo divergir tanto do original como do candidato, confira no Debian
+a configuração, o serviço e o backup antes de restaurar manualmente um estado verificável.

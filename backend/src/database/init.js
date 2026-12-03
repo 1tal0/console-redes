@@ -41,6 +41,25 @@ db.serialize(async () => {
     forward_serial INTEGER,
     reverse_serial INTEGER
   )`);
+  // Preserve legacy version IDs and backup references when upgrading the two histories.
+  for (const [service, legacy, fields] of [
+    ['dns', 'dns_zone_versions', ['before_snapshot', 'after_snapshot', 'forward_serial', 'reverse_serial']],
+    ['ntp', 'ntp_config_versions', ['sources']]
+  ]) {
+    const table = service + '_operations';
+    const columns = ['id', 'operation', 'status', 'created_by', 'created_at', 'backup', ...fields].join(', ');
+    db.run(`CREATE TABLE IF NOT EXISTS ${table} (
+      id INTEGER PRIMARY KEY AUTOINCREMENT, operation TEXT NOT NULL, created_by TEXT NOT NULL,
+      created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, backup TEXT, operation_key TEXT UNIQUE,
+      request_id TEXT, signature TEXT, response TEXT,
+      status TEXT NOT NULL CHECK(status IN ('running','unknown','applied','failed')),
+      ${fields.map(field => field + (field.endsWith('_serial') ? ' INTEGER' : ' TEXT')).join(', ')}
+    )`);
+    db.run(`CREATE UNIQUE INDEX IF NOT EXISTS ${service}_request ON ${table}(created_by,request_id)`);
+    db.run(`INSERT OR IGNORE INTO ${table} (${columns}) SELECT ${columns} FROM ${legacy}`);
+    db.run(`CREATE UNIQUE INDEX IF NOT EXISTS ${service}_one_active ON ${table} ((1))
+      WHERE status IN ('running','unknown')`);
+  }
   // Criar Tabela de Utilizadores
   db.run(`
     CREATE TABLE IF NOT EXISTS users (

@@ -1,4 +1,6 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
+import { useServicePoll } from '../services/useServicePoll';
+import { configRequest } from '../services/configRequest';
 import api from '../services/api';
 import { formatDateTime } from '../utils/formatDate';
 
@@ -46,8 +48,6 @@ function fromRow([name, ttl, , type, value]) {
 }
 
 export default function DnsView({ userRole }) {
-  const [data, setData] = useState(null);
-  const [loading, setLoading] = useState(true);
   const [refresh, setRefresh] = useState(0);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -61,20 +61,11 @@ export default function DnsView({ userRole }) {
   const [queryError, setQueryError] = useState('');
   const [querying, setQuerying] = useState(false);
   const [older, setOlder] = useState(false);
+  const { data, setData, loading, error: pollError, stale } = useServicePoll('/dns', refresh, textError, true);
   const admin = userRole === 'admin';
-
-  useEffect(() => {
-    const request = new AbortController();
-    api.get('/dns', { signal: request.signal, timeout: 60000 })
-      .then(({ data: result }) => { if (!request.signal.aborted) setData(result); })
-      .catch(err => { if (!request.signal.aborted) setError(textError(err)); })
-      .finally(() => { if (!request.signal.aborted) setLoading(false); });
-    return () => request.abort();
-  }, [refresh]);
 
   function reload() {
     setError('');
-    setLoading(true);
     setRefresh(value => value + 1);
   }
 
@@ -97,7 +88,7 @@ export default function DnsView({ userRole }) {
     setError('');
     setNotice('');
     try {
-      const { data: result } = await api.request({ url: endpoint, method, data: body, timeout: TIMEOUT });
+      const { data: result } = await configRequest({ url: endpoint, method, data: body, timeout: TIMEOUT });
       setNotice(`Operação #${result.id} concluída. Serial direto: ${result.forwardSerial}. Serial reverso: ${result.reverseSerial}.`);
       setOriginal(null);
       setForm(EMPTY);
@@ -145,6 +136,8 @@ export default function DnsView({ userRole }) {
         <h2 className="text-xl font-bold">DNS (BIND 9)</h2>
         <button type="button" className={BUTTON} disabled={busy} onClick={reload}>Atualizar</button>
       </div>
+      {pollError && <p role="alert" className="text-red-300">{pollError}</p>}
+      {stale && <p role="status" className="text-amber-300">Dados DNS desatualizados. Sem coleta válida há 15 segundos.</p>}
       {loading && <p role="status" className="text-sm text-slate-300">Carregando zonas DNS…</p>}
       {working && <p role="status" className="text-sm text-indigo-300">Validando zonas e confirmando os seriais…</p>}
       {error && <p role="alert" className="text-sm text-red-300">{error}</p>}
@@ -217,7 +210,7 @@ export default function DnsView({ userRole }) {
           <h3 className="font-semibold">Histórico das zonas</h3>
           {data.history.length === 0 && <p className="text-sm text-slate-400">Nenhuma operação registrada.</p>}
           {data.history.map(version => <div key={version.id} className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-700 pt-2 text-sm">
-            <span>#{version.id} · {OPERATIONS[version.operation]} · {version.created_by} · {formatDateTime(version.created_at.replace(' ', 'T') + 'Z')} · {version.status === 'applied' ? `Serial ${version.forward_serial} / ${version.reverse_serial}` : 'Falhou'}</span>
+            <span>#{version.id} · {OPERATIONS[version.operation]} · {version.created_by} · {formatDateTime(version.created_at.replace(' ', 'T') + 'Z')} · {version.status === 'applied' ? `Serial ${version.forward_serial} / ${version.reverse_serial}` : ({ running: 'Em execução', unknown: 'Resultado desconhecido', failed: 'Falhou' })[version.status]}</span>
             {admin && version.status === 'applied' && <button type="button" className={BUTTON} disabled={busy} onClick={() =>
               void change('post', { versionId: version.id }, `Restaurar o conteúdo das duas zonas salvo antes da operação #${version.id}?`, '/dns/restore')}>Restaurar estado anterior</button>}
           </div>)}

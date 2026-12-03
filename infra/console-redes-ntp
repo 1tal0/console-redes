@@ -10,7 +10,10 @@ import stat
 import subprocess
 import sys
 import tempfile
-from uuid import uuid4
+import runpy
+_receipts = runpy.run_path(str(Path(__file__).resolve().with_name('console_redes_receipt.py')))
+Receipt = _receipts['Receipt']
+digest = _receipts['digest']
 
 CONFIG = Path('/etc/chrony/chrony.conf')
 BACKUPS = Path('/var/backups/console-redes/ntp')
@@ -109,12 +112,16 @@ def prepare_backups():
             raise Failure(502, 'Diretório de backups NTP com permissões inadequadas.')
 
 
+def service_invocation():
+    return command('/bin/systemctl', 'show', 'chrony.service', '-p', 'InvocationID', '--value').decode().strip()
+
+
 def restart():
     command('/bin/systemctl', 'restart', 'chrony.service', timeout=45)
     command('/bin/systemctl', 'is-active', 'chrony.service')
 
 
-def apply(request, current, info):
+def apply(request, current, info, receipt):
     operation = request['operation']
     if operation == 'restore':
         token = request.get('backup')
@@ -127,7 +134,7 @@ def apply(request, current, info):
         difference = None
     else:
         candidate, difference = edit(current, operation, request.get('source'))
-    backup = uuid4().hex
+    backup = request['key']
     with os.fdopen(os.open(BACKUPS / (backup + '.conf'), os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), 'wb') as file:
         file.write(current)
         file.flush()
@@ -140,6 +147,9 @@ def apply(request, current, info):
             raise Failure(400, 'O Chrony rejeitou a configuração candidata.') from None
         if read_file(CONFIG)[0] != current:
             raise Failure(409, 'O arquivo foi alterado durante a operação.')
+        result = {'backup': backup, 'sources': [row for _, row in sources(candidate)], 'difference': difference}
+        invocation = service_invocation()
+        receipt.save('prepared', result=result, before=digest(current), after=digest(candidate), invocation=invocation)
         os.replace(pending, CONFIG)
         try:
             restart()
@@ -152,11 +162,13 @@ def apply(request, current, info):
             raise Failure(502, 'O Chrony falhou ao iniciar. A configuração anterior foi restaurada.') from None
     finally:
         pending.unlink(missing_ok=True)
-    return {'backup': backup, 'sources': [row for _, row in sources(candidate)], 'difference': difference}
+    return result
 
 
 def run(request):
-    if type(request) is not dict or request.get('operation') not in ('read', 'create', 'delete', 'restore'):
+    if request == {'operation': 'protocol'}:
+        return {'version': 1}
+    if type(request) is not dict or request.get('operation') not in ('read', 'reconcile', 'create', 'delete', 'restore'):
         raise Failure(400, 'Operação NTP inválida.')
     prepare_backups()
     with os.fdopen(os.open(BACKUPS / 'chrony.lock', os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o600), 'r+b') as lock:
@@ -164,10 +176,28 @@ def run(request):
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:
             raise Failure(409, 'Outra operação NTP está em andamento.') from None
+        def observe(value):
+            current = digest(read_file(CONFIG)[0])
+            command('/bin/systemctl', 'is-active', 'chrony.service')
+            invocation = service_invocation()
+            if current == value['after'] and invocation and invocation != value['invocation']:
+                return 'applied'
+            if current == value['before'] and current != value['after']:
+                return 'failed'
+            return 'unknown'
+
+        if request['operation'] != 'read':
+            receipt = Receipt(BACKUPS, request.get('key'))
+            if request['operation'] == 'reconcile':
+                return receipt.inspect(observe)
+            if receipt.path.exists():
+                raise Failure(409, 'Operação já registrada. Reconcilie o resultado.')
         current, info = read_file(CONFIG)
         if request['operation'] == 'read':
             return {'sources': [row for _, row in sources(current)]}
-        return apply(request, current, info)
+        result = apply(request, current, info, receipt)
+        receipt.save('applied', result=result)
+        return result
 
 
 if __name__ == '__main__':

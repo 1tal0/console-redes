@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
+import { useServicePoll } from '../services/useServicePoll';
 import api from '../services/api';
 import { formatDateTime } from '../utils/formatDate';
 
@@ -51,18 +52,16 @@ function LeaseTable({ leases }) {
 
 export default function DhcpView({ userRole }) {
   const [section, setSection] = useState(0);
-  const [data, setData] = useState(null);
-  const [leases, setLeases] = useState(null);
-  const [leaseError, setLeaseError] = useState('');
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [refresh, setRefresh] = useState(0);
-  const [loading, setLoading] = useState(true);
   const [working, setWorking] = useState(false);
   const [older, setOlder] = useState(false);
   const [activeOnly, setActiveOnly] = useState(true);
   const [form, setForm] = useState(EMPTY);
   const [original, setOriginal] = useState(null);
+  const { data, setData, loading, error: pollError, stale } = useServicePoll('/dhcp', refresh, failure, true);
+  const { data: leases, error: leaseError, stale: leasesStale } = useServicePoll('/dhcp/leases', refresh, failure);
   const admin = userRole === 'admin';
   const busy = loading || working || older;
   const current = data?.configuration.Dhcp4;
@@ -70,23 +69,8 @@ export default function DhcpView({ userRole }) {
   const valid = validMac(form['hw-address']) && validIp(form['ip-address']);
   const visibleLeases = leases?.leases.filter(lease => !activeOnly || lease.active) || [];
 
-  useEffect(() => {
-    const controller = new AbortController();
-    const options = { signal: controller.signal, timeout: 30000 };
-    const requests = [
-      api.get('/dhcp', options).then(({ data }) => { if (!controller.signal.aborted) setData(data); })
-        .catch(err => { if (!controller.signal.aborted) setError(failure(err)); }),
-      api.get('/dhcp/leases', options).then(({ data }) => { if (!controller.signal.aborted) setLeases(data); })
-        .catch(err => { if (!controller.signal.aborted) setLeaseError(failure(err)); })
-    ];
-    void Promise.all(requests).then(() => { if (!controller.signal.aborted) setLoading(false); });
-    return () => controller.abort();
-  }, [refresh]);
-
   function reload() {
     setError('');
-    setLeaseError('');
-    setLoading(true);
     setRefresh(id => id + 1);
   }
 
@@ -127,6 +111,9 @@ export default function DhcpView({ userRole }) {
         <h2 className="text-xl font-bold">DHCP (Kea)</h2>
         <button className={BUTTON} type="button" disabled={busy} onClick={reload}>Atualizar</button>
       </header>
+      {pollError && <p role="alert" className="text-red-300">{pollError}</p>}
+      {stale && <p role="status" className="text-amber-300">Dados DHCP desatualizados. Sem coleta válida há 15 segundos.</p>}
+      {leasesStale && <p role="status" className="text-amber-300">Concessões desatualizadas. Sem coleta válida há 15 segundos.</p>}
       {loading && <p role="status">Consultando o Kea…</p>}
       {working && <p role="status" className="text-indigo-300">Validando configuração e verificando o serviço…</p>}
       {error && <p role="alert" className="text-red-300">{error}</p>}

@@ -13,7 +13,10 @@ import sys
 import tempfile
 import time
 from datetime import datetime, timezone
-from uuid import uuid4
+import runpy
+_receipts = runpy.run_path(str(Path(__file__).resolve().with_name('console_redes_receipt.py')))
+Receipt = _receipts['Receipt']
+digest = _receipts['digest']
 
 FORWARD = 'empresa.test'
 REVERSE = '100.168.192.in-addr.arpa'
@@ -212,7 +215,7 @@ def backup_directory(path, create=False):
         raise Failure(502, 'Diretório de backup com permissões inadequadas.')
 
 
-def change(zones, payload, originals):
+def change(zones, payload, originals, receipt):
     import copy
     before = present(copy.deepcopy(zones))
     if payload['operation'] == 'restore':
@@ -229,7 +232,7 @@ def change(zones, payload, originals):
     else:
         difference = edit(zones, payload)
 
-    token = uuid4().hex
+    token = payload['key']
     directory = BACKUPS / token
     directory.mkdir(mode=0o700)
     for zone, path in FILES.items():
@@ -250,6 +253,10 @@ def change(zones, payload, originals):
                 canonical(zone, staged[zone])
             except subprocess.SubprocessError:
                 raise Failure(400, 'A zona foi rejeitada pelo named-checkzone. Os arquivos ativos foram preservados.') from None
+        result = {'backup': token, 'before': before, 'after': present(zones), 'difference': difference}
+        receipt.save('prepared', result=result,
+                     before={z: digest(item[0]) for z, item in originals.items()},
+                     after={z: digest(path.read_bytes()) for z, path in staged.items()})
         for zone, path in FILES.items():
             os.replace(staged[zone], path)
             installed.append(zone)
@@ -259,7 +266,7 @@ def change(zones, payload, originals):
             raise Failure(400, 'O named-checkconf rejeitou a configuração. Os arquivos anteriores foram repostos.') from None
         command('/usr/sbin/rndc', 'reload')
         verify_loaded(zones)
-        return {'backup': token, 'before': before, 'after': present(zones), 'difference': difference}
+        return result
     except (OSError, subprocess.SubprocessError, Failure) as error:
         if installed:
             try:
@@ -298,7 +305,9 @@ def verify_loaded(zones):
 
 
 def run(payload):
-    if type(payload) is not dict or payload.get('operation') not in ('read', 'create', 'update', 'delete', 'restore'):
+    if payload == {'operation': 'protocol'}:
+        return {'version': 1}
+    if type(payload) is not dict or payload.get('operation') not in ('read', 'reconcile', 'create', 'update', 'delete', 'restore'):
         raise Failure(400, 'Operação DNS inválida.')
     for path in (BACKUPS.parent, BACKUPS):
         backup_directory(path, create=True)
@@ -307,12 +316,28 @@ def run(payload):
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:
             raise Failure(409, 'Outra operação DNS está em andamento.') from None
+        def observe(value):
+            current = {z: digest(file_data(path)[0]) for z, path in FILES.items()}
+            for side, state in [('after', 'applied'), ('before', 'failed')]:
+                if current == value[side]:
+                    verify_loaded({z: item['records'] for z, item in value['result'][side].items()})
+                    return state
+            return 'unknown'
+
+        if payload['operation'] != 'read':
+            receipt = Receipt(BACKUPS, payload.get('key'))
+            if payload['operation'] == 'reconcile':
+                return receipt.inspect(observe)
+            if receipt.path.exists():
+                raise Failure(409, 'Operação já registrada. Reconcilie o resultado.')
         if any(Path(str(path) + '.jnl').exists() for path in FILES.values()):
             raise Failure(409, 'O Console requer zonas primárias estáticas, sem journal de atualização dinâmica.')
         originals = {zone: file_data(path) for zone, path in FILES.items()}
         zones = {zone: canonical(zone, path) for zone, path in FILES.items()}
         if payload['operation'] != 'read':
-            return change(zones, payload, originals)
+            result = change(zones, payload, originals, receipt)
+            receipt.save('applied', result=result)
+            return result
         try:
             logs = command('/usr/bin/journalctl', '-u', 'named.service', '-n', '30', '--no-pager', '-o', 'short-iso')
             lines = logs.decode('utf-8', errors='replace').splitlines()[-30:]

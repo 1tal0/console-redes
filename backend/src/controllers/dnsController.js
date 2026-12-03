@@ -31,7 +31,7 @@ async function query(req, res) {
 const mutate = operation => async (req, res) => {
   res.locals.deferConfigAudit = true;
   try {
-    const result = await changeDns(operation, req.body, req.user.username);
+    const result = await changeDns(operation, req.body, req.user.username, req.get('Idempotency-Key'));
     const change = result.difference ? JSON.stringify(result.difference) : `Restaurado backup anterior ao evento #${req.body.versionId}.`;
     res.locals.auditReason = `Versão #${result.id}, serial ${result.forwardSerial}. ${change}`;
     res.locals.completeConfigAudit?.(201);

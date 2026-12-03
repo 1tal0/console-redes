@@ -57,6 +57,7 @@ Em uma instalação nova, ajuste o serial de exemplo para a data UTC de implanta
 ```bash
 sudo named-checkconf -z
 sudo systemctl restart named.service
+sudo install -D -o root -g root -m 0644 infra/console_redes_receipt.py /usr/local/sbin/console_redes_receipt.py
 sudo install -D -o root -g root -m 0755 infra/console-redes-dns /usr/local/sbin/console-redes-dns
 sudo visudo -f /etc/sudoers.d/console-n2
 ```
@@ -78,3 +79,11 @@ O auxiliar chama `named-checkzone`, `named-checkconf` e `rndc reload` com argume
 5. Entre como operador ou leitor e confira que a consulta continua disponível e a API devolve 403 para alterações.
 
 Os backups ficam em `/var/backups/console-redes/dns`. O SQLite registra os snapshots anterior e posterior. A restauração usa o backup do estado anterior à operação escolhida e grava novos seriais. Alterações feitas diretamente nos arquivos podem ser substituídas ao restaurar. Preserve o SQLite e o diretório de backups juntos.
+
+
+O histórico identifica cada alteração antes de chamar o auxiliar. Em caso de perda da resposta,
+atualize o painel. A API consulta o recibo privado da operação sob o bloqueio do serviço e
+recupera a versão e seu backup. Enquanto o resultado permanecer desconhecido, novas alterações
+ficam bloqueadas. Após reinício da API, uma operação em execução tem uma janela de até 310 segundos
+antes da inspeção. Se o arquivo divergir tanto do original como do candidato, confira no Debian
+a configuração, o serviço e o backup antes de restaurar manualmente um estado verificável.

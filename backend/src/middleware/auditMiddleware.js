@@ -3,6 +3,7 @@ const { SERVICES } = require('../services/serviceControlService');
 
 const SERVICE_ACTIONS = new Map([['start', 'Iniciar serviço'], ['stop', 'Parar serviço'], ['restart', 'Reiniciar serviço']]);
 const ROUTES = [
+  ['POST', /^\/ntp\/export$/, 'NTP', 'Exportar amostras CSV'],
   ['GET', /^\/ntp$/, 'NTP', 'Consultar estado do Chrony'],
   ['GET', /^\/ntp\/telemetry$/, 'NTP', 'Coletar telemetria'],
   ['POST', /^\/ntp\/sources$/, 'NTP', 'Adicionar fonte'],

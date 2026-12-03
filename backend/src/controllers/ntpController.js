@@ -50,7 +50,7 @@ const mutate = operation => async (req, res) => {
   }
   res.locals.deferConfigAudit = true;
   try {
-    const result = await changeNtp(operation, req.body, Number(versionId), req.user.username);
+    const result = await changeNtp(operation, req.body, Number(versionId), req.user.username, req.get('Idempotency-Key'));
     const detail = result.difference
       ? `${result.difference.kind} ${result.difference.host}`
       : `Backup anterior à operação #${versionId}.`;
@@ -62,4 +62,25 @@ const mutate = operation => async (req, res) => {
   }
 };
 
-module.exports = { read, telemetry, action, mutate };
+function exportSamples(req, res) {
+  const phases = new Map([['baseline', 'Referência'], ['offline', 'Indisponibilidade'], ['recovery', 'Recuperação']]);
+  const rows = req.body?.rows;
+  if (!Array.isArray(rows) || !rows.length || rows.length > 720) {
+    return res.status(400).json({ error: 'Envie de 1 a 720 amostras.' });
+  }
+  const lines = ['utc,tempo_s,fase,offset_ms,stratum,sincronizado'];
+  for (const row of rows) {
+    if (!Array.isArray(row) || row.length !== 6) return res.sendStatus(400);
+    const [at, elapsed, phase, offset, stratum, sync] = row;
+    if (typeof at !== 'string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(at)
+        || !Number.isFinite(Date.parse(at)) || !Number.isFinite(elapsed) || elapsed < 0
+        || !phases.has(phase) || (offset !== null && !Number.isFinite(offset))
+        || (stratum !== null && (!Number.isInteger(stratum) || stratum < 0 || stratum > 16))
+        || typeof sync !== 'boolean') return res.status(400).json({ error: 'Amostra inválida.' });
+    lines.push([at, elapsed.toFixed(2), phases.get(phase), offset, stratum, sync ? 'sim' : 'não'].join(','));
+  }
+  res.locals.auditReason = String(rows.length) + ' amostra(s) exportada(s).';
+  return res.set('Cache-Control', 'no-store').attachment('experimento-ntp.csv').type('text/csv').send(lines.join('\n'));
+}
+
+module.exports = { read, telemetry, action, mutate, exportSamples };
