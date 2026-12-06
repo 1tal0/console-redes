@@ -8,7 +8,7 @@ const STOP_WARNINGS = {
   apache2: 'Parar o Apache deixará os sites atendidos pelo serviço indisponíveis. Deseja continuar?'
 };
 
-export default function ServicesView({ active, can }) {
+export default function ServicesView({ can }) {
   const { startOperation, finishOperation } = useSessionOperations();
   const [services, setServices] = useState(null);
   const [loadError, setLoadError] = useState(false);
@@ -18,7 +18,6 @@ export default function ServicesView({ active, can }) {
   const generation = useRef(0);
 
   useEffect(() => {
-    if (!active) return;
     let cancelled = false;
     let timer;
 
@@ -42,7 +41,7 @@ export default function ServicesView({ active, can }) {
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [active, refresh]);
+  }, [refresh]);
 
   async function executeServiceAction(serviceName, action, label) {
     if (!can(`services.${serviceName}.${action}`) || pending.current[serviceName] || loadError) return;
@@ -81,7 +80,7 @@ export default function ServicesView({ active, can }) {
   }
 
   return (
-    <section hidden={!active} className="bg-slate-800 rounded-xl border border-slate-700 p-4 md:p-5">
+    <section className="bg-slate-800 rounded-xl border border-slate-700 p-4 md:p-5">
       <h2 className="text-lg md:text-xl font-bold text-slate-100 mb-4">Gestão de Serviços</h2>
       {loadError && (
         <p role="alert" className="text-sm text-amber-300 mb-4">Não foi possível atualizar o estado dos serviços.</p>

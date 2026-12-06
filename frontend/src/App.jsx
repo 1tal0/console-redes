@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useSyncExternalStore } from 'react';
 import {
   Menu,
   X,
@@ -10,7 +10,7 @@ import {
   Users,
   Shield,
   Settings,
-  Building2,
+  FlaskConical,
   Globe,
   LogOut
 } from 'lucide-react';
@@ -26,86 +26,85 @@ import ServicesView from './components/ServicesView';
 import DnsView from './components/DnsView';
 import DhcpView from './components/DhcpView';
 import NtpView from './components/NtpView';
+import LabView from './components/LabView';
 import api from './services/api';
 import { SessionOperationsProvider } from './context/SessionOperationsContext';
 import { subscribeConnection } from './services/notifyBus';
 
-const TABS_BY_ROLE = {
-  admin: [
-    { id: 'dns', label: 'DNS (BIND 9)' },
-    { id: 'dhcp', label: 'DHCP (Kea)' },
-    { id: 'ntp', label: 'Sincronização NTP' },
-    { id: 'dashboard', label: 'Observabilidade' },
-    { id: 'services', label: 'Gestão de Serviços' },
-    { id: 'files', label: 'Arquivos & FTP' },
-    { id: 'mail', label: 'Correio E-mail' },
-    { id: 'ssh', label: 'Operação SSH' },
-    { id: 'logs', label: 'Logs do Servidor' },
-    { id: 'users', label: 'Gerenciamento de Usuários' },
-    { id: 'audit', label: 'Trilha de Auditoria' }
-  ],
-  operador: [
-    { id: 'dns', label: 'DNS (BIND 9)' },
-    { id: 'dhcp', label: 'DHCP (Kea)' },
-    { id: 'ntp', label: 'Sincronização NTP' },
-    { id: 'dashboard', label: 'Observabilidade' },
-    { id: 'services', label: 'Gestão de Serviços' },
-    { id: 'files', label: 'Arquivos & FTP' },
-    { id: 'mail', label: 'Correio E-mail' },
-    { id: 'ssh', label: 'Operação SSH' },
-    { id: 'logs', label: 'Logs do Servidor' }
-  ],
-  leitor: [
-    { id: 'dns', label: 'DNS (BIND 9)' },
-    { id: 'dhcp', label: 'DHCP (Kea)' },
-    { id: 'ntp', label: 'Sincronização NTP' },
-    { id: 'dashboard', label: 'Observabilidade' },
-    { id: 'files', label: 'Arquivos & FTP' },
-    { id: 'mail', label: 'Correio E-mail' },
-    { id: 'ssh', label: 'OpenSSH' }
-  ]
-};
+const HOME_PATH = '/observabilidade';
 
-const TAB_ICONS = {
-  dashboard: LayoutDashboard,
-  files: Folder,
-  mail: Mail,
-  ssh: Terminal,
-  logs: ScrollText,
-  users: Users,
-  audit: Shield,
-  services: Settings,
-  dns: Globe,
-  dhcp: Settings,
-  ntp: Settings,
-  enterprise: Building2
-};
-
-const OPERATOR_TABS = {
-  logs: 'logs.read'
-};
-
-const PART2_TABS = [
-  { id: 'enterprise', label: 'Novos Serviços Empresariais' }
+const PAGES = [
+  { path: HOME_PATH, label: 'Observabilidade', icon: LayoutDashboard, View: DashboardView },
+  {
+    path: '/servicos', label: 'Gestão de Serviços', icon: Settings, View: ServicesView,
+    allowed: ({ role, permissions = [] }) => role === 'admin' ||
+      (role === 'operador' && permissions.some(permission => permission.startsWith('services.')))
+  },
+  {
+    path: '/arquivos', label: 'Arquivos & FTP', icon: Folder, View: FtpView,
+    props: (user, can) => ({ canUpload: can('ftp.upload'), canReadFiles: user.role !== 'operador' || can('ftp.read') })
+  },
+  {
+    path: '/correio', label: 'Correio E-mail', icon: Mail, View: MailView,
+    props: (user, can) => ({ canSend: can('mail.send'), canReadMail: user.role !== 'operador' || can('mail.read') })
+  },
+  {
+    path: '/ssh', label: 'Operação SSH', readerLabel: 'OpenSSH', icon: Terminal, View: SshView,
+    props: (_user, can) => ({ canChangeHostname: can('ssh.hostname'), canReadSsh: can('ssh.read') })
+  },
+  {
+    path: '/logs', label: 'Logs do Servidor', icon: ScrollText, View: LogsView,
+    allowed: (user, can) => user.role === 'admin' || (user.role === 'operador' && can('logs.read'))
+  },
+  { path: '/usuarios', label: 'Gerenciamento de Usuários', icon: Users, View: UsersView, allowed: isAdmin },
+  { path: '/auditoria', label: 'Trilha de Auditoria', icon: Shield, View: AuditView, allowed: isAdmin },
+  { path: '/dns', label: 'DNS (BIND 9)', icon: Globe, View: DnsView },
+  { path: '/dhcp', label: 'DHCP (Kea)', icon: Settings, View: DhcpView },
+  { path: '/ntp', label: 'Sincronização NTP', icon: Settings, View: NtpView },
+  { path: '/laboratorio', label: 'Laboratório', icon: FlaskConical, View: LabView, allowed: isAdmin }
 ];
 
+function isAdmin(user) {
+  return user.role === 'admin';
+}
+
+function subscribePath(listener) {
+  window.addEventListener('popstate', listener);
+  window.addEventListener('console-n2:navigate', listener);
+  return () => {
+    window.removeEventListener('popstate', listener);
+    window.removeEventListener('console-n2:navigate', listener);
+  };
+}
+
+function getPath() {
+  return window.location.pathname;
+}
+
+function navigate(path, replace = false) {
+  if (replace) window.history.replaceState(null, '', path);
+  else window.history.pushState(null, '', path);
+  window.dispatchEvent(new Event('console-n2:navigate'));
+}
+
+function getSavedUser() {
+  try {
+    return localStorage.getItem('console_n2_token')
+      ? JSON.parse(localStorage.getItem('console_n2_user'))
+      : null;
+  } catch {
+    return null;
+  }
+}
+
 export default function App() {
-  const [user, setUser] = useState(null);
-  const [activeTab, setActiveTab] = useState('dashboard');
+  const [user, setUser] = useState(getSavedUser);
+  const pathname = useSyncExternalStore(subscribePath, getPath);
   const [isSidebarOpen, setIsSidebarOpen] = useState(
     typeof window !== 'undefined' ? window.innerWidth >= 768 : true
   );
-  const [part2Notice, setPart2Notice] = useState(false);
   const [connection, setConnection] = useState('online');
   const [loggingOut, setLoggingOut] = useState(false);
-
-  useEffect(() => {
-    const savedUser = localStorage.getItem('console_n2_user');
-    const token = localStorage.getItem('console_n2_token');
-    if (savedUser && token) {
-      setUser(JSON.parse(savedUser));
-    }
-  }, []);
 
   useEffect(() => subscribeConnection(setConnection), []);
 
@@ -160,33 +159,29 @@ export default function App() {
       localStorage.removeItem('console_n2_token');
       localStorage.removeItem('console_n2_user');
       setUser(null);
-      setActiveTab('dashboard');
+      navigate('/', true);
       setLoggingOut(false);
     }
   };
 
-  const permissions = user?.permissions || [];
-  const can = (permission) => user?.role === 'admin' || permissions.includes(permission);
-  const tabs = (TABS_BY_ROLE[user?.role] || TABS_BY_ROLE.leitor).filter(({ id }) => {
-    if (user?.role !== 'operador') return true;
-    if (id === 'services') return permissions.some(permission => permission.startsWith('services.'));
-    return !OPERATOR_TABS[id] || can(OPERATOR_TABS[id]);
-  });
-  const allowedTabIds = tabs.map((tab) => tab.id);
-  const selectedTab = allowedTabIds.includes(activeTab) ? activeTab : 'dashboard';
+  const can = permission => user?.role === 'admin' || (user?.permissions || []).includes(permission);
+  const pages = user ? PAGES.filter(page => !page.allowed || page.allowed(user, can)) : [];
+  const selectedPage = pages.find(page => page.path === pathname.replace(/\/+$/, ''));
 
-  const handleNavigate = (id) => {
-    if (!allowedTabIds.includes(id)) return;
-    setActiveTab(id);
-    if (window.innerWidth < 768) {
-      setIsSidebarOpen(false);
+  useEffect(() => {
+    if (user && !selectedPage) {
+      navigate(HOME_PATH, true);
     }
-  };
+  }, [user, selectedPage]);
 
-  const showPart2Notice = () => {
-    setPart2Notice(true);
-    window.clearTimeout(showPart2Notice._t);
-    showPart2Notice._t = window.setTimeout(() => setPart2Notice(false), 2800);
+  const handleNavigate = (event, path) => {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    if (pathname !== path) {
+      navigate(path);
+      window.scrollTo(0, 0);
+    }
+    if (window.innerWidth < 768) setIsSidebarOpen(false);
   };
 
   const connectionBanner = connection === 'offline' ? (
@@ -205,6 +200,7 @@ export default function App() {
   }
 
   const expanded = isSidebarOpen;
+  const PageView = selectedPage?.View;
 
   return (
     <SessionOperationsProvider>
@@ -244,15 +240,17 @@ export default function App() {
 
           <nav className="flex-1 overflow-y-auto py-2 px-2">
             <ul className="space-y-1">
-              {tabs.map((tab) => {
-                const Icon = TAB_ICONS[tab.id] || LayoutDashboard;
-                const active = selectedTab === tab.id;
+              {pages.map((page) => {
+                const Icon = page.icon;
+                const active = selectedPage === page;
+                const label = (user.role === 'leitor' && page.readerLabel) || page.label;
                 return (
-                  <li key={tab.id}>
-                    <button
-                      type="button"
-                      title={tab.label}
-                      onClick={() => handleNavigate(tab.id)}
+                  <li key={page.path}>
+                    <a
+                      href={page.path}
+                      title={label}
+                      aria-label={label}
+                      onClick={event => handleNavigate(event, page.path)}
                       aria-current={active ? 'page' : undefined}
                       className={`w-full flex items-center rounded-lg py-2.5 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 ${
                         expanded ? 'gap-3 px-2.5' : 'justify-center px-0'
@@ -263,37 +261,8 @@ export default function App() {
                       }`}
                     >
                       <Icon className="size-4 shrink-0" />
-                      {expanded && <span className="truncate text-left">{tab.label}</span>}
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-
-            <p className={`mt-4 mb-1 text-[10px] uppercase tracking-wide text-slate-500 ${expanded ? 'px-2' : 'text-center'}`}>
-              {expanded ? 'Parte 2' : 'P2'}
-            </p>
-            <ul className="space-y-1">
-              {PART2_TABS.map((tab) => {
-                const Icon = TAB_ICONS[tab.id] || Shield;
-                return (
-                  <li key={tab.id}>
-                    <button
-                      type="button"
-                      title={`${tab.label} · Em breve - Parte 2`}
-                      onClick={showPart2Notice}
-                      className={`w-full flex items-center rounded-lg py-2.5 text-sm font-semibold text-slate-500 opacity-60 cursor-not-allowed ${
-                        expanded ? 'gap-3 px-2.5' : 'justify-center px-0'
-                      }`}
-                    >
-                      <Icon className="size-4 shrink-0" />
-                      {expanded && (
-                        <span className="min-w-0 text-left">
-                          <span className="block truncate">{tab.label}</span>
-                          <span className="block text-[9px] uppercase text-amber-400/80">Em breve - Parte 2</span>
-                        </span>
-                      )}
-                    </button>
+                      {expanded && <span className="truncate text-left">{label}</span>}
+                    </a>
                   </li>
                 );
               })}
@@ -338,24 +307,8 @@ export default function App() {
 
           {connectionBanner}
 
-          {part2Notice && (
-            <div className="fixed bottom-4 right-4 z-50 max-w-sm rounded-lg border border-amber-500/40 bg-slate-800 px-4 py-3 text-xs text-amber-200 shadow-xl">
-              Funcionalidade pertencente à evolução da Parte 2.
-            </div>
-          )}
-
           <main className="flex-1 p-3 md:p-6 w-full max-w-7xl mx-auto">
-            {selectedTab === 'dashboard' && <DashboardView />}
-            {selectedTab === 'dns' && <DnsView userRole={user.role} />}
-            {selectedTab === 'dhcp' && <DhcpView userRole={user.role} />}
-            {selectedTab === 'ntp' && <NtpView userRole={user.role} />}
-            {allowedTabIds.includes('services') && <ServicesView active={selectedTab === 'services'} can={can} />}
-            {selectedTab === 'files' && <FtpView canUpload={can('ftp.upload')} canReadFiles={user.role !== 'operador' || can('ftp.read')} userRole={user.role} />}
-            {selectedTab === 'mail' && <MailView canSend={can('mail.send')} canReadMail={user.role !== 'operador' || can('mail.read')} userRole={user.role} />}
-            {selectedTab === 'ssh' && <SshView canChangeHostname={can('ssh.hostname')} canReadSsh={can('ssh.read')} userRole={user.role} />}
-            {selectedTab === 'logs' && <LogsView />}
-            {selectedTab === 'users' && <UsersView />}
-            {selectedTab === 'audit' && <AuditView />}
+            {PageView && <PageView userRole={user.role} can={can} {...selectedPage.props?.(user, can)} />}
           </main>
         </div>
       </div>

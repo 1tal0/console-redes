@@ -118,6 +118,10 @@ Acesso no **navegador do Ubuntu**:
 
 Se o Vite correr no Ubuntu, o host `--host` permite abrir `http://192.168.100.20:5173`; a API continua a ser o Debian `:3000`.
 
+O menu começa em `/observabilidade` e cada página pode ser aberta diretamente. Ao servir o build com outro servidor web, configure as rotas do frontend para devolver `index.html` quando o caminho não corresponder a um arquivo. Preserve o encaminhamento da API caso ela compartilhe o mesmo servidor.
+
+O Laboratório (`/laboratorio`) está disponível para administradores. O backend usa `VDI_AGENT_URL` e, quando configurado, `VDI_AGENT_TOKEN` para consultar o agente e operar as VMs. O agente precisa disponibilizar a imagem `BASE-LINUX-v1`.
+
 ---
 
 ## 4. Configurações de Coleta e Monitorização

@@ -3,6 +3,10 @@ const { SERVICES } = require('../services/serviceControlService');
 
 const SERVICE_ACTIONS = new Map([['start', 'Iniciar serviço'], ['stop', 'Parar serviço'], ['restart', 'Reiniciar serviço']]);
 const ROUTES = [
+  ['GET', /^\/lab\/overview$/, 'Laboratório', 'Consultar laboratório'],
+  ['POST', /^\/lab\/provision$/, 'Laboratório', 'Solicitar VM'],
+  ['POST', /^\/lab\/vms\/[^/]+\/power$/, 'Laboratório', 'Controlar energia da VM'],
+  ['DELETE', /^\/lab\/vms\/[^/]+$/, 'Laboratório', 'Excluir VM'],
   ['POST', /^\/ntp\/export$/, 'NTP', 'Exportar amostras CSV'],
   ['GET', /^\/ntp$/, 'NTP', 'Consultar estado do Chrony'],
   ['GET', /^\/ntp\/telemetry$/, 'NTP', 'Coletar telemetria'],
