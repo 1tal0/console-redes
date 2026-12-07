@@ -1,12 +1,78 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import api from '../services/api';
+import { formatDateTime } from '../utils/formatDate';
+
+const HISTORY_STATUS = {
+  MANUAL: 'Excluída manualmente',
+  TTL: 'Expirada por TTL',
+  CANCELLED: 'Solicitação cancelada',
+  UNKNOWN: 'Excluída (motivo não registrado)',
+};
+
+function historyStatus(vm) {
+  if (vm.closureType) return HISTORY_STATUS[vm.closureType] ?? HISTORY_STATUS.UNKNOWN;
+  if (vm.state === 'FAILED') return 'Falha no provisionamento';
+  if (vm.provisionedAt || ['RUNNING', 'STOPPED'].includes(vm.state)) return 'Criada';
+  return vm.state === 'PROVISIONING' ? 'Provisionando' : 'Registrada na fila';
+}
+
+function HistoryPanel({ history, error }) {
+  if (error) return <p role="alert" className="text-sm text-amber-300">{error}</p>;
+  if (!history) return <p role="status" className="text-sm text-slate-300">Carregando histórico…</p>;
+  if (history.length === 0) return <p className="text-sm text-slate-400">Nenhuma solicitação de VM registrada.</p>;
+
+  return (
+    <div className="overflow-x-auto rounded-xl border border-slate-800 bg-slate-900/70">
+      <table className="w-full text-left text-sm">
+        <thead className="border-b border-slate-800 text-xs uppercase text-slate-400">
+          <tr>
+            {['Instância', 'Responsável', 'Perfil e recursos', 'Situação', 'Registro e provisionamento', 'Expiração prevista', 'Encerramento'].map(label => (
+              <th key={label} scope="col" className="px-4 py-3">{label}</th>
+            ))}
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-slate-800">
+          {history.map(vm => (
+            <tr key={vm.id} className="align-top">
+              <th scope="row" className="px-4 py-3 font-mono text-xs">{vm.instanceName}</th>
+              <td className="px-4 py-3">{vm.ownerUsername}</td>
+              <td className="px-4 py-3">
+                {vm.profileId}
+                <div className="text-xs text-slate-400">{vm.cpus} vCPU · {vm.memoryMb} MB</div>
+              </td>
+              <td className="px-4 py-3">
+                {historyStatus(vm)}
+                {vm.error && <p className="text-xs text-rose-300">{vm.error}</p>}
+              </td>
+              <td className="whitespace-nowrap px-4 py-3">
+                {formatDateTime(vm.createdAt)}
+                {vm.provisionedAt && <div className="text-xs text-slate-400">Criada em {formatDateTime(vm.provisionedAt)}</div>}
+              </td>
+              <td className="whitespace-nowrap px-4 py-3">{formatDateTime(vm.expiresAt)}</td>
+              <td className="whitespace-nowrap px-4 py-3">
+                {formatDateTime(vm.closedAt)}
+                {vm.closedBy && <div className="text-xs text-slate-400">{vm.closedBy === 'SYSTEM' ? 'Sistema' : vm.closedBy}</div>}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
 
 export default function LabView() {
   const [data, setData] = useState(null);
   const [profileId, setProfileId] = useState('micro');
   const [ownerUsername, setOwnerUsername] = useState('aluno');
   const [ttlMinutes, setTtlMinutes] = useState(60);
-  const [loading, setLoading] = useState(false);
+  const [section, setSection] = useState('active');
+  const [history, setHistory] = useState(null);
+  const [historyError, setHistoryError] = useState('');
+  const provisionPending = useRef(false);
+  const [submitting, setSubmitting] = useState(false);
+  const pending = useRef(new Map());
+  const [pendingActions, setPendingActions] = useState(() => new Map());
   const [feedback, setFeedback] = useState('');
   const [overviewError, setOverviewError] = useState('');
   const [refresh, setRefresh] = useState(0);
@@ -38,9 +104,37 @@ export default function LabView() {
     };
   }, [refresh]);
 
+  useEffect(() => {
+    if (section !== 'history') return;
+    const controller = new AbortController();
+    let timer;
+
+    async function fetchHistory() {
+      try {
+        const { data } = await api.get('/lab/history', { signal: controller.signal });
+        if (!controller.signal.aborted) {
+          setHistory(data.instances);
+          setHistoryError('');
+        }
+      } catch (error) {
+        if (!controller.signal.aborted) setHistoryError(error.response?.data?.error || error.message);
+      } finally {
+        if (!controller.signal.aborted) timer = setTimeout(fetchHistory, 5000);
+      }
+    }
+
+    void fetchHistory();
+    return () => {
+      controller.abort();
+      clearTimeout(timer);
+    };
+  }, [section, refresh]);
+
   async function handleProvision(e) {
     e.preventDefault();
-    setLoading(true);
+    if (provisionPending.current) return;
+    provisionPending.current = true;
+    setSubmitting(true);
     setFeedback('');
     try {
       const res = await api.post('/lab/provision', {
@@ -53,34 +147,34 @@ export default function LabView() {
     } catch (err) {
       setFeedback(err.response?.data?.error || err.message);
     } finally {
-      setLoading(false);
+      provisionPending.current = false;
+      setSubmitting(false);
     }
   }
 
-  async function handlePower(name, action) {
-    setLoading(true);
+  async function runVmAction(name, action) {
+    if (pending.current.has(name)) return;
+    if (action === 'delete' && !window.confirm(`Excluir ${name}?`)) return;
+    pending.current.set(name, action);
+    setPendingActions(new Map(pending.current));
     setFeedback('');
-    try {
-      await api.post(`/lab/vms/${encodeURIComponent(name)}/power`, { action }, { timeout: 50000 });
-      setRefresh(value => value + 1);
-    } catch (err) {
-      setFeedback(err.response?.data?.error || err.message);
-    } finally {
-      setLoading(false);
-    }
-  }
 
-  async function handleDelete(name) {
-    if (!window.confirm(`Excluir ${name}?`)) return;
-    setLoading(true);
-    setFeedback('');
+    const url = `/lab/vms/${encodeURIComponent(name)}`;
+    const options = { timeout: 50000 };
     try {
-      await api.delete(`/lab/vms/${encodeURIComponent(name)}`, { timeout: 50000 });
-      setRefresh(value => value + 1);
-    } catch (err) {
-      setFeedback(err.response?.data?.error || err.message);
+      if (action === 'delete') {
+        await api.delete(url, options);
+        setFeedback(`Instância removida: ${name}`);
+      } else {
+        await api.post(`${url}/power`, { action }, options);
+        setFeedback(`Comando de energia enviado para ${name}.`);
+      }
+    } catch (error) {
+      setFeedback(`${name}: ${error.response?.data?.error || error.message}`);
     } finally {
-      setLoading(false);
+      setRefresh(value => value + 1);
+      pending.current.delete(name);
+      setPendingActions(new Map(pending.current));
     }
   }
 
@@ -135,63 +229,21 @@ export default function LabView() {
         </div>
       </div>
 
-      <form
-        onSubmit={handleProvision}
-        className="grid grid-cols-1 gap-4 rounded-xl border border-slate-800 bg-slate-900/70 p-4 md:grid-cols-4"
-      >
-        <div>
-          <label htmlFor="lab-profile" className="mb-1 block text-xs text-slate-300">Perfil de Recursos</label>
-          <select
-            id="lab-profile"
-            value={profileId}
-            onChange={(e) => setProfileId(e.target.value)}
-            className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm"
-          >
-            {(data?.profiles || []).map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.label}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <div>
-          <label htmlFor="lab-owner" className="mb-1 block text-xs text-slate-300">Usuário / Responsável</label>
-          <input
-            type="text"
-            id="lab-owner"
-            maxLength="64"
-            value={ownerUsername}
-            onChange={(e) => setOwnerUsername(e.target.value)}
-            className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm"
-            required
-          />
-        </div>
-
-        <div>
-          <label htmlFor="lab-ttl" className="mb-1 block text-xs text-slate-300">Expiração (minutos)</label>
-          <input
-            type="number"
-            id="lab-ttl"
-            required
-            min="5"
-            max="240"
-            value={ttlMinutes}
-            onChange={(e) => setTtlMinutes(e.target.value)}
-            className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm"
-          />
-        </div>
-
-        <div className="flex items-end">
+      <nav aria-label="Seções do Laboratório" className="flex flex-wrap gap-2">
+        {[['active', 'Instâncias Ativas'], ['history', 'Histórico']].map(([id, label]) => (
           <button
-            type="submit"
-            disabled={loading || !data?.agentOnline}
-            className="w-full rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold hover:bg-indigo-500 disabled:opacity-50"
+            key={id}
+            type="button"
+            aria-pressed={section === id}
+            onClick={() => setSection(id)}
+            className={`rounded-lg border px-4 py-2 text-sm font-semibold ${section === id
+              ? 'border-indigo-500/40 bg-indigo-500/15 text-indigo-300'
+              : 'border-slate-700 text-slate-300 hover:bg-slate-800'}`}
           >
-            {loading ? 'Enfileirando...' : 'Solicitar VM'}
+            {label}
           </button>
-        </div>
-      </form>
+        ))}
+      </nav>
 
       {overviewError && <p role="alert" className="text-sm text-amber-300">{overviewError}</p>}
 
@@ -201,79 +253,148 @@ export default function LabView() {
         </div>
       )}
 
-      <div className="overflow-x-auto rounded-xl border border-slate-800 bg-slate-900/70">
-        <table className="w-full text-left text-sm">
-          <thead className="border-b border-slate-800 text-xs uppercase text-slate-400">
-            <tr>
-              <th className="px-4 py-3">Instância</th>
-              <th className="px-4 py-3">Responsável</th>
-              <th className="px-4 py-3">Recursos</th>
-              <th className="px-4 py-3">IP</th>
-              <th className="px-4 py-3">RDP (3389)</th>
-              <th className="px-4 py-3">Estado</th>
-              <th className="px-4 py-3">Ações</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-800">
-            {instances.length === 0 ? (
+      {section === 'history' && <HistoryPanel history={history} error={historyError} />}
+
+      <section hidden={section !== 'active'} className="space-y-6" aria-label="Instâncias Ativas">
+        <form
+          onSubmit={handleProvision}
+          className="grid grid-cols-1 gap-4 rounded-xl border border-slate-800 bg-slate-900/70 p-4 md:grid-cols-4"
+        >
+          <div>
+            <label htmlFor="lab-profile" className="mb-1 block text-xs text-slate-300">Perfil de Recursos</label>
+            <select
+              id="lab-profile"
+              value={profileId}
+              onChange={(e) => setProfileId(e.target.value)}
+              className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm"
+            >
+              {(data?.profiles || []).map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.label}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label htmlFor="lab-owner" className="mb-1 block text-xs text-slate-300">Usuário / Responsável</label>
+            <input
+              type="text"
+              id="lab-owner"
+              maxLength="64"
+              value={ownerUsername}
+              onChange={(e) => setOwnerUsername(e.target.value)}
+              className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm"
+              required
+            />
+          </div>
+
+          <div>
+            <label htmlFor="lab-ttl" className="mb-1 block text-xs text-slate-300">Expiração (minutos)</label>
+            <input
+              type="number"
+              id="lab-ttl"
+              required
+              min="5"
+              max="240"
+              value={ttlMinutes}
+              onChange={(e) => setTtlMinutes(e.target.value)}
+              className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm"
+            />
+          </div>
+
+          <div className="flex items-end">
+            <button
+              type="submit"
+              disabled={submitting || !data?.agentOnline}
+              className="w-full rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold hover:bg-indigo-500 disabled:opacity-50"
+            >
+              {submitting ? 'Enviando solicitação…' : 'Solicitar VM'}
+            </button>
+          </div>
+        </form>
+
+        <div className="overflow-x-auto rounded-xl border border-slate-800 bg-slate-900/70">
+          <table className="w-full text-left text-sm">
+            <thead className="border-b border-slate-800 text-xs uppercase text-slate-400">
               <tr>
-                <td colSpan="7" className="px-4 py-6 text-center text-slate-400">
-                  Nenhuma instância de laboratório provisionada no momento.
-                </td>
+                <th className="px-4 py-3">Instância</th>
+                <th className="px-4 py-3">Responsável</th>
+                <th className="px-4 py-3">Recursos</th>
+                <th className="px-4 py-3">IP</th>
+                <th className="px-4 py-3">RDP (3389)</th>
+                <th className="px-4 py-3">Estado</th>
+                <th className="px-4 py-3">Ações</th>
               </tr>
-            ) : (
-              instances.map((vm) => (
-                <tr key={vm.id}>
-                  <td className="px-4 py-3 font-mono text-xs">{vm.instanceName}</td>
-                  <td className="px-4 py-3">{vm.ownerUsername}</td>
-                  <td className="px-4 py-3">
-                    {vm.cpus} vCPU · {vm.memoryMb} MB
-                  </td>
-                  <td className="px-4 py-3 font-mono text-xs">{vm.ipAddress || 'Aguardando DHCP'}</td>
-                  <td className="px-4 py-3">
-                    {vm.rdpReady ? (
-                      <span className="text-emerald-400">Pronto ({vm.ipAddress}:3389)</span>
-                    ) : (
-                      <span className="text-slate-400">Aguardando</span>
-                    )}
-                  </td>
-                  <td className="px-4 py-3">
-                    <span className="font-semibold">{vm.state}</span>
-                    {vm.error && <p className="text-xs text-rose-300">{vm.error}</p>}
-                  </td>
-                  <td className="flex flex-wrap gap-2 px-4 py-3">
-                    {vm.state === 'RUNNING' && (
-                      <button
-                        disabled={loading || !data?.agentOnline}
-                        onClick={() => handlePower(vm.instanceName, 'acpipowerbutton')}
-                        className="rounded bg-amber-600/80 px-2.5 py-1 text-xs hover:bg-amber-600"
-                      >
-                        Desligar
-                      </button>
-                    )}
-                    {vm.state === 'STOPPED' && (
-                      <button
-                        disabled={loading || !data?.agentOnline}
-                        onClick={() => handlePower(vm.instanceName, 'start')}
-                        className="rounded bg-emerald-600/80 px-2.5 py-1 text-xs hover:bg-emerald-600"
-                      >
-                        Iniciar
-                      </button>
-                    )}
-                    <button
-                      disabled={loading || vm.state === 'PROVISIONING' || (!data?.agentOnline && vm.state !== 'QUEUED')}
-                      onClick={() => handleDelete(vm.instanceName)}
-                      className="rounded bg-rose-600/80 px-2.5 py-1 text-xs hover:bg-rose-600"
-                    >
-                      Destruir
-                    </button>
+            </thead>
+            <tbody className="divide-y divide-slate-800">
+              {instances.length === 0 ? (
+                <tr>
+                  <td colSpan="7" className="px-4 py-6 text-center text-slate-400">
+                    Nenhuma instância de laboratório provisionada no momento.
                   </td>
                 </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
+              ) : (
+                instances.map((vm) => {
+                    const action = pendingActions.get(vm.instanceName);
+                    return (
+                      <tr key={vm.id}>
+                        <td className="px-4 py-3 font-mono text-xs">{vm.instanceName}</td>
+                        <td className="px-4 py-3">{vm.ownerUsername}</td>
+                        <td className="px-4 py-3">
+                          {vm.cpus} vCPU · {vm.memoryMb} MB
+                        </td>
+                        <td className="px-4 py-3 font-mono text-xs">{vm.state === 'RUNNING' ? vm.ipAddress || 'Aguardando IP' : '—'}</td>
+                        <td className="px-4 py-3">
+                          {vm.state === 'RUNNING' && vm.ipAddress && vm.rdpReady && !overviewError && data.agentOnline ? (
+                            <span className="text-emerald-400">Pronto ({vm.ipAddress}:3389)</span>
+                          ) : (
+                            <span className="text-slate-400">{vm.state !== 'RUNNING' ? '—' : overviewError || !data.agentOnline
+                              ? 'Sem atualização' : vm.ipAddress ? 'TCP 3389 indisponível' : 'Aguardando IP'}</span>
+                          )}
+                        </td>
+                        <td className="px-4 py-3">
+                          <span className="font-semibold">{vm.state}</span>
+                          {vm.error && <p className="text-xs text-rose-300">{vm.error}</p>}
+                        </td>
+                        <td className="flex flex-wrap gap-2 px-4 py-3">
+                          {vm.state === 'RUNNING' && (
+                            <button
+                              type="button"
+                              disabled={Boolean(action) || !data?.agentOnline}
+                              onClick={() => runVmAction(vm.instanceName, 'acpipowerbutton')}
+                              className="rounded bg-amber-600/80 px-2.5 py-1 text-xs hover:bg-amber-600 disabled:cursor-not-allowed disabled:opacity-50"
+                            >
+                              {action === 'acpipowerbutton' ? 'Enviando desligamento…' : 'Desligar'}
+                            </button>
+                          )}
+                          {vm.state === 'STOPPED' && (
+                            <button
+                              type="button"
+                              disabled={Boolean(action) || !data?.agentOnline}
+                              onClick={() => runVmAction(vm.instanceName, 'start')}
+                              className="rounded bg-emerald-600/80 px-2.5 py-1 text-xs hover:bg-emerald-600 disabled:cursor-not-allowed disabled:opacity-50"
+                            >
+                              {action === 'start' ? 'Iniciando…' : 'Iniciar'}
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            disabled={Boolean(action) || vm.state === 'PROVISIONING' || (!data?.agentOnline && vm.state !== 'QUEUED')}
+                            onClick={() => runVmAction(vm.instanceName, 'delete')}
+                            className="rounded bg-rose-600/80 px-2.5 py-1 text-xs hover:bg-rose-600 disabled:cursor-not-allowed disabled:opacity-50"
+                          >
+                            {action === 'delete' ? 'Excluindo…' : 'Destruir'}
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })
+              )}
+            </tbody>
+          </table>
+        </div>
+      </section>
     </div>
   );
 }

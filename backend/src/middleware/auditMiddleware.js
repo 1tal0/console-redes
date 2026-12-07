@@ -4,9 +4,10 @@ const { SERVICES } = require('../services/serviceControlService');
 const SERVICE_ACTIONS = new Map([['start', 'Iniciar serviço'], ['stop', 'Parar serviço'], ['restart', 'Reiniciar serviço']]);
 const ROUTES = [
   ['GET', /^\/lab\/overview$/, 'Laboratório', 'Consultar laboratório'],
+  ['GET', /^\/lab\/history$/, 'Laboratório', 'Consultar histórico de VMs'],
   ['POST', /^\/lab\/provision$/, 'Laboratório', 'Solicitar VM'],
-  ['POST', /^\/lab\/vms\/[^/]+\/power$/, 'Laboratório', 'Controlar energia da VM'],
-  ['DELETE', /^\/lab\/vms\/[^/]+$/, 'Laboratório', 'Excluir VM'],
+  ['POST', /^\/lab\/vms\/([^/]+)\/power$/, 'Laboratório', 'Controlar energia da VM'],
+  ['DELETE', /^\/lab\/vms\/([^/]+)$/, 'Laboratório', 'Excluir VM'],
   ['POST', /^\/ntp\/export$/, 'NTP', 'Exportar amostras CSV'],
   ['GET', /^\/ntp$/, 'NTP', 'Consultar estado do Chrony'],
   ['GET', /^\/ntp\/telemetry$/, 'NTP', 'Coletar telemetria'],
@@ -66,6 +67,9 @@ function describeRequest(method, path) {
     if (method !== verb && !(method === 'HEAD' && verb === 'GET')) continue;
     const match = pattern.exec(path.toLowerCase());
     if (!match) continue;
+    if (module === 'Laboratório') {
+      return { module, action: label, resource: match[1] ? decodeSegment(path.split('/')[3]) : null };
+    }
     if (module === 'DNS') return { module, action: label, resource: 'empresa.test / 100.168.192.in-addr.arpa' };
     if (module === 'DHCP') return { module, action: label, resource: 'enp0s8 / 192.168.100.0/24' };
     if (module === 'NTP') return { module, action: label, resource: 'chrony.service' };

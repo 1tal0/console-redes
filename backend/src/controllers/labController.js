@@ -9,6 +9,20 @@ async function overview(req, res) {
   }
 }
 
+function history(req, res) {
+  try {
+    res.json({ instances: labService.getHistory() });
+  } catch {
+    res.status(500).json({ error: 'Falha ao consultar o histórico do Laboratório.' });
+  }
+}
+
+function sendOperationError(res, error) {
+  const reason = error.status ? error.message : 'Falha ao executar operação do Laboratório.';
+  res.locals.auditReason = reason;
+  res.status(error.status || 500).json({ error: reason });
+}
+
 async function provision(req, res) {
   try {
     const { profileId, ownerUsername = req.user.username, ttlMinutes } = req.body || {};
@@ -19,9 +33,10 @@ async function provision(req, res) {
       actor,
       ttlMinutes,
     });
+    res.locals.auditResource = record.instanceName;
     res.status(202).json(record);
   } catch (err) {
-    res.status(err.status || 500).json({ error: err.status ? err.message : 'Falha ao executar operação do Laboratório.' });
+    sendOperationError(res, err);
   }
 }
 
@@ -31,7 +46,7 @@ async function power(req, res) {
     const vm = await labService.controlPower(req.params.name, req.body?.action, actor);
     res.json(vm);
   } catch (err) {
-    res.status(err.status || 500).json({ error: err.status ? err.message : 'Falha ao executar operação do Laboratório.' });
+    sendOperationError(res, err);
   }
 }
 
@@ -41,12 +56,13 @@ async function remove(req, res) {
     const result = await labService.destroyInstance(req.params.name, actor);
     res.json(result);
   } catch (err) {
-    res.status(err.status || 500).json({ error: err.status ? err.message : 'Falha ao executar operação do Laboratório.' });
+    sendOperationError(res, err);
   }
 }
 
 module.exports = {
   overview,
+  history,
   provision,
   power,
   remove,

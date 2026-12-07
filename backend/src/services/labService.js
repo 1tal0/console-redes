@@ -1,6 +1,9 @@
 const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
+const net = require('node:net');
+const { listLeases } = require('./dhcpService');
+const { recordAuditEvent } = require('./auditService');
 
 const AGENT_URL = (process.env.VDI_AGENT_URL || 'http://192.168.56.1:4000').replace(/\/+$/, '');
 const AGENT_TOKEN = process.env.VDI_AGENT_TOKEN || '';
@@ -44,18 +47,45 @@ function saveState(state) {
   fs.renameSync(temporaryFile, STATE_FILE);
 }
 
-function appendAudit(entry) {
-  const line = JSON.stringify({
-    timestamp: new Date().toISOString(),
-    module: 'VDI_LAB',
-    ...entry,
-  });
+const AUDIT_ACTIONS = {
+  PROVISION_REQUESTED: 'Registrar solicitação de VM',
+  PROVISION_SUCCESS: 'Provisionar VM',
+  PROVISION_FAILED: 'Falha ao provisionar VM',
+  POWER_START: 'Solicitar início da VM',
+  POWER_ACPIPOWERBUTTON: 'Solicitar desligamento da VM',
+  INSTANCE_DESTROYED: 'Excluir VM manualmente',
+  PROVISION_CANCELLED: 'Cancelar solicitação de VM',
+  TTL_EXPIRED_CLEANUP: 'Excluir VM por expiração do TTL',
+};
+
+function auditVm(vm, action, actor, { reason, error } = {}) {
+  const timestamp = new Date().toISOString();
+  const { instanceName, ownerUsername, profileId, cpus, memoryMb, ttlMinutes } = vm;
+  const entry = { timestamp, module: 'VDI_LAB', action, actor, instanceName, ownerUsername,
+    profileId, cpus, memoryMb, ttlMinutes, reason, error };
   try {
     fs.mkdirSync(path.dirname(AUDIT_FILE), { recursive: true });
-    fs.appendFileSync(AUDIT_FILE, line + '\n', 'utf8');
-  } catch (error) {
-    console.error('Falha ao gravar auditoria do Laboratório:', error.message);
+    fs.appendFileSync(AUDIT_FILE, JSON.stringify(entry) + '\n', 'utf8');
+  } catch (writeError) {
+    console.error('Falha ao gravar auditoria do Laboratório:', writeError.message);
   }
+
+  recordAuditEvent({
+    occurredAt: timestamp,
+    actor: { username: actor },
+    module: 'Laboratório',
+    action: AUDIT_ACTIONS[action],
+    resource: instanceName,
+    outcome: error ? 'falha' : 'sucesso',
+    reason: [
+      `Responsável: ${ownerUsername}`,
+      `Perfil: ${profileId} (${cpus} vCPU, ${memoryMb} MB)`,
+      reason,
+      error,
+    ].filter(Boolean).join(' · '),
+    method: 'INTERNO',
+    durationMs: 0,
+  });
 }
 
 async function callAgent(endpoint, options = {}) {
@@ -176,27 +206,19 @@ async function executeProvisioning(job) {
     });
   } catch (error) {
     updateInstance(job.id, { state: 'FAILED', error: error.message });
-    appendAudit({
-      action: 'PROVISION_FAILED',
-      actor: existing.requestedBy || existing.ownerUsername,
-      instanceName: existing.instanceName,
-      error: error.message,
-    });
+    auditVm(existing, 'PROVISION_FAILED', existing.requestedBy || existing.ownerUsername, { error: error.message });
     return;
   }
 
-  updateInstance(job.id, {
+  const provisionedAt = new Date();
+  const provisioned = updateInstance(job.id, {
     uuid: agentRes.uuid,
     state: 'RUNNING',
-    expiresAt: new Date(Date.now() + (existing.ttlMinutes || DEFAULT_TTL_MINUTES) * 60000).toISOString(),
+    provisionedAt: provisionedAt.toISOString(),
+    expiresAt: new Date(provisionedAt.getTime() + (existing.ttlMinutes || DEFAULT_TTL_MINUTES) * 60000).toISOString(),
     error: null,
   });
-  appendAudit({
-    action: 'PROVISION_SUCCESS',
-    actor: existing.requestedBy || existing.ownerUsername,
-    instanceName: existing.instanceName,
-    profileId: existing.profileId,
-  });
+  auditVm(provisioned, 'PROVISION_SUCCESS', existing.requestedBy || existing.ownerUsername);
 }
 
 async function processQueue() {
@@ -218,8 +240,39 @@ async function processQueue() {
   }
 }
 
+function labAddress(value) {
+  return net.isIPv4(value) && value.startsWith('192.168.100.')
+    && ![0, 10, 20, 255].includes(Number(value.split('.')[3]));
+}
+
+function discoverAddress(status, leases) {
+  const mac = String(status.macAddress1 || '').replace(/[:-]/g, '').toLowerCase();
+  if (!/^[0-9a-f]{12}$/.test(mac)) return null;
+  const active = leases.filter(row => row.active && row.expiresAt > Date.now() / 1000 && labAddress(row.ip));
+  const matches = active.filter(row => row.mac?.replace(/[:-]/g, '').toLowerCase() === mac);
+  if (matches.length === 1) return matches[0].ip;
+  // Guest Additions pode identificar a interface mesmo sem concessão visível.
+  if (labAddress(status.ipAddress) && (!matches.length || matches.some(row => row.ip === status.ipAddress))
+      && !active.some(row => row.ip === status.ipAddress && !matches.includes(row))) return status.ipAddress;
+  return null;
+}
+
+function probeRdp(ipAddress) {
+  return new Promise(resolve => {
+    const socket = net.createConnection({ host: ipAddress, port: 3389, timeout: 1800 });
+    function finish(ready) {
+      socket.destroy();
+      resolve(ready);
+    }
+    socket.once('connect', () => finish(true));
+    socket.once('timeout', () => finish(false));
+    socket.once('error', () => finish(false));
+  });
+}
+
 // Reconciliação de status, RDP e TTL em ciclos sem sobreposição.
 async function reconcile() {
+  let leases;
   try {
     for (const vm of loadState().instances) {
       if (!['RUNNING', 'STOPPED'].includes(vm.state) || vmOperations.has(vm.instanceName)) continue;
@@ -228,23 +281,38 @@ async function reconcile() {
         if (!['RUNNING', 'STOPPED'].includes(current.state)) return;
         const endpoint = `/api/agent/vms/${encodeURIComponent(vm.instanceName)}`;
 
-        try {
-          if (current.expiresAt && Date.now() >= Date.parse(current.expiresAt)) {
+        if (current.expiresAt && Date.now() >= Date.parse(current.expiresAt)) {
+          const reason = `TTL de ${current.ttlMinutes || DEFAULT_TTL_MINUTES} minutos expirado.`;
+          try {
             await callAgent(endpoint, { method: 'DELETE' });
-            updateInstance(vm.id, { state: 'DELETED', rdpReady: false });
-            appendAudit({ action: 'TTL_EXPIRED_CLEANUP', actor: 'SYSTEM', instanceName: vm.instanceName });
-            return;
+            const closed = updateInstance(vm.id, {
+              ...closure('TTL', 'SYSTEM'),
+              ttlCleanupError: null,
+            });
+            auditVm(closed, 'TTL_EXPIRED_CLEANUP', 'SYSTEM', { reason });
+          } catch (error) {
+            if (error.status !== 502) throw error;
+            updateInstance(vm.id, { ipAddress: null, rdpReady: false, ttlCleanupError: error.message });
+            if (current.ttlCleanupError !== error.message) {
+              auditVm(current, 'TTL_EXPIRED_CLEANUP', 'SYSTEM', { reason, error: error.message });
+            }
           }
+          return;
+        }
 
+        try {
           const status = await callAgent(`${endpoint}/status`, { timeoutMs: 8000 });
           const running = status.vmState === 'running';
+          if (running) leases ??= await listLeases().then(data => data.leases || []).catch(() => []);
+          const ipAddress = running ? discoverAddress(status, leases) : null;
           updateInstance(vm.id, {
-            ipAddress: status.ipAddress || current.ipAddress,
-            rdpReady: running && Boolean(status.rdpReady),
+            ipAddress,
+            rdpReady: Boolean(ipAddress) && await probeRdp(ipAddress),
             state: running ? 'RUNNING' : 'STOPPED',
           });
         } catch (error) {
           if (error.status !== 502) throw error;
+          updateInstance(vm.id, { ipAddress: null, rdpReady: false });
         }
       });
     }
@@ -281,6 +349,29 @@ async function getOverview() {
     queue: state.queue,
     instances: state.instances.filter((i) => i.state !== 'DELETED'),
   };
+}
+
+function getHistory() {
+  return loadState().instances.map(vm => ({
+    id: vm.id,
+    instanceName: vm.instanceName,
+    ownerUsername: vm.ownerUsername,
+    profileId: vm.profileId,
+    cpus: vm.cpus,
+    memoryMb: vm.memoryMb,
+    state: vm.state,
+    createdAt: vm.createdAt,
+    provisionedAt: vm.provisionedAt,
+    expiresAt: vm.expiresAt,
+    closedAt: vm.closedAt || (vm.state === 'DELETED' ? vm.updatedAt : null),
+    closureType: vm.closureType || (vm.state === 'DELETED' ? 'UNKNOWN' : null),
+    closedBy: vm.closedBy,
+    error: vm.error,
+  }));
+}
+
+function closure(closureType, closedBy) {
+  return { state: 'DELETED', rdpReady: false, closedAt: new Date().toISOString(), closureType, closedBy };
 }
 
 async function requestProvision({ profileId = 'micro', ownerUsername, actor, ttlMinutes = DEFAULT_TTL_MINUTES }) {
@@ -334,12 +425,7 @@ async function requestProvision({ profileId = 'micro', ownerUsername, actor, ttl
   });
   saveState(state);
 
-  appendAudit({
-    action: 'PROVISION_REQUESTED',
-    actor,
-    instanceName,
-    profileId: profile.id,
-  });
+  auditVm(record, 'PROVISION_REQUESTED', actor, { reason: `TTL solicitado: ${ttlMinutes} minutos.` });
 
   scheduleQueue();
   return record;
@@ -360,14 +446,20 @@ async function controlPower(instanceName, action, actor) {
     const requiredState = action === 'start' ? 'STOPPED' : 'RUNNING';
     if (vm.state !== requiredState) throw labError(409, 'Ação incompatível com o estado da VM.');
 
-    await callAgent(`/api/agent/vms/${encodeURIComponent(instanceName)}/power`, {
-      method: 'POST',
-      body: { action },
-    });
+    const auditAction = `POWER_${action.toUpperCase()}`;
+    try {
+      await callAgent(`/api/agent/vms/${encodeURIComponent(instanceName)}/power`, {
+        method: 'POST',
+        body: { action },
+      });
+    } catch (error) {
+      auditVm(vm, auditAction, actor, { error: error.message });
+      throw error;
+    }
 
     // ACPI solicita desligamento. A reconciliação confirma quando a VM parar.
     const updated = updateInstance(vm.id, { rdpReady: false });
-    appendAudit({ action: `POWER_${action.toUpperCase()}`, actor, instanceName });
+    auditVm(updated, auditAction, actor);
     return updated;
   });
 }
@@ -380,14 +472,21 @@ async function destroyInstance(instanceName, actor) {
 
     if (vm.state === 'QUEUED') {
       state.queue = state.queue.filter(job => job.id !== vm.id);
-      Object.assign(vm, { state: 'DELETED', rdpReady: false, updatedAt: new Date().toISOString() });
+      const closed = closure('CANCELLED', actor);
+      Object.assign(vm, closed, { updatedAt: closed.closedAt });
       saveState(state);
+      auditVm(vm, 'PROVISION_CANCELLED', actor, { reason: 'Solicitação retirada da fila.' });
     } else {
-      await callAgent(`/api/agent/vms/${encodeURIComponent(instanceName)}`, { method: 'DELETE' });
-      updateInstance(vm.id, { state: 'DELETED', rdpReady: false });
+      try {
+        await callAgent(`/api/agent/vms/${encodeURIComponent(instanceName)}`, { method: 'DELETE' });
+      } catch (error) {
+        auditVm(vm, 'INSTANCE_DESTROYED', actor, { reason: 'Exclusão manual.', error: error.message });
+        throw error;
+      }
+      const closed = updateInstance(vm.id, closure('MANUAL', actor));
+      auditVm(closed, 'INSTANCE_DESTROYED', actor, { reason: 'Exclusão manual.' });
     }
 
-    appendAudit({ action: 'INSTANCE_DESTROYED', actor, instanceName });
     scheduleQueue();
     return { instanceName, deleted: true };
   });
@@ -395,6 +494,7 @@ async function destroyInstance(instanceName, actor) {
 
 module.exports = {
   getOverview,
+  getHistory,
   requestProvision,
   controlPower,
   destroyInstance,

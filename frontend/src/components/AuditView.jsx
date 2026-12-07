@@ -147,8 +147,12 @@ export default function AuditView() {
                       {event.reason && <p className="text-xs text-slate-400">{event.reason}</p>}
                     </td>
                     <td className="whitespace-nowrap px-3 py-2 text-xs text-slate-300">
-                      {event.source_ip || '—'}
-                      <span className="block text-slate-400">{event.duration_ms} ms</span>
+                      {event.method === 'INTERNO' ? 'Operação interna' : (
+                        <>
+                          {event.source_ip || '—'}
+                          <span className="block text-slate-400">{event.duration_ms} ms</span>
+                        </>
+                      )}
                     </td>
                   </tr>
                 );
