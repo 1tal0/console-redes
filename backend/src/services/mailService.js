@@ -166,13 +166,14 @@ const listEmails = async (account, password, folder = 'INBOX') => {
 
     try {
       if (imapClient.mailbox.exists > 0) {
-        for await (const message of imapClient.fetch('1:*', { uid: true, envelope: true })) {
+        for await (const message of imapClient.fetch('1:*', { uid: true, envelope: true, flags: true })) {
           const envelope = message.envelope || {};
 
           messages.push({
             id: envelope.messageId || `${targetFolder}-uid-${message.uid}`,
             uid: message.uid,
             seq: message.seq,
+            seen: message.flags.has('\\Seen'),
             from: formatAddresses(envelope.from),
             fromAddress: plainAddresses(envelope.from),
             to: formatAddresses(envelope.to),
@@ -206,12 +207,12 @@ const getEmail = async (account, password, folder = 'INBOX', uid) => {
       throw Object.assign(new Error('Pasta não encontrada.'), { notFound: true });
     }
 
-    const lock = await imapClient.getMailboxLock(targetFolder, { readOnly: true });
+    const lock = await imapClient.getMailboxLock(targetFolder, { readOnly: folder.toUpperCase() !== 'INBOX' });
 
     try {
       const message = await imapClient.fetchOne(
         String(uid),
-        { uid: true, envelope: true, source: true },
+        { uid: true, envelope: true, source: true, flags: true },
         { uid: true }
       );
 
@@ -221,10 +222,17 @@ const getEmail = async (account, password, folder = 'INBOX', uid) => {
 
       const parsed = await simpleParser(message.source);
       const envelope = message.envelope || {};
+      let seen = message.flags.has('\\Seen');
+      if (!seen && folder.toUpperCase() === 'INBOX') {
+        const updated = await imapClient.messageFlagsAdd(String(uid), ['\\Seen'], { uid: true });
+        if (!updated) throw new Error('Não foi possível marcar a mensagem como lida.');
+        seen = true;
+      }
 
       return {
         id: parsed.messageId || `${targetFolder}-uid-${message.uid}`,
         uid: message.uid,
+        seen,
         from: parsed.from?.text || formatAddresses(envelope.from),
         fromAddress: plainAddresses(envelope.from),
         to: parsed.to?.text || formatAddresses(envelope.to),
