@@ -52,6 +52,9 @@ function MailClient({ canSend }) {
   const [selectedMail, setSelectedMail] = useState(null); // E-mail aberto no Modal
   const [loadingBody, setLoadingBody] = useState(false);
 
+  const isUnread = (mail) => folder === 'INBOX' && mail.seen === false;
+  const unreadCount = messages.filter(isUnread).length;
+
   // Estado de Composição / Resposta
   const [showComposeModal, setShowComposeModal] = useState(false);
   const [to, setTo] = useState('');
@@ -84,6 +87,7 @@ function MailClient({ canSend }) {
 
   // 2. Encerrar Sessão da Conta
   const handleLogoutMail = () => {
+    if (loadingBody || loading) return;
     setSession(null);
     setLoginPassword('');
     setMessages([]);
@@ -92,7 +96,7 @@ function MailClient({ canSend }) {
 
   // 3. Buscar Mensagens ao Mudar de Pasta
   const loadFolder = async (targetFolder) => {
-    if (!session) return;
+    if (!session || loadingBody || loading) return;
     setLoading(true);
     setFolder(targetFolder);
     setMessages([]);
@@ -113,6 +117,7 @@ function MailClient({ canSend }) {
 
   // 4. Abrir um E-mail (a lista traz só os cabeçalhos; o corpo é buscado pelo UID)
   const openMail = async (mail) => {
+    if (loadingBody || loading) return;
     setSelectedMail({ ...mail, text: '' });
     setLoadingBody(true);
 
@@ -122,6 +127,9 @@ function MailClient({ canSend }) {
         headers: { 'X-Mail-Password': session.password }
       });
       setSelectedMail(res.data.message);
+      if (folder === 'INBOX' && res.data.message.seen === true) {
+        setMessages(current => current.map(item => item.uid === mail.uid ? { ...item, seen: true } : item));
+      }
     } catch (err) {
       setSelectedMail({ ...mail, text: '(Erro ao carregar o corpo da mensagem.)' });
     } finally {
@@ -301,6 +309,9 @@ function MailClient({ canSend }) {
               <Mails className="size-3.5 shrink-0" />
               Entrada (INBOX)
             </span>
+            {folder === 'INBOX' && unreadCount > 0 && (
+              <span className="ml-2 rounded-full bg-indigo-400/25 px-2 py-0.5 text-xs font-bold" aria-label={`${unreadCount} não lidas`}>{unreadCount}</span>
+            )}
           </button>
           <button
             onClick={() => loadFolder('Sent')}
@@ -324,7 +335,7 @@ function MailClient({ canSend }) {
           ) : (
             <>
               <div className="px-3 md:px-4 py-2 text-[11px] text-slate-400 border-b border-slate-700/50">
-                {messages.length} mensagem(ns) em {folder}
+                {messages.length} mensagem(ns) em {folder}{folder === 'INBOX' && ` · ${unreadCount} não lida(s)`}
               </div>
 
               {/* Celular: cada mensagem vira um card tocável */}
@@ -334,12 +345,14 @@ function MailClient({ canSend }) {
                     <button
                       type="button"
                       onClick={() => openMail(mail)}
-                      className="w-full text-left p-3 min-h-11 hover:bg-indigo-500/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-indigo-400 transition"
+                      disabled={loadingBody}
+                      className={`w-full text-left p-3 min-h-11 hover:bg-indigo-500/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-indigo-400 transition ${isUnread(mail) ? 'bg-indigo-500/10 border-l-2 border-indigo-400' : 'border-l-2 border-transparent'}`}
                     >
-                      <p className="text-[11px] text-slate-400 break-all">
+                      <p className={`text-[11px] break-all ${isUnread(mail) ? 'font-bold text-slate-100' : 'text-slate-400'}`}>
+                        {isUnread(mail) && <span className="mr-2 text-indigo-400" aria-label="Não lida">●</span>}
                         {folder === 'INBOX' ? mail.from : mail.to}
                       </p>
-                      <p className="text-xs font-semibold text-slate-100 mt-0.5 break-words">
+                      <p className={`text-xs mt-0.5 break-words ${isUnread(mail) ? 'font-bold text-slate-100' : 'font-normal text-slate-300'}`}>
                         {mail.subject}
                       </p>
                       <p className="text-[11px] text-slate-500 mt-1">{formatDate(mail.date)}</p>
@@ -370,12 +383,13 @@ function MailClient({ canSend }) {
                             openMail(mail);
                           }
                         }}
-                        className="hover:bg-indigo-500/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-indigo-400 cursor-pointer transition"
+                        className={`hover:bg-indigo-500/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-indigo-400 cursor-pointer transition ${isUnread(mail) ? 'bg-indigo-500/10' : ''}`}
                       >
-                        <td className="p-3 font-semibold text-slate-200 min-w-0 truncate">
+                        <td className={`p-3 min-w-0 truncate border-l-2 ${isUnread(mail) ? 'border-indigo-400 font-bold text-slate-100' : 'border-transparent font-normal text-slate-400'}`}>
+                          {isUnread(mail) && <span className="mr-2 text-indigo-400" aria-label="Não lida">●</span>}
                           {folder === 'INBOX' ? mail.from : mail.to}
                         </td>
-                        <td className="p-3 font-medium text-slate-100 min-w-0 truncate">
+                        <td className={`p-3 min-w-0 truncate ${isUnread(mail) ? 'font-bold text-slate-100' : 'font-normal text-slate-300'}`}>
                           {mail.subject}
                         </td>
                         <td className="p-3 text-right text-slate-400 text-[11px] whitespace-nowrap">
