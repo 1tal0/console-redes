@@ -1,6 +1,25 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { AlertTriangle, CirclePlus, Cpu, FlaskConical, History, LoaderCircle, MemoryStick, Monitor, Power, Trash2 } from 'lucide-react';
 import api from '../services/api';
 import { formatDateTime } from '../utils/formatDate';
+
+const PANEL = 'min-w-0 rounded-xl border border-slate-700 bg-slate-800 p-4 md:p-5';
+const FOCUS = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-400';
+const INPUT = `min-h-11 w-full rounded border border-slate-600 bg-slate-900 px-3 py-2 text-sm text-slate-100 ${FOCUS}`;
+const BUTTON = `inline-flex min-h-11 items-center justify-center gap-2 rounded border px-3 py-2 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 ${FOCUS}`;
+const ACTION = `inline-flex min-h-11 items-center justify-center gap-1.5 rounded border px-3 py-2 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 md:min-h-0 md:px-2 md:py-1 ${FOCUS}`;
+const BADGE = 'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold';
+const WARNING = 'flex items-start gap-2 rounded border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-amber-300 [overflow-wrap:anywhere]';
+const TABLE_SCROLL = `overflow-x-auto rounded-lg border border-slate-700 bg-slate-900/60 ${FOCUS}`;
+const TABLE = 'w-full text-left text-sm [&_td]:px-3 [&_td]:py-3 [&_th]:px-3 [&_th]:py-3';
+const TABLE_HEAD = 'border-b border-slate-700 bg-slate-900/60 text-xs uppercase text-slate-400';
+const STATE_TONE = {
+  RUNNING: 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300',
+  QUEUED: 'border-indigo-500/30 bg-indigo-500/10 text-indigo-300',
+  PROVISIONING: 'border-indigo-500/30 bg-indigo-500/10 text-indigo-300',
+  FAILED: 'border-rose-500/30 bg-rose-500/10 text-rose-300',
+};
+const NEUTRAL_TONE = 'border-slate-600 bg-slate-800 text-slate-300';
 
 const HISTORY_STATUS = {
   MANUAL: 'Excluída manualmente',
@@ -17,47 +36,56 @@ function historyStatus(vm) {
 }
 
 function HistoryPanel({ history, error }) {
-  if (error) return <p role="alert" className="text-sm text-amber-300">{error}</p>;
-  if (!history) return <p role="status" className="text-sm text-slate-300">Carregando histórico…</p>;
-  if (history.length === 0) return <p className="text-sm text-slate-400">Nenhuma solicitação de VM registrada.</p>;
-
   return (
-    <div className="overflow-x-auto rounded-xl border border-slate-800 bg-slate-900/70">
-      <table className="w-full text-left text-sm">
-        <thead className="border-b border-slate-800 text-xs uppercase text-slate-400">
-          <tr>
-            {['Instância', 'Responsável', 'Perfil e recursos', 'Situação', 'Registro e provisionamento', 'Expiração prevista', 'Encerramento'].map(label => (
-              <th key={label} scope="col" className="px-4 py-3">{label}</th>
-            ))}
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-slate-800">
-          {history.map(vm => (
-            <tr key={vm.id} className="align-top">
-              <th scope="row" className="px-4 py-3 font-mono text-xs">{vm.instanceName}</th>
-              <td className="px-4 py-3">{vm.ownerUsername}</td>
-              <td className="px-4 py-3">
-                {vm.profileId}
-                <div className="text-xs text-slate-400">{vm.cpus} vCPU · {vm.memoryMb} MB</div>
-              </td>
-              <td className="px-4 py-3">
-                {historyStatus(vm)}
-                {vm.error && <p className="text-xs text-rose-300">{vm.error}</p>}
-              </td>
-              <td className="whitespace-nowrap px-4 py-3">
-                {formatDateTime(vm.createdAt)}
-                {vm.provisionedAt && <div className="text-xs text-slate-400">Criada em {formatDateTime(vm.provisionedAt)}</div>}
-              </td>
-              <td className="whitespace-nowrap px-4 py-3">{formatDateTime(vm.expiresAt)}</td>
-              <td className="whitespace-nowrap px-4 py-3">
-                {formatDateTime(vm.closedAt)}
-                {vm.closedBy && <div className="text-xs text-slate-400">{vm.closedBy === 'SYSTEM' ? 'Sistema' : vm.closedBy}</div>}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <section className={PANEL} aria-labelledby="lab-history-title">
+      <h3 id="lab-history-title" className="mb-3 text-sm font-bold text-slate-200 md:text-base">Histórico de instâncias</h3>
+      {error ? (
+        <p role="alert" className={WARNING}><AlertTriangle aria-hidden="true" className="size-4 shrink-0" />{error}</p>
+      ) : !history ? (
+        <p role="status" className="flex items-center gap-2 text-sm text-slate-300">
+          <LoaderCircle aria-hidden="true" className="size-4 motion-safe:animate-spin" />Carregando histórico…
+        </p>
+      ) : history.length === 0 ? (
+        <p className="text-sm text-slate-400">Nenhuma solicitação de VM registrada.</p>
+      ) : (
+        <div className={TABLE_SCROLL} role="region" aria-labelledby="lab-history-title" tabIndex={0}>
+          <table className={TABLE}>
+            <thead className={TABLE_HEAD}>
+              <tr>
+                {['Instância', 'Responsável', 'Perfil e recursos', 'Situação', 'Registro e provisionamento', 'Expiração prevista', 'Encerramento'].map(label => (
+                  <th key={label} scope="col">{label}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-700/70 text-slate-300">
+              {history.map(vm => (
+                <tr key={vm.id} className="align-top hover:bg-slate-800/70">
+                  <th scope="row" className="font-mono text-xs text-slate-100">{vm.instanceName}</th>
+                  <td>{vm.ownerUsername}</td>
+                  <td>
+                    {vm.profileId}
+                    <div className="text-xs text-slate-400">{vm.cpus} vCPU · {vm.memoryMb} MB</div>
+                  </td>
+                  <td>
+                    {historyStatus(vm)}
+                    {vm.error && <p className="text-xs text-rose-300">{vm.error}</p>}
+                  </td>
+                  <td className="whitespace-nowrap">
+                    {formatDateTime(vm.createdAt)}
+                    {vm.provisionedAt && <div className="text-xs text-slate-400">Criada em {formatDateTime(vm.provisionedAt)}</div>}
+                  </td>
+                  <td className="whitespace-nowrap">{formatDateTime(vm.expiresAt)}</td>
+                  <td className="whitespace-nowrap">
+                    {formatDateTime(vm.closedAt)}
+                    {vm.closedBy && <div className="text-xs text-slate-400">{vm.closedBy === 'SYSTEM' ? 'Sistema' : vm.closedBy}</div>}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
   );
 }
 
@@ -180,75 +208,71 @@ export default function LabView() {
 
   const quotas = data?.quotas || {};
   const instances = data?.instances || [];
+  const checkingAgent = !data && !overviewError;
+  const agentTone = checkingAgent ? NEUTRAL_TONE : data?.agentOnline ? STATE_TONE.RUNNING : STATE_TONE.FAILED;
+  const metrics = [
+    { icon: Monitor, label: 'VMs ativas / cota', value: `${quotas.activeCount ?? 0} / ${quotas.maxActiveVms ?? 3}`, detail: `Na fila: ${data?.queue?.length ?? 0}` },
+    { icon: MemoryStick, label: 'Memória reservada', value: `${quotas.usedRamMb ?? 0} / ${quotas.maxRamMb ?? 4096} MB`, detail: `Host livre: ${data?.inventory?.host?.freeMemoryMb ?? '—'} MB` },
+    { icon: Cpu, label: 'vCPUs alocadas', value: `${quotas.usedCpus ?? 0} / ${quotas.maxCpus ?? 4}`, detail: `VirtualBox: ${data?.inventory?.host?.vboxVersion || '—'}` },
+  ];
 
   return (
-    <div className="space-y-6 p-6 text-slate-100">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h2 className="text-xl font-bold">Laboratório Virtual sob Demanda</h2>
-          <p className="text-sm text-slate-400">
+    <div className="min-w-0 space-y-6 text-slate-100">
+      <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="min-w-0">
+          <h2 className="flex items-center gap-2 text-lg font-bold text-slate-100 md:text-xl">
+            <FlaskConical aria-hidden="true" className="size-5 shrink-0 text-indigo-400" />
+            Laboratório Virtual sob Demanda
+          </h2>
+          <p className="mt-1 font-mono text-xs text-slate-400">
             Clonagem a partir de BASE-LINUX-v1 via vdi-agent
           </p>
         </div>
-        <span
-          className={`rounded-full px-3 py-1 text-xs font-semibold ${
-            data?.agentOnline ? 'bg-emerald-500/20 text-emerald-300' : 'bg-rose-500/20 text-rose-300'
-          }`}
-        >
-          {!data && !overviewError ? 'CONSULTANDO AGENTE' : data?.agentOnline ? 'AGENTE CONECTADO' : 'AGENTE INDISPONÍVEL'}
+        <span role="status" className={`${BADGE} ${agentTone} shrink-0 self-start uppercase sm:self-auto`}>
+          {checkingAgent
+            ? <LoaderCircle aria-hidden="true" className="size-3.5 motion-safe:animate-spin" />
+            : <span aria-hidden="true" className="size-1.5 rounded-full bg-current" />}
+          {checkingAgent ? 'Consultando agente' : data?.agentOnline ? 'Agente conectado' : 'Agente indisponível'}
         </span>
-      </div>
+      </header>
 
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-        <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-4">
-          <div className="text-xs text-slate-400">VMs ATIVAS / COTA</div>
-          <div className="mt-1 text-2xl font-bold">
-            {quotas.activeCount ?? 0} / {quotas.maxActiveVms ?? 3}
+      <dl className="grid gap-4 sm:grid-cols-3">
+        {metrics.map(({ icon: Icon, label, value, detail }) => (
+          <div key={label} className={PANEL}>
+            <dt className="flex items-center gap-2 text-xs font-semibold uppercase text-slate-400">
+              <Icon aria-hidden="true" className="size-4 shrink-0 text-indigo-400" />{label}
+            </dt>
+            <dd className="mt-2">
+              <div className="text-2xl font-extrabold tabular-nums md:text-3xl">{value}</div>
+              <div className="mt-1 text-xs text-slate-400 [overflow-wrap:anywhere]">{detail}</div>
+            </dd>
           </div>
-          <div className="mt-1 text-xs text-slate-400">Na fila: {data?.queue?.length ?? 0}</div>
-        </div>
-
-        <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-4">
-          <div className="text-xs text-slate-400">MEMÓRIA RESERVADA</div>
-          <div className="mt-1 text-2xl font-bold">
-            {quotas.usedRamMb ?? 0} / {quotas.maxRamMb ?? 4096} MB
-          </div>
-          <div className="mt-1 text-xs text-slate-400">
-            Host livre: {data?.inventory?.host?.freeMemoryMb ?? '—'} MB
-          </div>
-        </div>
-
-        <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-4">
-          <div className="text-xs text-slate-400">vCPUS ALOCADAS</div>
-          <div className="mt-1 text-2xl font-bold">
-            {quotas.usedCpus ?? 0} / {quotas.maxCpus ?? 4}
-          </div>
-          <div className="mt-1 text-xs text-slate-400">
-            VirtualBox: {data?.inventory?.host?.vboxVersion || '—'}
-          </div>
-        </div>
-      </div>
+        ))}
+      </dl>
 
       <nav aria-label="Seções do Laboratório" className="flex flex-wrap gap-2">
-        {[['active', 'Instâncias Ativas'], ['history', 'Histórico']].map(([id, label]) => (
+        {[['active', 'Instâncias Ativas', Monitor], ['history', 'Histórico', History]].map(([id, label, Icon]) => (
           <button
             key={id}
             type="button"
             aria-pressed={section === id}
             onClick={() => setSection(id)}
-            className={`rounded-lg border px-4 py-2 text-sm font-semibold ${section === id
+            className={`${BUTTON} ${section === id
               ? 'border-indigo-500/40 bg-indigo-500/15 text-indigo-300'
-              : 'border-slate-700 text-slate-300 hover:bg-slate-800'}`}
+              : 'border-slate-600 text-slate-300 hover:bg-slate-700'}`}
           >
+            <Icon aria-hidden="true" className="size-4 shrink-0" />
             {label}
           </button>
         ))}
       </nav>
 
-      {overviewError && <p role="alert" className="text-sm text-amber-300">{overviewError}</p>}
+      {overviewError && (
+        <p role="alert" className={WARNING}><AlertTriangle aria-hidden="true" className="size-4 shrink-0" />{overviewError}</p>
+      )}
 
       {feedback && (
-        <div role="status" className="rounded-lg border border-slate-700 bg-slate-800/80 px-4 py-2 text-sm">
+        <div role="status" className="rounded border border-indigo-500/40 bg-indigo-500/10 p-3 text-sm text-indigo-200 [overflow-wrap:anywhere]">
           {feedback}
         </div>
       )}
@@ -258,15 +282,16 @@ export default function LabView() {
       <section hidden={section !== 'active'} className="space-y-6" aria-label="Instâncias Ativas">
         <form
           onSubmit={handleProvision}
-          className="grid grid-cols-1 gap-4 rounded-xl border border-slate-800 bg-slate-900/70 p-4 md:grid-cols-4"
+          className={`${PANEL} grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)_minmax(0,1fr)_auto]`}
         >
+          <h3 className="text-sm font-bold text-slate-200 sm:col-span-full md:text-base">Provisionamento de instância</h3>
           <div>
             <label htmlFor="lab-profile" className="mb-1 block text-xs text-slate-300">Perfil de Recursos</label>
             <select
               id="lab-profile"
               value={profileId}
               onChange={(e) => setProfileId(e.target.value)}
-              className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm"
+              className={INPUT}
             >
               {(data?.profiles || []).map((p) => (
                 <option key={p.id} value={p.id}>
@@ -284,7 +309,7 @@ export default function LabView() {
               maxLength="64"
               value={ownerUsername}
               onChange={(e) => setOwnerUsername(e.target.value)}
-              className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm"
+              className={INPUT}
               required
             />
           </div>
@@ -299,7 +324,7 @@ export default function LabView() {
               max="240"
               value={ttlMinutes}
               onChange={(e) => setTtlMinutes(e.target.value)}
-              className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm"
+              className={INPUT}
             />
           </div>
 
@@ -307,45 +332,51 @@ export default function LabView() {
             <button
               type="submit"
               disabled={submitting || !data?.agentOnline}
-              className="w-full rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold hover:bg-indigo-500 disabled:opacity-50"
+              aria-busy={submitting}
+              className={`${BUTTON} w-full border-transparent bg-indigo-600 text-white enabled:hover:bg-indigo-500`}
             >
+              {submitting
+                ? <LoaderCircle aria-hidden="true" className="size-4 shrink-0 motion-safe:animate-spin" />
+                : <CirclePlus aria-hidden="true" className="size-4 shrink-0" />}
               {submitting ? 'Enviando solicitação…' : 'Solicitar VM'}
             </button>
           </div>
         </form>
 
-        <div className="overflow-x-auto rounded-xl border border-slate-800 bg-slate-900/70">
-          <table className="w-full text-left text-sm">
-            <thead className="border-b border-slate-800 text-xs uppercase text-slate-400">
-              <tr>
-                <th className="px-4 py-3">Instância</th>
-                <th className="px-4 py-3">Responsável</th>
-                <th className="px-4 py-3">Recursos</th>
-                <th className="px-4 py-3">IP</th>
-                <th className="px-4 py-3">RDP (3389)</th>
-                <th className="px-4 py-3">Estado</th>
-                <th className="px-4 py-3">Ações</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-800">
-              {instances.length === 0 ? (
+        <div className={PANEL}>
+          <h3 id="lab-active-title" className="mb-3 text-sm font-bold text-slate-200 md:text-base">Instâncias ativas</h3>
+          <div className={TABLE_SCROLL} role="region" aria-labelledby="lab-active-title" tabIndex={0}>
+            <table className={TABLE}>
+              <thead className={TABLE_HEAD}>
                 <tr>
-                  <td colSpan="7" className="px-4 py-6 text-center text-slate-400">
-                    Nenhuma instância de laboratório provisionada no momento.
-                  </td>
+                  <th scope="col">Instância</th>
+                  <th scope="col">Responsável</th>
+                  <th scope="col">Recursos</th>
+                  <th scope="col">IP</th>
+                  <th scope="col">RDP (3389)</th>
+                  <th scope="col">Estado</th>
+                  <th scope="col">Ações</th>
                 </tr>
-              ) : (
-                instances.map((vm) => {
+              </thead>
+              <tbody className="divide-y divide-slate-700/70 text-slate-300">
+                {instances.length === 0 ? (
+                  <tr>
+                    <td colSpan="7" className="text-center text-slate-400">
+                      Nenhuma instância de laboratório provisionada no momento.
+                    </td>
+                  </tr>
+                ) : (
+                  instances.map((vm) => {
                     const action = pendingActions.get(vm.instanceName);
                     return (
-                      <tr key={vm.id}>
-                        <td className="px-4 py-3 font-mono text-xs">{vm.instanceName}</td>
-                        <td className="px-4 py-3">{vm.ownerUsername}</td>
-                        <td className="px-4 py-3">
+                      <tr key={vm.id} className="align-top hover:bg-slate-800/70">
+                        <th scope="row" className="font-mono text-xs text-slate-100">{vm.instanceName}</th>
+                        <td>{vm.ownerUsername}</td>
+                        <td>
                           {vm.cpus} vCPU · {vm.memoryMb} MB
                         </td>
-                        <td className="px-4 py-3 font-mono text-xs">{vm.state === 'RUNNING' ? vm.ipAddress || 'Aguardando IP' : '—'}</td>
-                        <td className="px-4 py-3">
+                        <td className="font-mono text-xs">{vm.state === 'RUNNING' ? vm.ipAddress || 'Aguardando IP' : '—'}</td>
+                        <td>
                           {vm.state === 'RUNNING' && vm.ipAddress && vm.rdpReady && !overviewError && data.agentOnline ? (
                             <span className="text-emerald-400">Pronto ({vm.ipAddress}:3389)</span>
                           ) : (
@@ -353,46 +384,61 @@ export default function LabView() {
                               ? 'Sem atualização' : vm.ipAddress ? 'TCP 3389 indisponível' : 'Aguardando IP'}</span>
                           )}
                         </td>
-                        <td className="px-4 py-3">
-                          <span className="font-semibold">{vm.state}</span>
-                          {vm.error && <p className="text-xs text-rose-300">{vm.error}</p>}
+                        <td>
+                          <span className={`${BADGE} ${STATE_TONE[vm.state] ?? NEUTRAL_TONE}`}>{vm.state}</span>
+                          {vm.error && <p className="mt-1 text-xs text-rose-300">{vm.error}</p>}
                         </td>
-                        <td className="flex flex-wrap gap-2 px-4 py-3">
-                          {vm.state === 'RUNNING' && (
+                        <td>
+                          <div className="flex flex-wrap gap-2">
+                            {vm.state === 'RUNNING' && (
+                              <button
+                                type="button"
+                                disabled={Boolean(action) || !data?.agentOnline}
+                                onClick={() => runVmAction(vm.instanceName, 'acpipowerbutton')}
+                                aria-busy={action === 'acpipowerbutton'}
+                                className={`${ACTION} border-slate-600 text-slate-200 enabled:hover:bg-slate-700`}
+                              >
+                                {action === 'acpipowerbutton'
+                                  ? <LoaderCircle aria-hidden="true" className="size-3 shrink-0 motion-safe:animate-spin" />
+                                  : <Power aria-hidden="true" className="size-3 shrink-0" />}
+                                {action === 'acpipowerbutton' ? 'Enviando desligamento…' : 'Desligar'}
+                              </button>
+                            )}
+                            {vm.state === 'STOPPED' && (
+                              <button
+                                type="button"
+                                disabled={Boolean(action) || !data?.agentOnline}
+                                onClick={() => runVmAction(vm.instanceName, 'start')}
+                                aria-busy={action === 'start'}
+                                className={`${ACTION} border-slate-600 text-slate-200 enabled:hover:bg-slate-700`}
+                              >
+                                {action === 'start'
+                                  ? <LoaderCircle aria-hidden="true" className="size-3 shrink-0 motion-safe:animate-spin" />
+                                  : <Power aria-hidden="true" className="size-3 shrink-0" />}
+                                {action === 'start' ? 'Iniciando…' : 'Iniciar'}
+                              </button>
+                            )}
                             <button
                               type="button"
-                              disabled={Boolean(action) || !data?.agentOnline}
-                              onClick={() => runVmAction(vm.instanceName, 'acpipowerbutton')}
-                              className="rounded bg-amber-600/80 px-2.5 py-1 text-xs hover:bg-amber-600 disabled:cursor-not-allowed disabled:opacity-50"
+                              disabled={Boolean(action) || vm.state === 'PROVISIONING' || (!data?.agentOnline && vm.state !== 'QUEUED')}
+                              onClick={() => runVmAction(vm.instanceName, 'delete')}
+                              aria-busy={action === 'delete'}
+                              className={`${ACTION} border-rose-500/40 text-rose-300 enabled:hover:bg-rose-500/15`}
                             >
-                              {action === 'acpipowerbutton' ? 'Enviando desligamento…' : 'Desligar'}
+                              {action === 'delete'
+                                ? <LoaderCircle aria-hidden="true" className="size-3 shrink-0 motion-safe:animate-spin" />
+                                : <Trash2 aria-hidden="true" className="size-3 shrink-0" />}
+                              {action === 'delete' ? 'Excluindo…' : 'Destruir'}
                             </button>
-                          )}
-                          {vm.state === 'STOPPED' && (
-                            <button
-                              type="button"
-                              disabled={Boolean(action) || !data?.agentOnline}
-                              onClick={() => runVmAction(vm.instanceName, 'start')}
-                              className="rounded bg-emerald-600/80 px-2.5 py-1 text-xs hover:bg-emerald-600 disabled:cursor-not-allowed disabled:opacity-50"
-                            >
-                              {action === 'start' ? 'Iniciando…' : 'Iniciar'}
-                            </button>
-                          )}
-                          <button
-                            type="button"
-                            disabled={Boolean(action) || vm.state === 'PROVISIONING' || (!data?.agentOnline && vm.state !== 'QUEUED')}
-                            onClick={() => runVmAction(vm.instanceName, 'delete')}
-                            className="rounded bg-rose-600/80 px-2.5 py-1 text-xs hover:bg-rose-600 disabled:cursor-not-allowed disabled:opacity-50"
-                          >
-                            {action === 'delete' ? 'Excluindo…' : 'Destruir'}
-                          </button>
+                          </div>
                         </td>
                       </tr>
                     );
                   })
-              )}
-            </tbody>
-          </table>
+                )}
+              </tbody>
+            </table>
+          </div>
         </div>
       </section>
     </div>
