@@ -12,6 +12,8 @@ import {
   Settings,
   FlaskConical,
   Globe,
+  Router,
+  GlobeClock,
   LogOut
 } from 'lucide-react';
 import LoginView from './components/LoginView';
@@ -59,8 +61,8 @@ const PAGES = [
   { path: '/usuarios', label: 'Gerenciamento de Usuários', icon: Users, View: UsersView, allowed: isAdmin },
   { path: '/auditoria', label: 'Trilha de Auditoria', icon: Shield, View: AuditView, allowed: isAdmin },
   { path: '/dns', label: 'DNS (BIND 9)', icon: Globe, View: DnsView },
-  { path: '/dhcp', label: 'DHCP (Kea)', icon: Settings, View: DhcpView },
-  { path: '/ntp', label: 'Sincronização NTP', icon: Settings, View: NtpView },
+  { path: '/dhcp', label: 'DHCP (Kea)', icon: Router, View: DhcpView },
+  { path: '/ntp', label: 'Sincronização NTP', icon: GlobeClock, View: NtpView },
   { path: '/laboratorio', label: 'Laboratório', icon: FlaskConical, View: LabView, allowed: isAdmin }
 ];
 
