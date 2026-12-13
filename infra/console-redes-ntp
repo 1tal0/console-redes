@@ -18,6 +18,8 @@ digest = _receipts['digest']
 CONFIG = Path('/etc/chrony/chrony.conf')
 BACKUPS = Path('/var/backups/console-redes/ntp')
 LABEL = re.compile(r'[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?', re.I | re.ASCII)
+# Clientes NTP só podem ser liberados/negados dentro da rede interna do laboratório.
+LAB_NETWORK = ipaddress.IPv4Network('192.168.100.0/24')
 
 
 class Failure(Exception):
@@ -60,6 +62,51 @@ def parse_source(payload):
     elif len(host) > 253 or not all(LABEL.fullmatch(label) for label in host.split('.')):
         raise Failure(400, 'Hostname ou IPv4 inválido.')
     return payload['kind'], host
+
+
+def parse_client(payload):
+    if type(payload) is not dict or set(payload) != {'directive', 'subnet'} or payload['directive'] not in ('allow', 'deny'):
+        raise Failure(400, 'Escolha allow ou deny e uma sub-rede.')
+    subnet = payload['subnet']
+    if not isinstance(subnet, str) or not re.fullmatch(r'[0-9./]{7,18}', subnet):
+        raise Failure(400, 'Sub-rede inválida.')
+    try:
+        network = ipaddress.IPv4Network(subnet, strict=True)
+    except ValueError:
+        raise Failure(400, 'Informe a sub-rede em notação CIDR (ex.: 192.168.100.0/24).') from None
+    if not network.subnet_of(LAB_NETWORK):
+        raise Failure(400, 'A regra precisa estar contida em 192.168.100.0/24 (rede do laboratório).')
+    return payload['directive'], str(network)
+
+
+def clients(content):
+    for index, line in enumerate(content.splitlines()):
+        fields = line.split(b'#', 1)[0].split()
+        if not fields or fields[0] not in (b'allow', b'deny'):
+            continue
+        directive = fields[0].decode('ascii')
+        subnet = fields[1].decode('utf-8') if len(fields) > 1 else 'todas'
+        yield index, {'directive': directive, 'subnet': subnet, 'editable': len(fields) == 2}
+
+
+def edit_client(content, operation, payload):
+    directive, subnet = parse_client(payload)
+    matches = [(index, row) for index, row in clients(content)
+               if row['directive'] == directive and row['subnet'] == subnet and row['editable']]
+    if operation == 'create':
+        if matches:
+            raise Failure(409, 'Regra de cliente NTP já cadastrada.')
+        prefix = content if not content or content.endswith(b'\n') else content + b'\n'
+        return prefix + f'{directive} {subnet}\n'.encode('ascii'), {'directive': directive, 'subnet': subnet}
+    if len(matches) != 1:
+        raise Failure(409, 'A regra mudou ou possui opções que precisam ser editadas no Debian.')
+    rows = content.splitlines(keepends=True)
+    del rows[matches[0][0]]
+    return b''.join(rows), {'directive': directive, 'subnet': subnet}
+
+
+def snapshot(content):
+    return {'sources': [row for _, row in sources(content)], 'clients': [row for _, row in clients(content)]}
 
 
 def sources(content):
@@ -132,8 +179,12 @@ def apply(request, current, info, receipt):
         except FileNotFoundError:
             raise Failure(404, 'Arquivo de backup não encontrado no Debian.') from None
         difference = None
+    elif ('client' in request) == ('source' in request):
+        raise Failure(400, 'Informe uma fonte ou uma regra de cliente.')
+    elif 'client' in request:
+        candidate, difference = edit_client(current, operation, request['client'])
     else:
-        candidate, difference = edit(current, operation, request.get('source'))
+        candidate, difference = edit(current, operation, request['source'])
     backup = request['key']
     with os.fdopen(os.open(BACKUPS / (backup + '.conf'), os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), 'wb') as file:
         file.write(current)
@@ -147,7 +198,7 @@ def apply(request, current, info, receipt):
             raise Failure(400, 'O Chrony rejeitou a configuração candidata.') from None
         if read_file(CONFIG)[0] != current:
             raise Failure(409, 'O arquivo foi alterado durante a operação.')
-        result = {'backup': backup, 'sources': [row for _, row in sources(candidate)], 'difference': difference}
+        result = {'backup': backup, **snapshot(candidate), 'difference': difference}
         invocation = service_invocation()
         receipt.save('prepared', result=result, before=digest(current), after=digest(candidate), invocation=invocation)
         os.replace(pending, CONFIG)
@@ -194,7 +245,7 @@ def run(request):
                 raise Failure(409, 'Operação já registrada. Reconcilie o resultado.')
         current, info = read_file(CONFIG)
         if request['operation'] == 'read':
-            return {'sources': [row for _, row in sources(current)]}
+            return snapshot(current)
         result = apply(request, current, info, receipt)
         receipt.save('applied', result=result)
         return result

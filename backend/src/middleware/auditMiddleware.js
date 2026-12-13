@@ -20,6 +20,8 @@ const ROUTES = [
   ['GET', /^\/ntp\/telemetry$/, 'NTP', 'Coletar telemetria'],
   ['POST', /^\/ntp\/sources$/, 'NTP', 'Adicionar fonte'],
   ['DELETE', /^\/ntp\/sources$/, 'NTP', 'Remover fonte'],
+  ['POST', /^\/ntp\/clients$/, 'NTP', 'Adicionar regra de cliente'],
+  ['DELETE', /^\/ntp\/clients$/, 'NTP', 'Remover regra de cliente'],
   ['POST', /^\/ntp\/action$/, 'NTP', 'Executar ação operacional'],
   ['POST', /^\/ntp\/restore\/[^/]+$/, 'NTP', 'Restaurar configuração'],
   ['GET', /^\/dhcp$/, 'DHCP', 'Consultar configuração'],

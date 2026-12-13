@@ -172,6 +172,13 @@ function changeNtp(operation, body, versionId, username, requestId) {
       const version = await sql('get', "SELECT backup FROM ntp_operations WHERE id = ? AND status = 'applied'", [versionId]);
       if (!version) throw error(404, 'Versão restaurável não encontrada.');
       request.backup = version.backup;
+    } else if (body?.client !== undefined) {
+      // Regras de clientes NTP (allow/deny) restritas à rede do laboratório; validadas também no auxiliar.
+      const { directive, subnet } = body.client || {};
+      if (!['allow', 'deny'].includes(directive) || typeof subnet !== 'string' || !/^192[.]168[.]100[.]\d{1,3}[/]\d{1,2}$/.test(subnet)) {
+        throw error(400, 'Regra de cliente inválida: use allow/deny e uma sub-rede contida em 192.168.100.0/24.');
+      }
+      request.client = { directive, subnet };
     } else {
       const { kind, host } = body?.source || {};
       if (!['server', 'pool'].includes(kind) || typeof host !== 'string' || !/^[a-zA-Z0-9.-]{1,254}$/.test(host)

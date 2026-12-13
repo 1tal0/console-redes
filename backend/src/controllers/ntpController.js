@@ -52,8 +52,9 @@ const mutate = operation => async (req, res) => {
   try {
     const result = await changeNtp(operation, req.body, Number(versionId), req.user.username, req.get('Idempotency-Key'));
     const detail = result.difference
-      ? `${result.difference.kind} ${result.difference.host}`
+      ? (result.difference.directive ? `${result.difference.directive} ${result.difference.subnet}` : `${result.difference.kind} ${result.difference.host}`)
       : `Backup anterior à operação #${versionId}.`;
+    if (result.difference) res.locals.auditDiff = JSON.stringify({ operacao: operation, ...result.difference });
     res.locals.auditReason = `Versão #${result.id}. ${detail}`;
     res.locals.completeConfigAudit?.(201);
     return res.status(201).json(result);

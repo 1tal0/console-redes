@@ -22,6 +22,15 @@ const COLORS = { baseline: '#818cf8', offline: '#fbbf24', recovery: '#34d399' };
 const OPERATIONS = { create: 'Inclusão', delete: 'Remoção', restore: 'Restauração' };
 const monotonicTime = () => performance.now();
 
+// Sub-rede CIDR contida em 192.168.100.0/24 (o auxiliar valida novamente no Debian).
+function validSubnet(value) {
+  const match = /^192\.168\.100\.(\d{1,3})\/(\d{1,2})$/.exec(value || '');
+  if (!match) return false;
+  const [octet, prefix] = [Number(match[1]), Number(match[2])];
+  if (octet > 255 || prefix < 24 || prefix > 32) return false;
+  return octet % 2 ** (32 - prefix) === 0;
+}
+
 function validHost(value, kind) {
   if (!/^[a-zA-Z0-9.-]{1,254}$/.test(value) || /\s/.test(value)) return false;
   const host = value.replace(/\.$/, '');
@@ -70,6 +79,8 @@ export default function NtpView({ userRole, can }) {
   const ntpStale = clock - lastOkAt > 15000;
   const [notice, setNotice] = useState('');
   const [kind, setKind] = useState('server');
+  const [clientDirective, setClientDirective] = useState('allow');
+  const [clientSubnet, setClientSubnet] = useState('');
   const [host, setHost] = useState('');
   const experiment = useRef({ start: null, recovery: null, previousReference: null });
   const canManage = userRole === 'admin';
@@ -272,6 +283,25 @@ export default function NtpView({ userRole, can }) {
         <label className="grid gap-1 text-xs">Servidor ou pool<input className={INPUT} value={host} maxLength={254} onChange={event => setHost(event.target.value)} /></label>
         <button type="submit" className={BUTTON} disabled={busy || !validHost(host, kind)}>Adicionar fonte</button>
         {host && !validHost(host, kind) && <p className="w-full text-xs text-amber-300">Use um hostname válido ou IPv4 para server.</p>}
+      </form>}
+    </section>
+    <section className={PANEL} aria-labelledby="ntp-clients-title">
+      <h3 id="ntp-clients-title" className="font-semibold">Clientes NTP autorizados (allow/deny)</h3>
+      <p className="text-xs text-slate-400">Regras do arquivo principal do Chrony, restritas à rede 192.168.100.0/24. Cada alteração é validada (chronyd -p), versionada e auditada; o efeito é observado nos contadores de clientes e no Ubuntu.</p>
+      {data?.configuration?.clients?.length === 0 && <p className="text-sm text-slate-400">Nenhuma regra allow/deny no arquivo principal: o Chrony não atende clientes.</p>}
+      {data?.configuration?.clients?.map((rule, index) => <div key={`${rule.directive}:${rule.subnet}:${index}`} className="flex flex-wrap items-center gap-2 text-sm">
+        <code>{rule.directive} {rule.subnet}</code>
+        {canManage && rule.editable && <button type="button" className={BUTTON} disabled={busy} onClick={() =>
+          void mutate('delete', '/ntp/clients', { client: { directive: rule.directive, subnet: rule.subnet } }, `Remover a regra "${rule.directive} ${rule.subnet}" e reiniciar o Chrony no Debian? Clientes dessa sub-rede podem perder a sincronização.`)}>Remover</button>}
+      </div>)}
+      {canManage && data?.configuration?.clients && <form className="flex flex-wrap items-end gap-3" onSubmit={event => {
+        event.preventDefault();
+        if (validSubnet(clientSubnet)) void mutate('post', '/ntp/clients', { client: { directive: clientDirective, subnet: clientSubnet } }, `Adicionar "${clientDirective} ${clientSubnet}" e reiniciar o Chrony no Debian?`);
+      }}>
+        <label className="grid gap-1 text-xs">Diretiva<select className={INPUT} value={clientDirective} onChange={event => setClientDirective(event.target.value)}><option>allow</option><option>deny</option></select></label>
+        <label className="grid gap-1 text-xs">Sub-rede (CIDR)<input className={INPUT} value={clientSubnet} maxLength={18} placeholder="192.168.100.0/24" onChange={event => setClientSubnet(event.target.value)} /></label>
+        <button type="submit" className={BUTTON} disabled={busy || !validSubnet(clientSubnet)}>Adicionar regra</button>
+        {clientSubnet && !validSubnet(clientSubnet) && <p className="w-full text-xs text-amber-300">Use uma sub-rede contida em 192.168.100.0/24, por exemplo 192.168.100.20/32.</p>}
       </form>}
     </section>
     <details className={PANEL}><summary className="cursor-pointer font-semibold">Últimas 30 linhas do Chrony</summary>
