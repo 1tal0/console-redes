@@ -24,10 +24,12 @@ Get-FileHash "$dir\BASE-LINUX-v1.vdi" -Algorithm SHA256 | Format-List   # regist
 
 ```bash
 sudo apt update
-# Ubuntu/Debian com desktop leve; ajustar ao sistema instalado na base.
-sudo apt install -y xrdp xfce4 xfce4-goodies dbus-x11 openssh-server
-# Guest Additions (necessário para VBoxControl/guest properties):
-sudo apt install -y virtualbox-guest-utils || echo "instalar Guest Additions pelo menu Dispositivos do VirtualBox"
+# A base é Debian 13 (trixie). Desktop leve + servidor RDP + SSH:
+sudo apt install -y xrdp xfce4 xfce4-goodies dbus-x11 openssh-server build-essential dkms linux-headers-$(uname -r)
+# Guest Additions (VBoxControl/guest properties). No Debian, use o ISO oficial do VirtualBox 7.2.16:
+#   host: Dispositivos → Inserir imagem de CD dos Adicionais para Convidado
+sudo mount /dev/sr0 /mnt && sudo sh /mnt/VBoxLinuxAdditions.run; sudo umount /mnt
+VBoxControl --nologo guestproperty enumerate | head -3   # deve listar propriedades
 echo xfce4-session | sudo tee /etc/skel/.xsession
 sudo systemctl enable --now xrdp
 sudo adduser xrdp ssl-cert 2>/dev/null || true

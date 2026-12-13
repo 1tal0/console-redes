@@ -6,3 +6,5 @@ infra/console-redes-ntp text eol=lf
 *.service text eol=lf
 infra/base-image/lab-firstboot.sh text eol=lf
 backend/scripts/account text eol=lf
+infra/console-n2.sudoers text eol=lf
+infra/console-redes-* text eol=lf
