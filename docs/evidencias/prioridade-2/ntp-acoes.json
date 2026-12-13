@@ -1,0 +1,18 @@
+[
+  [
+    "offline",
+    "2026-12-04T17:22:21.626606+00:00",
+    {
+      "action": "simulate_offline",
+      "partial": false
+    }
+  ],
+  [
+    "recovery",
+    "2026-12-04T17:23:33.213912+00:00",
+    {
+      "action": "recover_online",
+      "partial": false
+    }
+  ]
+]

@@ -1,0 +1,21 @@
+{
+  "dataUTC": "2026-12-10T00:10:25.344088+00:00",
+  "versao": "4b1be28",
+  "fonteTemporariaDoPool": "143.107.229.210",
+  "inclusao": 2,
+  "restauracao": 3,
+  "estadoFinal": "active",
+  "fontesRestauradas": true,
+  "auditoria": [
+    {
+      "id": 17430,
+      "acao": "Restaurar configuração",
+      "resultado": "sucesso"
+    },
+    {
+      "id": 17422,
+      "acao": "Adicionar fonte",
+      "resultado": "sucesso"
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+2026-12-04T17:22:20+00:00
+
+  .-- Source mode  '^' = server, '=' = peer, '#' = local clock.
+ / .- Source state '*' = current best, '+' = combined, '-' = not combined,
+| /             'x' = may be in error, '~' = too variable, '?' = unusable.
+||                                                 .- xxxx [ yyyy ] +/- zzzz
+||      Reachability register (octal) -.           |  xxxx = adjusted offset,
+||      Log2(Polling interval) --.      |          |  yyyy = measured offset,
+||                                \     |          |  zzzz = estimated error.
+||                                 |    |           \
+MS Name/IP address         Stratum Poll Reach LastRx Last sample               
+===============================================================================
+^* 192.168.100.10                4   6   377    21  -1805ns[-2789ns] +/-   60ms
+Reference ID    : C0A8640A (console.empresa.test)
+Stratum         : 5
+Ref time (UTC)  : Fri Dec 04 17:21:58 2026
+System time     : 0.000018225 seconds slow of NTP time
+Last offset     : -0.000000984 seconds
+RMS offset      : 0.000731975 seconds
+Frequency       : 6.945 ppm fast
+Residual freq   : -0.001 ppm
+Skew            : 0.850 ppm
+Root delay      : 0.112496585 seconds
+Root dispersion : 0.001881825 seconds
+Update interval : 129.6 seconds
+Leap status     : Normal

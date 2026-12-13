@@ -1,0 +1,132 @@
+{
+  "at": "2026-12-04T17:59:46.682323+00:00",
+  "dhcp": {
+    "configuration": {
+      "Dhcp4": {
+        "interfaces-config": {
+          "interfaces": [
+            "enp0s8/192.168.100.10"
+          ]
+        },
+        "lease-database": {
+          "type": "memfile",
+          "persist": true,
+          "name": "/var/lib/kea/kea-leases4.csv",
+          "lfc-interval": 0
+        },
+        "valid-lifetime": 600,
+        "host-reservation-identifiers": [
+          "hw-address"
+        ],
+        "subnet4": [
+          {
+            "id": 1,
+            "subnet": "192.168.100.0/24",
+            "interface": "enp0s8",
+            "pools": [
+              {
+                "pool": "192.168.100.100 - 192.168.100.150"
+              }
+            ],
+            "option-data": [
+              {
+                "name": "domain-name-servers",
+                "data": "192.168.100.10"
+              }
+            ],
+            "reservations-out-of-pool": true,
+            "reservations": []
+          }
+        ]
+      }
+    },
+    "service": "active",
+    "validation": "passed",
+    "logs": [
+      "2026-12-04T14:59:09-03:00 Debian-Server kea-dhcp4[3812]: 2026-12-04 14:59:09.896 INFO  [kea-dhcp4.packets/3812.139637336487616] DHCP4_PACKET_SEND [hwtype=1 08:00:27:22:87:5b], cid=[01:08:00:27:22:87:5b], tid=0x8262711b: trying to send packet DHCPACK (type 5) from 192.168.100.10:67 to 192.168.100.20:68 on interface enp0s8",
+      "2026-12-04T14:59:23-03:00 Debian-Server kea-dhcp4[3812]: 2026-12-04 14:59:23.848 INFO  [kea-dhcp4.dhcp4/3812.139637336487616] DHCP4_QUERY_LABEL received query: [hwtype=1 08:00:27:22:87:5b], cid=[01:08:00:27:22:87:5b], tid=0xd4124ef2",
+      "2026-12-04T14:59:23-03:00 Debian-Server kea-dhcp4[3812]: 2026-12-04 14:59:23.848 INFO  [kea-dhcp4.packets/3812.139637336487616] DHCP4_PACKET_RECEIVED [hwtype=1 08:00:27:22:87:5b], cid=[01:08:00:27:22:87:5b], tid=0xd4124ef2: DHCPREQUEST (type 3) received from 0.0.0.0 to 255.255.255.255 on interface enp0s8",
+      "2026-12-04T14:59:23-03:00 Debian-Server kea-dhcp4[3812]: 2026-12-04 14:59:23.848 INFO  [kea-dhcp4.leases/3812.139637336487616] DHCP4_INIT_REBOOT [hwtype=1 08:00:27:22:87:5b], cid=[01:08:00:27:22:87:5b], tid=0xd4124ef2: client is in INIT-REBOOT state and requests address 192.168.100.20",
+      "2026-12-04T14:59:23-03:00 Debian-Server kea-dhcp4[3812]: 2026-12-04 14:59:23.848 INFO  [kea-dhcp4.leases/3812.139637336487616] DHCP4_LEASE_ALLOC [hwtype=1 08:00:27:22:87:5b], cid=[01:08:00:27:22:87:5b], tid=0xd4124ef2: lease 192.168.100.20 has been allocated for 600 seconds",
+      "2026-12-04T14:59:23-03:00 Debian-Server kea-dhcp4[3812]: 2026-12-04 14:59:23.849 INFO  [kea-dhcp4.packets/3812.139637336487616] DHCP4_PACKET_SEND [hwtype=1 08:00:27:22:87:5b], cid=[01:08:00:27:22:87:5b], tid=0xd4124ef2: trying to send packet DHCPACK (type 5) from 192.168.100.10:67 to 192.168.100.20:68 on interface enp0s8",
+      "2026-12-04T14:59:39-03:00 Debian-Server systemd[1]: Stopping kea-dhcp4-server.service - Kea IPv4 DHCP daemon...",
+      "2026-12-04T14:59:39-03:00 Debian-Server kea-dhcp4[3812]: 2026-12-04 14:59:39.782 INFO  [kea-dhcp4.commands/3812.139637381384128] COMMAND_RECEIVED Received command 'shutdown'",
+      "2026-12-04T14:59:39-03:00 Debian-Server kea-dhcp4[3812]: 2026-12-04 14:59:39.808 INFO  [kea-dhcp4.dhcp4/3812.139637381384128] DHCP4_SHUTDOWN server shutdown",
+      "2026-12-04T14:59:39-03:00 Debian-Server systemd[1]: kea-dhcp4-server.service: Deactivated successfully.",
+      "2026-12-04T14:59:39-03:00 Debian-Server systemd[1]: Stopped kea-dhcp4-server.service - Kea IPv4 DHCP daemon.",
+      "2026-12-04T14:59:39-03:00 Debian-Server systemd[1]: kea-dhcp4-server.service: Consumed 3.159s CPU time, 3.7M memory peak.",
+      "2026-12-04T14:59:40-03:00 Debian-Server systemd[1]: Started kea-dhcp4-server.service - Kea IPv4 DHCP daemon.",
+      "2026-12-04T14:59:40-03:00 Debian-Server kea-dhcp4[28267]: 2026-12-04 14:59:40.262 INFO  [kea-dhcp4.dhcp4/28267.140216455382976] DHCP4_STARTING Kea DHCPv4 server version 2.6.3 (stable) starting",
+      "2026-12-04T14:59:40-03:00 Debian-Server kea-dhcp4[28267]: 2026-12-04 14:59:40.267 INFO  [kea-dhcp4.commands/28267.140216455382976] COMMAND_RECEIVED Received command 'config-set'",
+      "2026-12-04T14:59:40-03:00 Debian-Server kea-dhcp4[28267]: 2026-12-04 14:59:40.270 INFO  [kea-dhcp4.hosts/28267.140216455382976] HOSTS_BACKENDS_REGISTERED the following host backend types are available: mysql postgresql",
+      "2026-12-04T14:59:40-03:00 Debian-Server kea-dhcp4[28267]: 2026-12-04 14:59:40.282 WARN  [kea-dhcp4.dhcpsrv/28267.140216455382976] DHCPSRV_MT_DISABLED_QUEUE_CONTROL disabling dhcp queue control when multi-threading is enabled.",
+      "2026-12-04T14:59:40-03:00 Debian-Server kea-dhcp4[28267]: 2026-12-04 14:59:40.282 WARN  [kea-dhcp4.dhcp4/28267.140216455382976] DHCP4_RESERVATIONS_LOOKUP_FIRST_ENABLED Multi-threading is enabled and host reservations lookup is always performed first.",
+      "2026-12-04T14:59:40-03:00 Debian-Server kea-dhcp4[28267]: 2026-12-04 14:59:40.282 INFO  [kea-dhcp4.dhcpsrv/28267.140216455382976] DHCPSRV_CFGMGR_NEW_SUBNET4 a new subnet has been added to configuration: 192.168.100.0/24 with params: valid-lifetime=600",
+      "2026-12-04T14:59:40-03:00 Debian-Server kea-dhcp4[28267]: 2026-12-04 14:59:40.283 INFO  [kea-dhcp4.dhcpsrv/28267.140216455382976] DHCPSRV_CFGMGR_SOCKET_TYPE_SELECT using socket type raw",
+      "2026-12-04T14:59:40-03:00 Debian-Server kea-dhcp4[28267]: 2026-12-04 14:59:40.283 INFO  [kea-dhcp4.dhcpsrv/28267.140216455382976] DHCPSRV_CFGMGR_USE_ADDRESS listening on address 192.168.100.10, on interface enp0s8",
+      "2026-12-04T14:59:40-03:00 Debian-Server kea-dhcp4[28267]: 2026-12-04 14:59:40.283 INFO  [kea-dhcp4.dhcpsrv/28267.140216455382976] DHCPSRV_CFGMGR_SOCKET_TYPE_DEFAULT \"dhcp-socket-type\" not specified , using default socket type raw",
+      "2026-12-04T14:59:40-03:00 Debian-Server kea-dhcp4[28267]: 2026-12-04 14:59:40.283 INFO  [kea-dhcp4.dhcp4/28267.140216455382976] DHCP4_CONFIG_COMPLETE DHCPv4 server has completed configuration: added IPv4 subnets: 1; DDNS: disabled",
+      "2026-12-04T14:59:40-03:00 Debian-Server kea-dhcp4[28267]: 2026-12-04 14:59:40.317 INFO  [kea-dhcp4.dhcpsrv/28267.140216455382976] DHCPSRV_MEMFILE_DB opening memory file lease database: lfc-interval=0 name=/var/lib/kea/kea-leases4.csv persist=true type=memfile universe=4",
+      "2026-12-04T14:59:40-03:00 Debian-Server kea-dhcp4[28267]: 2026-12-04 14:59:40.348 INFO  [kea-dhcp4.dhcpsrv/28267.140216455382976] DHCPSRV_MEMFILE_LEASE_FILE_LOAD loading leases from file /var/lib/kea/kea-leases4.csv.2",
+      "2026-12-04T14:59:40-03:00 Debian-Server kea-dhcp4[28267]: 2026-12-04 14:59:40.363 INFO  [kea-dhcp4.dhcpsrv/28267.140216455382976] DHCPSRV_MEMFILE_LEASE_FILE_LOAD loading leases from file /var/lib/kea/kea-leases4.csv",
+      "2026-12-04T14:59:40-03:00 Debian-Server kea-dhcp4[28267]: 2026-12-04 14:59:40.371 INFO  [kea-dhcp4.dhcpsrv/28267.140216455382976] DHCPSRV_MEMFILE_EXTRACT_EXTENDED_INFO4 extracting extended info saw 1 leases, extended info sanity checks modified 0 / updated 0 leases and 0 leases have relay or remote id",
+      "2026-12-04T14:59:40-03:00 Debian-Server kea-dhcp4[28267]: 2026-12-04 14:59:40.408 INFO  [kea-dhcp4.dhcpsrv/28267.140216455382976] DHCPSRV_CFGMGR_USE_ALLOCATOR using the iterative allocator for V4 leases in subnet 192.168.100.0/24",
+      "2026-12-04T14:59:40-03:00 Debian-Server kea-dhcp4[28267]: 2026-12-04 14:59:40.423 WARN  [kea-dhcp4.dhcp4/28267.140216455382976] DHCP4_MULTI_THREADING_INFO enabled: yes, number of threads: 1, queue size: 64",
+      "2026-12-04T14:59:40-03:00 Debian-Server kea-dhcp4[28267]: 2026-12-04 14:59:40.425 INFO  [kea-dhcp4.dhcp4/28267.140216455382976] DHCP4_STARTED Kea DHCPv4 server version 2.6.3 started"
+    ],
+    "history": [
+      {
+        "id": 5,
+        "operation": "delete",
+        "status": "applied",
+        "created_by": "admin",
+        "created_at": "2026-12-04 17:59:38"
+      },
+      {
+        "id": 4,
+        "operation": "create",
+        "status": "failed",
+        "created_by": "admin",
+        "created_at": "2026-12-04 17:59:34"
+      },
+      {
+        "id": 3,
+        "operation": "create",
+        "status": "failed",
+        "created_by": "admin",
+        "created_at": "2026-12-04 17:59:30"
+      },
+      {
+        "id": 2,
+        "operation": "create",
+        "status": "failed",
+        "created_by": "admin",
+        "created_at": "2026-12-04 17:13:50"
+      },
+      {
+        "id": 1,
+        "operation": "create",
+        "status": "applied",
+        "created_by": "admin",
+        "created_at": "2026-12-04 16:41:28"
+      }
+    ],
+    "nextBefore": null
+  },
+  "leases": {
+    "leases": [
+      {
+        "ip": "192.168.100.20",
+        "mac": "08:00:27:22:87:5b",
+        "hostname": "ubuntu",
+        "startsAt": 1796407163,
+        "expiresAt": 1796407763,
+        "lifetime": 600,
+        "active": true,
+        "state": "lease",
+        "origin": "outside"
+      }
+    ],
+    "available": true
+  }
+}

@@ -1,0 +1,6 @@
+Nova reserva
+MAC
+IPv4
+Salvar reserva
+
+Informe um MAC individual e um IPv4 de 192.168.100.0/24 fora do pool, excluindo o IP do Debian.

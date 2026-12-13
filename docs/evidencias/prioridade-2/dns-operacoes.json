@@ -1,0 +1,107 @@
+[
+  [
+    "criar",
+    "2026-12-04T17:54:14.416148+00:00",
+    201,
+    {
+      "id": 16,
+      "forwardSerial": 2026120403,
+      "reverseSerial": 2026120403,
+      "difference": {
+        "before": null,
+        "after": [
+          "teste-dns.empresa.test.",
+          5,
+          "IN",
+          "A",
+          "192.168.100.211"
+        ]
+      }
+    }
+  ],
+  [
+    "duplicado",
+    "2026-12-04T17:54:21.227707+00:00",
+    400,
+    {
+      "error": "Registro duplicado."
+    }
+  ],
+  [
+    "alterar",
+    "2026-12-04T17:54:35.483475+00:00",
+    201,
+    {
+      "id": 18,
+      "forwardSerial": 2026120404,
+      "reverseSerial": 2026120404,
+      "difference": {
+        "before": [
+          "teste-dns.empresa.test.",
+          5,
+          "IN",
+          "A",
+          "192.168.100.211"
+        ],
+        "after": [
+          "teste-dns.empresa.test.",
+          5,
+          "IN",
+          "A",
+          "192.168.100.212"
+        ]
+      }
+    }
+  ],
+  [
+    "excluir",
+    "2026-12-04T17:54:53.487017+00:00",
+    201,
+    {
+      "id": 20,
+      "forwardSerial": 2026120405,
+      "reverseSerial": 2026120405,
+      "difference": {
+        "before": [
+          "teste-dns.empresa.test.",
+          5,
+          "IN",
+          "A",
+          "192.168.100.212"
+        ],
+        "after": null
+      }
+    }
+  ],
+  [
+    "restaurar",
+    "2026-12-04T17:55:15.244254+00:00",
+    201,
+    {
+      "id": 21,
+      "forwardSerial": 2026120406,
+      "reverseSerial": 2026120406,
+      "difference": null
+    }
+  ],
+  [
+    "limpar",
+    "2026-12-04T17:55:30.168792+00:00",
+    201,
+    {
+      "id": 23,
+      "forwardSerial": 2026120407,
+      "reverseSerial": 2026120407,
+      "difference": {
+        "before": [
+          "teste-dns.empresa.test.",
+          5,
+          "IN",
+          "A",
+          "192.168.100.212"
+        ],
+        "after": null
+      }
+    }
+  ]
+]

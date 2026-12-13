@@ -1,0 +1,116 @@
+{
+  "at": "2026-12-04T17:59:28.140987+00:00",
+  "dhcp": {
+    "configuration": {
+      "Dhcp4": {
+        "interfaces-config": {
+          "interfaces": [
+            "enp0s8/192.168.100.10"
+          ]
+        },
+        "lease-database": {
+          "type": "memfile",
+          "persist": true,
+          "name": "/var/lib/kea/kea-leases4.csv",
+          "lfc-interval": 0
+        },
+        "valid-lifetime": 600,
+        "host-reservation-identifiers": [
+          "hw-address"
+        ],
+        "subnet4": [
+          {
+            "id": 1,
+            "subnet": "192.168.100.0/24",
+            "interface": "enp0s8",
+            "pools": [
+              {
+                "pool": "192.168.100.100 - 192.168.100.150"
+              }
+            ],
+            "option-data": [
+              {
+                "name": "domain-name-servers",
+                "data": "192.168.100.10"
+              }
+            ],
+            "reservations-out-of-pool": true,
+            "reservations": [
+              {
+                "hw-address": "08:00:27:22:87:5b",
+                "ip-address": "192.168.100.20"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "service": "active",
+    "validation": "passed",
+    "logs": [
+      "2026-12-04T14:29:08-03:00 Debian-Server kea-dhcp4[3812]: 2026-12-04 14:29:08.793 INFO  [kea-dhcp4.packets/3812.139637336487616] DHCP4_PACKET_SEND [hwtype=1 08:00:27:22:87:5b], cid=[01:08:00:27:22:87:5b], tid=0x8153249d: trying to send packet DHCPACK (type 5) from 192.168.100.10:67 to 192.168.100.20:68 on interface enp0s8",
+      "2026-12-04T14:34:08-03:00 Debian-Server kea-dhcp4[3812]: 2026-12-04 14:34:08.829 INFO  [kea-dhcp4.dhcp4/3812.139637336487616] DHCP4_QUERY_LABEL received query: [hwtype=1 08:00:27:22:87:5b], cid=[01:08:00:27:22:87:5b], tid=0x7b1e526f",
+      "2026-12-04T14:34:08-03:00 Debian-Server kea-dhcp4[3812]: 2026-12-04 14:34:08.830 INFO  [kea-dhcp4.packets/3812.139637336487616] DHCP4_PACKET_RECEIVED [hwtype=1 08:00:27:22:87:5b], cid=[01:08:00:27:22:87:5b], tid=0x7b1e526f: DHCPREQUEST (type 3) received from 192.168.100.20 to 192.168.100.10 on interface enp0s8",
+      "2026-12-04T14:34:08-03:00 Debian-Server kea-dhcp4[3812]: 2026-12-04 14:34:08.831 INFO  [kea-dhcp4.leases/3812.139637336487616] DHCP4_LEASE_ALLOC [hwtype=1 08:00:27:22:87:5b], cid=[01:08:00:27:22:87:5b], tid=0x7b1e526f: lease 192.168.100.20 has been allocated for 600 seconds",
+      "2026-12-04T14:34:08-03:00 Debian-Server kea-dhcp4[3812]: 2026-12-04 14:34:08.842 INFO  [kea-dhcp4.packets/3812.139637336487616] DHCP4_PACKET_SEND [hwtype=1 08:00:27:22:87:5b], cid=[01:08:00:27:22:87:5b], tid=0x7b1e526f: trying to send packet DHCPACK (type 5) from 192.168.100.10:67 to 192.168.100.20:68 on interface enp0s8",
+      "2026-12-04T14:39:08-03:00 Debian-Server kea-dhcp4[3812]: 2026-12-04 14:39:08.831 INFO  [kea-dhcp4.dhcp4/3812.139637336487616] DHCP4_QUERY_LABEL received query: [hwtype=1 08:00:27:22:87:5b], cid=[01:08:00:27:22:87:5b], tid=0x7b334dfb",
+      "2026-12-04T14:39:08-03:00 Debian-Server kea-dhcp4[3812]: 2026-12-04 14:39:08.831 INFO  [kea-dhcp4.packets/3812.139637336487616] DHCP4_PACKET_RECEIVED [hwtype=1 08:00:27:22:87:5b], cid=[01:08:00:27:22:87:5b], tid=0x7b334dfb: DHCPREQUEST (type 3) received from 192.168.100.20 to 192.168.100.10 on interface enp0s8",
+      "2026-12-04T14:39:08-03:00 Debian-Server kea-dhcp4[3812]: 2026-12-04 14:39:08.832 INFO  [kea-dhcp4.leases/3812.139637336487616] DHCP4_LEASE_ALLOC [hwtype=1 08:00:27:22:87:5b], cid=[01:08:00:27:22:87:5b], tid=0x7b334dfb: lease 192.168.100.20 has been allocated for 600 seconds",
+      "2026-12-04T14:39:08-03:00 Debian-Server kea-dhcp4[3812]: 2026-12-04 14:39:08.833 INFO  [kea-dhcp4.packets/3812.139637336487616] DHCP4_PACKET_SEND [hwtype=1 08:00:27:22:87:5b], cid=[01:08:00:27:22:87:5b], tid=0x7b334dfb: trying to send packet DHCPACK (type 5) from 192.168.100.10:67 to 192.168.100.20:68 on interface enp0s8",
+      "2026-12-04T14:44:09-03:00 Debian-Server kea-dhcp4[3812]: 2026-12-04 14:44:09.568 INFO  [kea-dhcp4.dhcp4/3812.139637336487616] DHCP4_QUERY_LABEL received query: [hwtype=1 08:00:27:22:87:5b], cid=[01:08:00:27:22:87:5b], tid=0xc4be0bc0",
+      "2026-12-04T14:44:09-03:00 Debian-Server kea-dhcp4[3812]: 2026-12-04 14:44:09.568 INFO  [kea-dhcp4.packets/3812.139637336487616] DHCP4_PACKET_RECEIVED [hwtype=1 08:00:27:22:87:5b], cid=[01:08:00:27:22:87:5b], tid=0xc4be0bc0: DHCPREQUEST (type 3) received from 192.168.100.20 to 192.168.100.10 on interface enp0s8",
+      "2026-12-04T14:44:09-03:00 Debian-Server kea-dhcp4[3812]: 2026-12-04 14:44:09.568 INFO  [kea-dhcp4.leases/3812.139637336487616] DHCP4_LEASE_ALLOC [hwtype=1 08:00:27:22:87:5b], cid=[01:08:00:27:22:87:5b], tid=0xc4be0bc0: lease 192.168.100.20 has been allocated for 600 seconds",
+      "2026-12-04T14:44:09-03:00 Debian-Server kea-dhcp4[3812]: 2026-12-04 14:44:09.568 INFO  [kea-dhcp4.packets/3812.139637336487616] DHCP4_PACKET_SEND [hwtype=1 08:00:27:22:87:5b], cid=[01:08:00:27:22:87:5b], tid=0xc4be0bc0: trying to send packet DHCPACK (type 5) from 192.168.100.10:67 to 192.168.100.20:68 on interface enp0s8",
+      "2026-12-04T14:49:09-03:00 Debian-Server kea-dhcp4[3812]: 2026-12-04 14:49:09.856 INFO  [kea-dhcp4.dhcp4/3812.139637336487616] DHCP4_QUERY_LABEL received query: [hwtype=1 08:00:27:22:87:5b], cid=[01:08:00:27:22:87:5b], tid=0x950a12db",
+      "2026-12-04T14:49:09-03:00 Debian-Server kea-dhcp4[3812]: 2026-12-04 14:49:09.856 INFO  [kea-dhcp4.packets/3812.139637336487616] DHCP4_PACKET_RECEIVED [hwtype=1 08:00:27:22:87:5b], cid=[01:08:00:27:22:87:5b], tid=0x950a12db: DHCPREQUEST (type 3) received from 192.168.100.20 to 192.168.100.10 on interface enp0s8",
+      "2026-12-04T14:49:09-03:00 Debian-Server kea-dhcp4[3812]: 2026-12-04 14:49:09.871 INFO  [kea-dhcp4.leases/3812.139637336487616] DHCP4_LEASE_ALLOC [hwtype=1 08:00:27:22:87:5b], cid=[01:08:00:27:22:87:5b], tid=0x950a12db: lease 192.168.100.20 has been allocated for 600 seconds",
+      "2026-12-04T14:49:09-03:00 Debian-Server kea-dhcp4[3812]: 2026-12-04 14:49:09.872 INFO  [kea-dhcp4.packets/3812.139637336487616] DHCP4_PACKET_SEND [hwtype=1 08:00:27:22:87:5b], cid=[01:08:00:27:22:87:5b], tid=0x950a12db: trying to send packet DHCPACK (type 5) from 192.168.100.10:67 to 192.168.100.20:68 on interface enp0s8",
+      "2026-12-04T14:54:09-03:00 Debian-Server kea-dhcp4[3812]: 2026-12-04 14:54:09.860 INFO  [kea-dhcp4.dhcp4/3812.139637336487616] DHCP4_QUERY_LABEL received query: [hwtype=1 08:00:27:22:87:5b], cid=[01:08:00:27:22:87:5b], tid=0xf4dfcf62",
+      "2026-12-04T14:54:09-03:00 Debian-Server kea-dhcp4[3812]: 2026-12-04 14:54:09.860 INFO  [kea-dhcp4.packets/3812.139637336487616] DHCP4_PACKET_RECEIVED [hwtype=1 08:00:27:22:87:5b], cid=[01:08:00:27:22:87:5b], tid=0xf4dfcf62: DHCPREQUEST (type 3) received from 192.168.100.20 to 192.168.100.10 on interface enp0s8",
+      "2026-12-04T14:54:09-03:00 Debian-Server kea-dhcp4[3812]: 2026-12-04 14:54:09.861 INFO  [kea-dhcp4.leases/3812.139637336487616] DHCP4_LEASE_ALLOC [hwtype=1 08:00:27:22:87:5b], cid=[01:08:00:27:22:87:5b], tid=0xf4dfcf62: lease 192.168.100.20 has been allocated for 600 seconds",
+      "2026-12-04T14:54:09-03:00 Debian-Server kea-dhcp4[3812]: 2026-12-04 14:54:09.861 INFO  [kea-dhcp4.packets/3812.139637336487616] DHCP4_PACKET_SEND [hwtype=1 08:00:27:22:87:5b], cid=[01:08:00:27:22:87:5b], tid=0xf4dfcf62: trying to send packet DHCPACK (type 5) from 192.168.100.10:67 to 192.168.100.20:68 on interface enp0s8",
+      "2026-12-04T14:59:09-03:00 Debian-Server kea-dhcp4[3812]: 2026-12-04 14:59:09.895 INFO  [kea-dhcp4.dhcp4/3812.139637336487616] DHCP4_QUERY_LABEL received query: [hwtype=1 08:00:27:22:87:5b], cid=[01:08:00:27:22:87:5b], tid=0x8262711b",
+      "2026-12-04T14:59:09-03:00 Debian-Server kea-dhcp4[3812]: 2026-12-04 14:59:09.895 INFO  [kea-dhcp4.packets/3812.139637336487616] DHCP4_PACKET_RECEIVED [hwtype=1 08:00:27:22:87:5b], cid=[01:08:00:27:22:87:5b], tid=0x8262711b: DHCPREQUEST (type 3) received from 192.168.100.20 to 192.168.100.10 on interface enp0s8",
+      "2026-12-04T14:59:09-03:00 Debian-Server kea-dhcp4[3812]: 2026-12-04 14:59:09.896 INFO  [kea-dhcp4.leases/3812.139637336487616] DHCP4_LEASE_ALLOC [hwtype=1 08:00:27:22:87:5b], cid=[01:08:00:27:22:87:5b], tid=0x8262711b: lease 192.168.100.20 has been allocated for 600 seconds",
+      "2026-12-04T14:59:09-03:00 Debian-Server kea-dhcp4[3812]: 2026-12-04 14:59:09.896 INFO  [kea-dhcp4.packets/3812.139637336487616] DHCP4_PACKET_SEND [hwtype=1 08:00:27:22:87:5b], cid=[01:08:00:27:22:87:5b], tid=0x8262711b: trying to send packet DHCPACK (type 5) from 192.168.100.10:67 to 192.168.100.20:68 on interface enp0s8",
+      "2026-12-04T14:59:23-03:00 Debian-Server kea-dhcp4[3812]: 2026-12-04 14:59:23.848 INFO  [kea-dhcp4.dhcp4/3812.139637336487616] DHCP4_QUERY_LABEL received query: [hwtype=1 08:00:27:22:87:5b], cid=[01:08:00:27:22:87:5b], tid=0xd4124ef2",
+      "2026-12-04T14:59:23-03:00 Debian-Server kea-dhcp4[3812]: 2026-12-04 14:59:23.848 INFO  [kea-dhcp4.packets/3812.139637336487616] DHCP4_PACKET_RECEIVED [hwtype=1 08:00:27:22:87:5b], cid=[01:08:00:27:22:87:5b], tid=0xd4124ef2: DHCPREQUEST (type 3) received from 0.0.0.0 to 255.255.255.255 on interface enp0s8",
+      "2026-12-04T14:59:23-03:00 Debian-Server kea-dhcp4[3812]: 2026-12-04 14:59:23.848 INFO  [kea-dhcp4.leases/3812.139637336487616] DHCP4_INIT_REBOOT [hwtype=1 08:00:27:22:87:5b], cid=[01:08:00:27:22:87:5b], tid=0xd4124ef2: client is in INIT-REBOOT state and requests address 192.168.100.20",
+      "2026-12-04T14:59:23-03:00 Debian-Server kea-dhcp4[3812]: 2026-12-04 14:59:23.848 INFO  [kea-dhcp4.leases/3812.139637336487616] DHCP4_LEASE_ALLOC [hwtype=1 08:00:27:22:87:5b], cid=[01:08:00:27:22:87:5b], tid=0xd4124ef2: lease 192.168.100.20 has been allocated for 600 seconds",
+      "2026-12-04T14:59:23-03:00 Debian-Server kea-dhcp4[3812]: 2026-12-04 14:59:23.849 INFO  [kea-dhcp4.packets/3812.139637336487616] DHCP4_PACKET_SEND [hwtype=1 08:00:27:22:87:5b], cid=[01:08:00:27:22:87:5b], tid=0xd4124ef2: trying to send packet DHCPACK (type 5) from 192.168.100.10:67 to 192.168.100.20:68 on interface enp0s8"
+    ],
+    "history": [
+      {
+        "id": 2,
+        "operation": "create",
+        "status": "failed",
+        "created_by": "admin",
+        "created_at": "2026-12-04 17:13:50"
+      },
+      {
+        "id": 1,
+        "operation": "create",
+        "status": "applied",
+        "created_by": "admin",
+        "created_at": "2026-12-04 16:41:28"
+      }
+    ],
+    "nextBefore": null
+  },
+  "leases": {
+    "leases": [
+      {
+        "ip": "192.168.100.20",
+        "mac": "08:00:27:22:87:5b",
+        "hostname": "ubuntu",
+        "startsAt": 1796407163,
+        "expiresAt": 1796407763,
+        "lifetime": 600,
+        "active": true,
+        "state": "lease",
+        "origin": "reservation"
+      }
+    ],
+    "available": true
+  }
+}

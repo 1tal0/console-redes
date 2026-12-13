@@ -1,0 +1,278 @@
+{
+  "operador": {
+    "dhcp_read": 200,
+    "dhcp_leases": 200,
+    "dhcp_create": [
+      403,
+      {
+        "error": "Permissão insuficiente. Operação não autorizada para este perfil."
+      }
+    ]
+  },
+  "leitor": {
+    "dhcp_read": 200,
+    "dhcp_leases": 200,
+    "dhcp_create": [
+      403,
+      {
+        "error": "Permissão insuficiente. Operação não autorizada para este perfil."
+      }
+    ]
+  },
+  "api_invalid_10": [
+    400,
+    {
+      "error": "IPv4 reservado ao Debian ou à faixa dinâmica."
+    }
+  ],
+  "api_out_of_subnet": [
+    400,
+    {
+      "error": "IPv4 fora da faixa de hosts da sub-rede."
+    }
+  ],
+  "api_in_pool": [
+    400,
+    {
+      "error": "IPv4 reservado ao Debian ou à faixa dinâmica."
+    }
+  ],
+  "dhcp_after": [
+    {
+      "hw-address": "08:00:27:22:87:5b",
+      "ip-address": "192.168.100.20"
+    }
+  ],
+  "leases_after": {
+    "leases": [
+      {
+        "ip": "192.168.100.20",
+        "mac": "08:00:27:22:87:5b",
+        "hostname": "ubuntu",
+        "startsAt": 1796407206,
+        "expiresAt": 1796407806,
+        "lifetime": 600,
+        "active": true,
+        "state": "lease",
+        "origin": "reservation"
+      }
+    ],
+    "available": true
+  },
+  "dhcp_audit": [
+    {
+      "id": 9804,
+      "occurred_at": "2026-12-04T18:00:31.574Z",
+      "actor_id": 1,
+      "actor_username": "admin",
+      "actor_role": "admin",
+      "attempted_username": null,
+      "module": "DHCP",
+      "action": "Consultar concessões",
+      "resource": "enp0s8 / 192.168.100.0/24",
+      "outcome": "sucesso",
+      "reason": null,
+      "method": "GET",
+      "http_status": 200,
+      "duration_ms": 188,
+      "source_ip": "::ffff:10.0.2.2"
+    },
+    {
+      "id": 9803,
+      "occurred_at": "2026-12-04T18:00:31.340Z",
+      "actor_id": 1,
+      "actor_username": "admin",
+      "actor_role": "admin",
+      "attempted_username": null,
+      "module": "DHCP",
+      "action": "Consultar configuração",
+      "resource": "enp0s8 / 192.168.100.0/24",
+      "outcome": "sucesso",
+      "reason": null,
+      "method": "GET",
+      "http_status": 200,
+      "duration_ms": 660,
+      "source_ip": "::ffff:10.0.2.2"
+    },
+    {
+      "id": 9801,
+      "occurred_at": "2026-12-04T18:00:30.661Z",
+      "actor_id": 1,
+      "actor_username": "admin",
+      "actor_role": "admin",
+      "attempted_username": null,
+      "module": "DHCP",
+      "action": "Criar reserva",
+      "resource": "enp0s8 / 192.168.100.0/24",
+      "outcome": "falha",
+      "reason": "IPv4 reservado ao Debian ou à faixa dinâmica.",
+      "method": "POST",
+      "http_status": 400,
+      "duration_ms": 513,
+      "source_ip": "::ffff:10.0.2.2"
+    },
+    {
+      "id": 9800,
+      "occurred_at": "2026-12-04T18:00:30.521Z",
+      "actor_id": 1,
+      "actor_username": "admin",
+      "actor_role": "admin",
+      "attempted_username": null,
+      "module": "DHCP",
+      "action": "Consultar configuração",
+      "resource": "enp0s8 / 192.168.100.0/24",
+      "outcome": "sucesso",
+      "reason": null,
+      "method": "GET",
+      "http_status": 200,
+      "duration_ms": 895,
+      "source_ip": "::ffff:192.168.100.10"
+    },
+    {
+      "id": 9799,
+      "occurred_at": "2026-12-04T18:00:30.318Z",
+      "actor_id": 1,
+      "actor_username": "admin",
+      "actor_role": "admin",
+      "attempted_username": null,
+      "module": "DHCP",
+      "action": "Consultar concessões",
+      "resource": "enp0s8 / 192.168.100.0/24",
+      "outcome": "sucesso",
+      "reason": null,
+      "method": "GET",
+      "http_status": 200,
+      "duration_ms": 659,
+      "source_ip": "::ffff:192.168.100.10"
+    },
+    {
+      "id": 9798,
+      "occurred_at": "2026-12-04T18:00:30.105Z",
+      "actor_id": 1,
+      "actor_username": "admin",
+      "actor_role": "admin",
+      "attempted_username": null,
+      "module": "DHCP",
+      "action": "Criar reserva",
+      "resource": "enp0s8 / 192.168.100.0/24",
+      "outcome": "falha",
+      "reason": "IPv4 fora da faixa de hosts da sub-rede.",
+      "method": "POST",
+      "http_status": 400,
+      "duration_ms": 631,
+      "source_ip": "::ffff:10.0.2.2"
+    },
+    {
+      "id": 9797,
+      "occurred_at": "2026-12-04T18:00:29.456Z",
+      "actor_id": 1,
+      "actor_username": "admin",
+      "actor_role": "admin",
+      "attempted_username": null,
+      "module": "DHCP",
+      "action": "Criar reserva",
+      "resource": "enp0s8 / 192.168.100.0/24",
+      "outcome": "falha",
+      "reason": "IPv4 reservado ao Debian ou à faixa dinâmica.",
+      "method": "POST",
+      "http_status": 400,
+      "duration_ms": 288,
+      "source_ip": "::ffff:10.0.2.2"
+    },
+    {
+      "id": 9795,
+      "occurred_at": "2026-12-04T18:00:28.956Z",
+      "actor_id": 3,
+      "actor_username": "leitor",
+      "actor_role": "leitor",
+      "attempted_username": null,
+      "module": "DHCP",
+      "action": "Criar reserva",
+      "resource": "enp0s8 / 192.168.100.0/24",
+      "outcome": "negado",
+      "reason": "Perfil sem permissão.",
+      "method": "POST",
+      "http_status": 403,
+      "duration_ms": 33,
+      "source_ip": "::ffff:10.0.2.2"
+    },
+    {
+      "id": 9794,
+      "occurred_at": "2026-12-04T18:00:28.914Z",
+      "actor_id": 3,
+      "actor_username": "leitor",
+      "actor_role": "leitor",
+      "attempted_username": null,
+      "module": "DHCP",
+      "action": "Consultar concessões",
+      "resource": "enp0s8 / 192.168.100.0/24",
+      "outcome": "sucesso",
+      "reason": null,
+      "method": "GET",
+      "http_status": 200,
+      "duration_ms": 215,
+      "source_ip": "::ffff:10.0.2.2"
+    },
+    {
+      "id": 9793,
+      "occurred_at": "2026-12-04T18:00:28.687Z",
+      "actor_id": 3,
+      "actor_username": "leitor",
+      "actor_role": "leitor",
+      "attempted_username": null,
+      "module": "DHCP",
+      "action": "Consultar configuração",
+      "resource": "enp0s8 / 192.168.100.0/24",
+      "outcome": "sucesso",
+      "reason": null,
+      "method": "GET",
+      "http_status": 200,
+      "duration_ms": 305,
+      "source_ip": "::ffff:10.0.2.2"
+    },
+    {
+      "id": 9791,
+      "occurred_at": "2026-12-04T18:00:28.191Z",
+      "actor_id": 2,
+      "actor_username": "operador",
+      "actor_role": "operador",
+      "attempted_username": null,
+      "module": "DHCP",
+      "action": "Criar reserva",
+      "resource": "enp0s8 / 192.168.100.0/24",
+      "outcome": "negado",
+      "reason": "Perfil sem permissão.",
+      "method": "POST",
+      "http_status": 403,
+      "duration_ms": 28,
+      "source_ip": "::ffff:10.0.2.2"
+    },
+    {
+      "id": 9790,
+      "occurred_at": "2026-12-04T18:00:28.152Z",
+      "actor_id": 2,
+      "actor_username": "operador",
+      "actor_role": "operador",
+      "attempted_username": null,
+      "module": "DHCP",
+      "action": "Consultar concessões",
+      "resource": "enp0s8 / 192.168.100.0/24",
+      "outcome": "sucesso",
+      "reason": null,
+      "method": "GET",
+      "http_status": 200,
+      "duration_ms": 265,
+      "source_ip": "::ffff:10.0.2.2"
+    }
+  ],
+  "ubuntu_dns_check": [
+    ";; OPT PSEUDOSECTION:",
+    "; EDNS: version: 0, flags:; udp: 65494",
+    "192.168.100.10",
+    "site.empresa.test: 192.168.100.10                           -- link: enp0s3",
+    "",
+    "-- Information acquired via protocol DNS in 16.8ms.",
+    "-- Data is authenticated: no; Data was acquired via local or encrypted transport: no",
+    "-- Data from: cache network"
+  ]
+}

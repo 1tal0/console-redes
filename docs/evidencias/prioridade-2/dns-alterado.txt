@@ -1,0 +1,186 @@
+;; Got answer:
+;; ->>HEADER<<- opcode: QUERY, status: NOERROR, id: 37167
+;; flags: qr aa rd ra; QUERY: 1, ANSWER: 1, AUTHORITY: 0, ADDITIONAL: 1
+
+;; OPT PSEUDOSECTION:
+; EDNS: version: 0, flags:; udp: 1232
+; COOKIE: a466b1e799658e5f010000006b12fe5b3e5e8a832b5fba09 (good)
+;; ANSWER SECTION:
+empresa.test.		604800	IN	SOA	ns1.empresa.test. admin.empresa.test. 2026120404 604800 86400 2419200 604800
+
+;; Got answer:
+;; ->>HEADER<<- opcode: QUERY, status: NOERROR, id: 51630
+;; flags: qr rd ra; QUERY: 1, ANSWER: 1, AUTHORITY: 0, ADDITIONAL: 1
+
+;; OPT PSEUDOSECTION:
+; EDNS: version: 0, flags:; udp: 65494
+;; ANSWER SECTION:
+empresa.test.		604800	IN	SOA	ns1.empresa.test. admin.empresa.test. 2026120404 604800 86400 2419200 604800
+
+;; Got answer:
+;; ->>HEADER<<- opcode: QUERY, status: NOERROR, id: 9802
+;; flags: qr aa rd ra; QUERY: 1, ANSWER: 1, AUTHORITY: 0, ADDITIONAL: 2
+
+;; OPT PSEUDOSECTION:
+; EDNS: version: 0, flags:; udp: 1232
+; COOKIE: 6291f4ead6c9780f010000006b12fe5b7ed7f92ef6cddbc0 (good)
+;; ANSWER SECTION:
+empresa.test.		604800	IN	NS	ns1.empresa.test.
+
+;; Got answer:
+;; ->>HEADER<<- opcode: QUERY, status: NOERROR, id: 38963
+;; flags: qr rd ra; QUERY: 1, ANSWER: 1, AUTHORITY: 0, ADDITIONAL: 2
+
+;; OPT PSEUDOSECTION:
+; EDNS: version: 0, flags:; udp: 65494
+;; ANSWER SECTION:
+empresa.test.		604800	IN	NS	ns1.empresa.test.
+
+;; Got answer:
+;; ->>HEADER<<- opcode: QUERY, status: NOERROR, id: 55518
+;; flags: qr aa rd ra; QUERY: 1, ANSWER: 1, AUTHORITY: 0, ADDITIONAL: 2
+
+;; OPT PSEUDOSECTION:
+; EDNS: version: 0, flags:; udp: 1232
+; COOKIE: 0a1a2ee8b1159168010000006b12fe5c20e4371e36cf198d (good)
+;; ANSWER SECTION:
+empresa.test.		604800	IN	MX	10 mail.empresa.test.
+
+;; Got answer:
+;; ->>HEADER<<- opcode: QUERY, status: NOERROR, id: 50347
+;; flags: qr rd ra; QUERY: 1, ANSWER: 1, AUTHORITY: 0, ADDITIONAL: 2
+
+;; OPT PSEUDOSECTION:
+; EDNS: version: 0, flags:; udp: 65494
+;; ANSWER SECTION:
+empresa.test.		604800	IN	MX	10 mail.empresa.test.
+
+;; Got answer:
+;; ->>HEADER<<- opcode: QUERY, status: NOERROR, id: 41127
+;; flags: qr aa rd ra; QUERY: 1, ANSWER: 1, AUTHORITY: 0, ADDITIONAL: 1
+
+;; OPT PSEUDOSECTION:
+; EDNS: version: 0, flags:; udp: 1232
+; COOKIE: d2476c04f32d82e1010000006b12fe5ce1928234cec4c03c (good)
+;; ANSWER SECTION:
+site.empresa.test.	604800	IN	A	192.168.100.10
+
+;; Got answer:
+;; ->>HEADER<<- opcode: QUERY, status: NOERROR, id: 6054
+;; flags: qr rd ra; QUERY: 1, ANSWER: 1, AUTHORITY: 0, ADDITIONAL: 1
+
+;; OPT PSEUDOSECTION:
+; EDNS: version: 0, flags:; udp: 65494
+;; ANSWER SECTION:
+site.empresa.test.	604800	IN	A	192.168.100.10
+
+;; Got answer:
+;; ->>HEADER<<- opcode: QUERY, status: NOERROR, id: 64025
+;; flags: qr aa rd ra; QUERY: 1, ANSWER: 1, AUTHORITY: 0, ADDITIONAL: 1
+
+;; OPT PSEUDOSECTION:
+; EDNS: version: 0, flags:; udp: 1232
+; COOKIE: 5d2daaf81293ec38010000006b12fe5c0cdef927239587a1 (good)
+;; ANSWER SECTION:
+mail.empresa.test.	604800	IN	A	192.168.100.10
+
+;; Got answer:
+;; ->>HEADER<<- opcode: QUERY, status: NOERROR, id: 28699
+;; flags: qr rd ra; QUERY: 1, ANSWER: 1, AUTHORITY: 0, ADDITIONAL: 1
+
+;; OPT PSEUDOSECTION:
+; EDNS: version: 0, flags:; udp: 65494
+;; ANSWER SECTION:
+mail.empresa.test.	604800	IN	A	192.168.100.10
+
+;; Got answer:
+;; ->>HEADER<<- opcode: QUERY, status: NOERROR, id: 36013
+;; flags: qr aa rd ra; QUERY: 1, ANSWER: 1, AUTHORITY: 0, ADDITIONAL: 1
+
+;; OPT PSEUDOSECTION:
+; EDNS: version: 0, flags:; udp: 1232
+; COOKIE: 240e89c85be4aa63010000006b12fe5cfbe8536a477fcfb8 (good)
+;; ANSWER SECTION:
+console.empresa.test.	604800	IN	A	192.168.100.10
+
+;; Got answer:
+;; ->>HEADER<<- opcode: QUERY, status: NOERROR, id: 46030
+;; flags: qr rd ra; QUERY: 1, ANSWER: 1, AUTHORITY: 0, ADDITIONAL: 1
+
+;; OPT PSEUDOSECTION:
+; EDNS: version: 0, flags:; udp: 65494
+;; ANSWER SECTION:
+console.empresa.test.	604800	IN	A	192.168.100.10
+
+;; Got answer:
+;; ->>HEADER<<- opcode: QUERY, status: NOERROR, id: 12375
+;; flags: qr aa rd ra; QUERY: 1, ANSWER: 1, AUTHORITY: 0, ADDITIONAL: 1
+
+;; OPT PSEUDOSECTION:
+; EDNS: version: 0, flags:; udp: 1232
+; COOKIE: 8a2a2210bd41a4ff010000006b12fe5d96f9c9e58ecfc07c (good)
+;; ANSWER SECTION:
+20.100.168.192.in-addr.arpa. 604800 IN	PTR	ubuntu.empresa.test.
+
+;; Got answer:
+;; ->>HEADER<<- opcode: QUERY, status: NOERROR, id: 22372
+;; flags: qr rd ra; QUERY: 1, ANSWER: 1, AUTHORITY: 0, ADDITIONAL: 1
+
+;; OPT PSEUDOSECTION:
+; EDNS: version: 0, flags:; udp: 65494
+;; ANSWER SECTION:
+20.100.168.192.in-addr.arpa. 604800 IN	PTR	ubuntu.empresa.test.
+
+;; Got answer:
+;; ->>HEADER<<- opcode: QUERY, status: NOERROR, id: 39290
+;; flags: qr aa rd ra; QUERY: 1, ANSWER: 4, AUTHORITY: 0, ADDITIONAL: 1
+
+;; OPT PSEUDOSECTION:
+; EDNS: version: 0, flags:; udp: 1232
+; COOKIE: 2c69df5d9ffafa03010000006b12fe5df56db8e54c6efa24 (good)
+;; ANSWER SECTION:
+10.100.168.192.in-addr.arpa. 604800 IN	PTR	console.empresa.test.
+10.100.168.192.in-addr.arpa. 604800 IN	PTR	site.empresa.test.
+10.100.168.192.in-addr.arpa. 604800 IN	PTR	ns1.empresa.test.
+10.100.168.192.in-addr.arpa. 604800 IN	PTR	mail.empresa.test.
+
+;; Got answer:
+;; ->>HEADER<<- opcode: QUERY, status: NOERROR, id: 18120
+;; flags: qr rd ra; QUERY: 1, ANSWER: 4, AUTHORITY: 0, ADDITIONAL: 1
+
+;; OPT PSEUDOSECTION:
+; EDNS: version: 0, flags:; udp: 65494
+;; ANSWER SECTION:
+10.100.168.192.in-addr.arpa. 604800 IN	PTR	console.empresa.test.
+10.100.168.192.in-addr.arpa. 604800 IN	PTR	mail.empresa.test.
+10.100.168.192.in-addr.arpa. 604800 IN	PTR	ns1.empresa.test.
+10.100.168.192.in-addr.arpa. 604800 IN	PTR	site.empresa.test.
+
+;; Got answer:
+;; ->>HEADER<<- opcode: QUERY, status: NOERROR, id: 29424
+;; flags: qr aa rd ra; QUERY: 1, ANSWER: 1, AUTHORITY: 0, ADDITIONAL: 1
+
+;; OPT PSEUDOSECTION:
+; EDNS: version: 0, flags:; udp: 1232
+; COOKIE: 982108916d697cc2010000006b12fe5d748170718be9c182 (good)
+;; ANSWER SECTION:
+teste-dns.empresa.test.	5	IN	A	192.168.100.212
+
+;; Got answer:
+;; ->>HEADER<<- opcode: QUERY, status: NOERROR, id: 35039
+;; flags: qr rd ra; QUERY: 1, ANSWER: 1, AUTHORITY: 0, ADDITIONAL: 1
+
+;; OPT PSEUDOSECTION:
+; EDNS: version: 0, flags:; udp: 65494
+;; ANSWER SECTION:
+teste-dns.empresa.test.	5	IN	A	192.168.100.212
+
+192.168.100.10
+site.empresa.test: 192.168.100.10                           -- link: enp0s3
+
+-- Information acquired via protocol DNS in 7.5ms.
+-- Data is authenticated: no; Data was acquired via local or encrypted transport: no
+-- Data from: cache network
+192.168.100.212 STREAM teste-dns.empresa.test
+192.168.100.212 DGRAM  
+192.168.100.212 RAW    

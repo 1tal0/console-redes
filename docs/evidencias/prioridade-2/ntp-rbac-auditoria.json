@@ -1,0 +1,359 @@
+{
+  "operador": {
+    "ntp_read": 200,
+    "ntp_telemetry": 200,
+    "ntp_action": [
+      403,
+      {
+        "error": "Permissão insuficiente. Operação não autorizada para este perfil."
+      }
+    ],
+    "ntp_sources": [
+      403,
+      {
+        "error": "Permissão insuficiente. Operação não autorizada para este perfil."
+      }
+    ]
+  },
+  "leitor": {
+    "ntp_read": 200,
+    "ntp_telemetry": 200,
+    "ntp_action": [
+      403,
+      {
+        "error": "Permissão insuficiente. Operação não autorizada para este perfil."
+      }
+    ],
+    "ntp_sources": [
+      403,
+      {
+        "error": "Permissão insuficiente. Operação não autorizada para este perfil."
+      }
+    ]
+  },
+  "ntp_live": {
+    "tracking": {
+      "referenceId": "A29FC87B (162.159.200.123)",
+      "stratum": 4,
+      "referenceTimeUtc": "Fri Dec 04 17:58:08 2026",
+      "systemTimeMs": 0.209039,
+      "lastOffsetSeconds": -2.4209e-05,
+      "rmsOffsetSeconds": 0.00105015,
+      "frequency": "6.499 ppm fast",
+      "rootDelaySeconds": 0.111955762,
+      "leapStatus": "Normal"
+    },
+    "sources": [
+      {
+        "state": "^+",
+        "name": "85.163.168.227",
+        "stratum": 1,
+        "poll": 10,
+        "reach": "75",
+        "lastRx": "160",
+        "offset": "+9560us[+9560us] +/-  100ms"
+      },
+      {
+        "state": "^*",
+        "name": "162.159.200.123",
+        "stratum": 3,
+        "poll": 9,
+        "reach": "377",
+        "lastRx": "169",
+        "offset": "+3437us[+3413us] +/-   59ms"
+      },
+      {
+        "state": "^+",
+        "name": "168.181.126.108",
+        "stratum": 2,
+        "poll": 10,
+        "reach": "177",
+        "lastRx": "1198",
+        "offset": "+4075us[+4193us] +/-   81ms"
+      },
+      {
+        "state": "^+",
+        "name": "168.181.126.28",
+        "stratum": 2,
+        "poll": 10,
+        "reach": "77",
+        "lastRx": "182",
+        "offset": "-1594us[-1618us] +/-   81ms"
+      }
+    ],
+    "service": "active",
+    "activity": {
+      "online": 4,
+      "offline": 0,
+      "burst": 0
+    },
+    "sampledAt": "2026-12-04T18:00:57.852Z",
+    "configuration": {
+      "error": "O arquivo Chrony deve ser regular, pertencer ao root e impedir escrita por terceiros."
+    },
+    "clients": [
+      {
+        "address": "192.168.100.20",
+        "requests": 67,
+        "dropped": 0,
+        "interval": "8",
+        "last": "6"
+      }
+    ],
+    "logs": [
+      "Dec 03 18:43:19 Debian-Server chronyd[725]: Loaded seccomp filter (level 1)",
+      "Dec 03 18:43:19 Debian-Server systemd[1]: Started chrony.service - chrony, an NTP client/server.",
+      "Dec 03 18:43:27 Debian-Server chronyd[725]: Selected source 162.159.200.123 (2.debian.pool.ntp.org)",
+      "Dec 03 18:43:27 Debian-Server chronyd[725]: System clock wrong by 1.598924 seconds",
+      "Dec 03 18:43:29 Debian-Server chronyd[725]: System clock was stepped by 1.598924 seconds",
+      "Dec 03 18:43:30 Debian-Server chronyd[725]: Selected source 143.107.229.211 (2.debian.pool.ntp.org)",
+      "Dec 03 18:45:39 Debian-Server chronyd[725]: Selected source 200.160.7.197 (2.debian.pool.ntp.org)",
+      "Dec 03 19:45:37 Debian-Server systemd[1]: Stopping chrony.service - chrony, an NTP client/server...",
+      "Dec 03 19:45:38 Debian-Server chronyd[725]: chronyd exiting",
+      "Dec 03 19:45:38 Debian-Server systemd[1]: chrony.service: Deactivated successfully.",
+      "Dec 03 19:45:38 Debian-Server systemd[1]: Stopped chrony.service - chrony, an NTP client/server.",
+      "Dec 03 19:45:38 Debian-Server systemd[1]: chrony.service: Consumed 1.076s CPU time, 6.7M memory peak, 12K memory swap peak.",
+      "-- Boot 84fcd02aad6f498791153f18e513a558 --",
+      "Dec 04 13:26:11 Debian-Server systemd[1]: Starting chrony.service - chrony, an NTP client/server...",
+      "Dec 04 13:26:12 Debian-Server chronyd[770]: chronyd version 4.6.1 starting (+CMDMON +NTP +REFCLOCK +RTC +PRIVDROP +SCFILTER +SIGND +ASYNCDNS +NTS +SECHASH +IPV6 -DEBUG)",
+      "Dec 04 13:26:12 Debian-Server chronyd[770]: Frequency 6.645 +/- 0.672 ppm read from /var/lib/chrony/chrony.drift",
+      "Dec 04 13:26:12 Debian-Server chronyd[770]: Loaded seccomp filter (level 1)",
+      "Dec 04 13:26:12 Debian-Server systemd[1]: Started chrony.service - chrony, an NTP client/server.",
+      "Dec 04 13:26:19 Debian-Server chronyd[770]: Selected source 162.159.200.123 (2.debian.pool.ntp.org)",
+      "Dec 04 13:26:19 Debian-Server chronyd[770]: System clock wrong by 2.378514 seconds",
+      "Dec 04 13:26:21 Debian-Server chronyd[770]: System clock was stepped by 2.378514 seconds",
+      "Dec 04 14:22:21 Debian-Server chronyd[770]: Source 168.181.126.108 offline",
+      "Dec 04 14:22:21 Debian-Server chronyd[770]: Source 168.181.126.28 offline",
+      "Dec 04 14:22:21 Debian-Server chronyd[770]: Source 85.163.168.227 offline",
+      "Dec 04 14:22:21 Debian-Server chronyd[770]: Can't synchronise: no selectable sources",
+      "Dec 04 14:22:21 Debian-Server chronyd[770]: Source 162.159.200.123 offline",
+      "Dec 04 14:23:32 Debian-Server chronyd[770]: Source 168.181.126.108 online",
+      "Dec 04 14:23:32 Debian-Server chronyd[770]: Source 168.181.126.28 online",
+      "Dec 04 14:23:32 Debian-Server chronyd[770]: Source 85.163.168.227 online",
+      "Dec 04 14:23:32 Debian-Server chronyd[770]: Source 162.159.200.123 online",
+      "Dec 04 14:23:33 Debian-Server chronyd[770]: Selected source 162.159.200.123 (2.debian.pool.ntp.org)"
+    ],
+    "history": [],
+    "nextBefore": null
+  },
+  "ntp_source_create_attempt": [
+    412,
+    {
+      "error": "Verifique a instalação e a versão do auxiliar no Debian."
+    }
+  ],
+  "ntp_audit": [
+    {
+      "id": 9836,
+      "occurred_at": "2026-12-04T18:00:58.395Z",
+      "actor_id": 1,
+      "actor_username": "admin",
+      "actor_role": "admin",
+      "attempted_username": null,
+      "module": "NTP",
+      "action": "Adicionar fonte",
+      "resource": "chrony.service",
+      "outcome": "falha",
+      "reason": "Verifique a instalação e a versão do auxiliar no Debian.",
+      "method": "POST",
+      "http_status": 412,
+      "duration_ms": 267,
+      "source_ip": "::ffff:10.0.2.2"
+    },
+    {
+      "id": 9835,
+      "occurred_at": "2026-12-04T18:00:58.112Z",
+      "actor_id": 1,
+      "actor_username": "admin",
+      "actor_role": "admin",
+      "attempted_username": null,
+      "module": "NTP",
+      "action": "Consultar estado do Chrony",
+      "resource": "chrony.service",
+      "outcome": "sucesso",
+      "reason": null,
+      "method": "GET",
+      "http_status": 200,
+      "duration_ms": 418,
+      "source_ip": "::ffff:10.0.2.2"
+    },
+    {
+      "id": 9833,
+      "occurred_at": "2026-12-04T18:00:57.468Z",
+      "actor_id": 3,
+      "actor_username": "leitor",
+      "actor_role": "leitor",
+      "attempted_username": null,
+      "module": "NTP",
+      "action": "Adicionar fonte",
+      "resource": "chrony.service",
+      "outcome": "negado",
+      "reason": "Perfil sem permissão.",
+      "method": "POST",
+      "http_status": 403,
+      "duration_ms": 40,
+      "source_ip": "::ffff:10.0.2.2"
+    },
+    {
+      "id": 9832,
+      "occurred_at": "2026-12-04T18:00:57.414Z",
+      "actor_id": 3,
+      "actor_username": "leitor",
+      "actor_role": "leitor",
+      "attempted_username": null,
+      "module": "NTP",
+      "action": "Executar ação operacional",
+      "resource": "chrony.service",
+      "outcome": "negado",
+      "reason": "Perfil sem permissão.",
+      "method": "POST",
+      "http_status": 403,
+      "duration_ms": 43,
+      "source_ip": "::ffff:10.0.2.2"
+    },
+    {
+      "id": 9831,
+      "occurred_at": "2026-12-04T18:00:57.359Z",
+      "actor_id": 3,
+      "actor_username": "leitor",
+      "actor_role": "leitor",
+      "attempted_username": null,
+      "module": "NTP",
+      "action": "Coletar telemetria",
+      "resource": "chrony.service",
+      "outcome": "sucesso",
+      "reason": null,
+      "method": "GET",
+      "http_status": 200,
+      "duration_ms": 183,
+      "source_ip": "::ffff:10.0.2.2"
+    },
+    {
+      "id": 9829,
+      "occurred_at": "2026-12-04T18:00:57.150Z",
+      "actor_id": 3,
+      "actor_username": "leitor",
+      "actor_role": "leitor",
+      "attempted_username": null,
+      "module": "NTP",
+      "action": "Consultar estado do Chrony",
+      "resource": "chrony.service",
+      "outcome": "sucesso",
+      "reason": null,
+      "method": "GET",
+      "http_status": 200,
+      "duration_ms": 418,
+      "source_ip": "::ffff:10.0.2.2"
+    },
+    {
+      "id": 9827,
+      "occurred_at": "2026-12-04T18:00:56.468Z",
+      "actor_id": 2,
+      "actor_username": "operador",
+      "actor_role": "operador",
+      "attempted_username": null,
+      "module": "NTP",
+      "action": "Adicionar fonte",
+      "resource": "chrony.service",
+      "outcome": "negado",
+      "reason": "Perfil sem permissão.",
+      "method": "POST",
+      "http_status": 403,
+      "duration_ms": 26,
+      "source_ip": "::ffff:10.0.2.2"
+    },
+    {
+      "id": 9826,
+      "occurred_at": "2026-12-04T18:00:56.430Z",
+      "actor_id": 2,
+      "actor_username": "operador",
+      "actor_role": "operador",
+      "attempted_username": null,
+      "module": "NTP",
+      "action": "Executar ação operacional",
+      "resource": "chrony.service",
+      "outcome": "negado",
+      "reason": "Perfil sem permissão.",
+      "method": "POST",
+      "http_status": 403,
+      "duration_ms": 31,
+      "source_ip": "::ffff:10.0.2.2"
+    },
+    {
+      "id": 9825,
+      "occurred_at": "2026-12-04T18:00:56.384Z",
+      "actor_id": 2,
+      "actor_username": "operador",
+      "actor_role": "operador",
+      "attempted_username": null,
+      "module": "NTP",
+      "action": "Coletar telemetria",
+      "resource": "chrony.service",
+      "outcome": "sucesso",
+      "reason": null,
+      "method": "GET",
+      "http_status": 200,
+      "duration_ms": 184,
+      "source_ip": "::ffff:10.0.2.2"
+    },
+    {
+      "id": 9822,
+      "occurred_at": "2026-12-04T18:00:56.141Z",
+      "actor_id": 2,
+      "actor_username": "operador",
+      "actor_role": "operador",
+      "attempted_username": null,
+      "module": "NTP",
+      "action": "Consultar estado do Chrony",
+      "resource": "chrony.service",
+      "outcome": "sucesso",
+      "reason": null,
+      "method": "GET",
+      "http_status": 200,
+      "duration_ms": 981,
+      "source_ip": "::ffff:10.0.2.2"
+    }
+  ],
+  "experiment_summary": {
+    "baseline": {
+      "count": 14,
+      "debian_max_abs_offset_ms": 0.155756,
+      "debian_stratums": [
+        4
+      ],
+      "debian_selected": [
+        "162.159.200.123"
+      ],
+      "ubuntu_stratums": [
+        5
+      ],
+      "ubuntu_max_abs_offset_ms": 0.023794
+    },
+    "offline": {
+      "count": 14,
+      "debian_max_abs_offset_ms": 0.152558,
+      "debian_stratums": [
+        4
+      ],
+      "debian_selected": [],
+      "ubuntu_stratums": [
+        5
+      ],
+      "ubuntu_max_abs_offset_ms": 0.021484999999999997
+    },
+    "recovery": {
+      "count": 14,
+      "debian_max_abs_offset_ms": 0.14934799999999998,
+      "debian_stratums": [
+        4
+      ],
+      "debian_selected": [
+        "162.159.200.123"
+      ],
+      "ubuntu_stratums": [
+        5
+      ],
+      "ubuntu_max_abs_offset_ms": 0.102426
+    }
+  }
+}

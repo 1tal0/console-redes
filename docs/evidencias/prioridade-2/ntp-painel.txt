@@ -1,0 +1,94 @@
+Console N2
+
+Debian 192.168.100.10
+
+DNS (BIND 9)
+DHCP (Kea)
+Sincronização NTP
+Observabilidade
+Gestão de Serviços
+Arquivos & FTP
+Correio E-mail
+Operação SSH
+Logs do Servidor
+Gerenciamento de Usuários
+Trilha de Auditoria
+
+PARTE 2
+
+Novos Serviços Empresariais
+EM BREVE - PARTE 2
+Painel Administrativo - Servidor Debian
+
+192.168.100.10
+
+Administrador do Sistema
+
+CONECTADO
+PERFIL: ADMIN
+Sair
+Sincronização NTP
+Atualizar configuração e logs
+
+Comando confirmado pelo Chrony.
+
+Stratum
+4
+Desvio do sistema
+0.0001 ms
+Desvio RMS
+1.2280 ms
+Referência
+A29FC87B (162.159.200.123)
+Estado do Chrony
+active
+Referência (UTC)
+Fri Dec 04 17:23:38 2026
+Último desvio
+-0.00004016 s
+Frequência
+6.440 ppm fast
+Atraso da raiz
+0.111955762 s
+Leap status
+Normal
+Experimento de convergência
+
+Fase atual: Recuperação. Coleta a cada 5 segundos após a resposta anterior.
+
+Fontes online: 4 · offline: 0 · em burst: 0
+
+Referência · 14 amostras · maior desvio absoluto 0.1558 ms
+Indisponibilidade · 14 amostras · maior desvio absoluto 0.1526 ms
+Recuperação · 14 amostras · maior desvio absoluto 0.1493 ms
+
+Nova referência externa observada 5.6 s após a confirmação de recuperação.
+
+Exportar amostras CSV
+Limpar medições
+Forçar sincronização
+Acelerar amostras
+Simular indisponibilidade
+Recuperar sincronização
+Fontes observadas pelo Chrony
+
+Reach em octal, 377 indica oito respostas recentes. Última amostra em 14:24:40.
+
+Estado	Nome ou IP	Stratum	Poll	Reach	LastRx	Offset
+^+ Combinada	85.163.168.227	1	10	17	61	+1170us[+1130us] +/- 93ms
+^* Selecionada	162.159.200.123	3	9	17	61	+1754us[+1714us] +/- 57ms
+^+ Combinada	168.181.126.108	2	10	37	59	-116us[ -116us] +/- 80ms
+^+ Combinada	168.181.126.28	2	10	17	61	-2075us[-2115us] +/- 74ms
+Clientes NTP observados
+
+Os contadores mostram consultas recebidas. Para confirmar o relógio do Ubuntu, consulte o tracking no próprio cliente.
+
+192.168.100.20 · 52 consultas · 0 descartadas · última há 29
+Fontes em chrony.conf
+
+O arquivo Chrony deve ser regular, pertencer ao root e impedir escrita por terceiros.
+
+Últimas 30 linhas do Chrony
+Histórico da configuração
+
+Nenhuma operação registrada.

@@ -1,0 +1,44 @@
+[
+  [
+    "conflito_ip_20",
+    "2026-12-04T17:59:31.367098+00:00",
+    409,
+    {
+      "error": "MAC ou IPv4 já cadastrado."
+    }
+  ],
+  [
+    "conflito_mac",
+    "2026-12-04T17:59:35.715803+00:00",
+    409,
+    {
+      "error": "MAC ou IPv4 já cadastrado."
+    }
+  ],
+  [
+    "excluir_reserva",
+    "2026-12-04T17:59:41.133017+00:00",
+    201,
+    {
+      "id": 5,
+      "difference": {
+        "before": {
+          "hw-address": "08:00:27:22:87:5b",
+          "ip-address": "192.168.100.20"
+        },
+        "after": null
+      },
+      "validation": "passed"
+    }
+  ],
+  [
+    "restaurar_reserva",
+    "2026-12-04T18:00:03.943041+00:00",
+    201,
+    {
+      "id": 6,
+      "difference": null,
+      "validation": "passed"
+    }
+  ]
+]
