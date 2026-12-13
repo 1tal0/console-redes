@@ -54,7 +54,8 @@ function parseMetrics(output) {
   return values;
 }
 
-function createAgent({ runVBox, catalog, token, allowedIp, version = '2.0.0', diskPath = 'C:\\', clock = Date }) {
+function createAgent({ runVBox, catalog, token, allowedIp, version = '2.0.0', diskPath = 'C:\\', clock = Date,
+  hostMemory = () => ({ totalMb: Math.round(os.totalmem() / 1048576), freeMb: Math.round(os.freemem() / 1048576) }) }) {
   if (!token) throw new Error('Configure VDI_AGENT_TOKEN antes de iniciar o agente.');
   const tokenBuffer = Buffer.from(`Bearer ${token}`);
   const bases = new Map(catalog.images.map(image => [image.id, image]));
@@ -211,7 +212,7 @@ function createAgent({ runVBox, catalog, token, allowedIp, version = '2.0.0', di
     return {
       host: {
         hostname: os.hostname(), platform: os.platform(), cpus: os.cpus().length,
-        totalMemoryMb: Math.round(os.totalmem() / 1048576), freeMemoryMb: Math.round(os.freemem() / 1048576),
+        totalMemoryMb: hostMemory().totalMb, freeMemoryMb: hostMemory().freeMb,
         freeDiskGb, vboxVersion: versionOut.trim(), agentVersion: version,
         sampledAt: new Date(clock.now()).toISOString()
       },
@@ -237,7 +238,7 @@ function createAgent({ runVBox, catalog, token, allowedIp, version = '2.0.0', di
       collectedAt: new Date(clock.now()).toISOString(),
       host: {
         cpuPercent: cpuSample.percent, cpuSampledAt: cpuSample.sampledAt,
-        totalMemoryMb: Math.round(os.totalmem() / 1048576), freeMemoryMb: Math.round(os.freemem() / 1048576)
+        totalMemoryMb: hostMemory().totalMb, freeMemoryMb: hostMemory().freeMb
       },
       vms
     };

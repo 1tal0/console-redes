@@ -51,9 +51,10 @@ async function request(method, url, bearer, body) {
   return res;
 }
 
-async function setup(t, { vbox = createFakeVBox(), leases = [], probe = async () => true, config = {} } = {}) {
+async function setup(t, { vbox = createFakeVBox(), leases = [], probe = async () => true, config = {}, freeMb = 8192 } = {}) {
   const token = crypto.randomBytes(24).toString('hex');
-  const agent = createAgent({ runVBox: vbox.runVBox, catalog, token, allowedIp: '192.168.56.10' });
+  // Memória do host fixada: o teste não depende da memória livre da máquina que o executa.
+  const agent = createAgent({ runVBox: vbox.runVBox, catalog, token, allowedIp: '192.168.56.10', hostMemory: () => ({ totalMb: 16384, freeMb }) });
   const server = http.createServer(agent);
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   t.after(() => { agent.close(); server.close(); });
@@ -248,4 +249,17 @@ test('T-VDI-04: o agente recusa base, VMs sem marcador, UUID e proprietário div
   assert.equal(noToken.status, 401);
   assert.equal((await fetch(`${origin}/health`)).status, 200);
   assert.ok(vbox.vms.has('LAB-MANUAL-01'));
+});
+
+test('T-VDI-02: sem memória física livre no host a solicitação espera e não clona', async t => {
+  const vbox = createFakeVBox();
+  const ctx = await setup(t, { vbox, freeMb: 600 });
+  const owner = await user('admin', 'mem-admin');
+  const res = await request('POST', '/instances', owner.token, { profileId: 'micro', requestId: 'req-mem-00001' });
+  assert.equal(res.statusCode, 202);
+  await ctx.service.tick();
+  const [row] = await query('SELECT state, waiting_reason FROM lab_instances WHERE id = ?', [res.data.instance.id]);
+  assert.equal(row.state, 'REQUESTED');
+  assert.match(row.waiting_reason, /Aguardando memória do host/);
+  assert.equal(vbox.calls.filter(args => args[0] === 'clonevm').length, 0, 'nenhuma clonagem sem memória');
 });
