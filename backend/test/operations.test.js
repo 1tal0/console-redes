@@ -128,5 +128,12 @@ test('PEND-013/NV-01: logs validam filtros, paginam por cursor e não usam shell
   await getLogs({ user: { role: 'admin' }, query: { type: 'system' }, correlationId: 'c' }, failure);
   assert.equal(failure.statusCode, 502);
   assert.equal(failure.body.details, undefined, 'sem detalhes internos na resposta');
+
+  // Busca textual que estoura o tempo: 504 orientando a restringir o período; sem "since" usa as últimas 24 h.
+  responder = () => ({ error: Object.assign(new Error('killed'), { killed: true, code: null }) });
+  const slow = fakeRes();
+  await getLogs({ user: { role: 'admin' }, query: { type: 'system', q: '$(id)' }, correlationId: 'c' }, slow);
+  assert.equal(slow.statusCode, 504);
+  assert.ok(calls.at(-1).args.some(arg => arg.startsWith('--since=@')), 'busca sem período limitada às últimas 24 h');
   assert.ok(!JSON.stringify(failure.body).includes('segredo'));
 });

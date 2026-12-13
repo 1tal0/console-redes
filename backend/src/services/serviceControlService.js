@@ -71,7 +71,7 @@ async function safeStatus(serviceName) {
   }
 }
 
-function probeHealth(serviceName, { host = HOST, timeoutMs = 3000 } = {}) {
+function probeHealth(serviceName, { host = HOST, timeoutMs = 5000 } = {}) {
   validateService(serviceName);
   const { port, send, expect, label } = HEALTH[serviceName];
   const started = process.hrtime.bigint();

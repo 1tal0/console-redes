@@ -64,10 +64,13 @@ function decodeMessage(value) {
 
 function runJournal(args) {
   return new Promise((resolve, reject) => {
-    execFile(JOURNALCTL, args, { timeout: 10000, maxBuffer: 8 * 1024 * 1024, env: { LC_ALL: 'C.UTF-8', SYSTEMD_COLORS: '0' } },
+    execFile(JOURNALCTL, args, { timeout: 20000, maxBuffer: 8 * 1024 * 1024, env: { LC_ALL: 'C.UTF-8', SYSTEMD_COLORS: '0' } },
       (error, stdout, stderr) => {
         if (/not seeing messages from other users/i.test(stderr)) {
           return reject(Object.assign(new Error('Conta do serviço sem acesso ao journal do sistema (grupo systemd-journal).'), { status: 503 }));
+        }
+        if (error?.killed) {
+          return reject(Object.assign(new Error('A consulta excedeu 20 s. Restrinja o período (Desde/Até) ou a fonte.'), { status: 504 }));
         }
         // journalctl --grep sem correspondência termina com código 1 e saída vazia.
         if (error && !(error.code === 1 && !stdout.trim())) return reject(Object.assign(new Error(stderr.split('\n')[0] || error.message), { status: 502 }));
@@ -78,6 +81,12 @@ function runJournal(args) {
 
 async function readJournal(source, filters) {
   const args = ['--no-pager', '-o', 'json', '-r', '-n', String(filters.limit), ...source.journal];
+  // Busca textual sem período percorreria o journal inteiro: limita às últimas 24 h por padrão.
+  let note;
+  if (filters.q && filters.since === undefined && !filters.cursor) {
+    filters.since = Math.floor(Date.now() / 1000) - 24 * 3600;
+    note = 'Busca por texto limitada às últimas 24 h; informe “Desde” para ampliar.';
+  }
   if (filters.since !== undefined) args.push(`--since=@${filters.since}`);
   if (filters.until !== undefined) args.push(`--until=@${filters.until}`);
   if (filters.priority !== undefined) args.push('-p', String(filters.priority));
@@ -99,7 +108,7 @@ async function readJournal(source, filters) {
       return [];
     }
   });
-  return { entries, nextCursor: entries.length === filters.limit ? entries.at(-1).cursor : null };
+  return { entries, nextCursor: entries.length === filters.limit ? entries.at(-1).cursor : null, ...(note ? { note } : {}) };
 }
 
 async function readFileSource(source, filters) {
@@ -160,8 +169,9 @@ const getLogs = async (req, res) => {
     // Detalhe técnico só no log do servidor, ligado ao identificador de correlação.
     console.error(`[${req.correlationId}] logs ${filters.type}:`, error.message);
     res.locals.auditReason = 'Falha ao consultar logs.';
-    return res.status(error.status === 503 ? 503 : 502).json({
-      error: error.status === 503 ? error.message : 'Falha ao consultar logs no servidor Debian.', correlationId: req.correlationId
+    const known = error.status === 503 || error.status === 504;
+    return res.status(known ? error.status : 502).json({
+      error: known ? error.message : 'Falha ao consultar logs no servidor Debian.', correlationId: req.correlationId
     });
   }
 };
