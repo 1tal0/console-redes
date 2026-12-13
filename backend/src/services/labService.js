@@ -87,34 +87,60 @@ function guestUsername(ownerUsername) {
 }
 
 // ---------- comunicação com o agente ----------
-function createAgentClient(originUrl, token, { allowHttp = false } = {}) {
+// Cliente do agente: TLS validado pela CA interna (NODE_EXTRA_CA_CERTS) e, se configurado,
+// fixação da impressão SHA-256 do certificado (VDI_AGENT_CERT_SHA256). Token de serviço no cabeçalho.
+function createAgentClient(originUrl, token, { allowHttp = false, pinSha256 = process.env.VDI_AGENT_CERT_SHA256 } = {}) {
   const origin = new URL(originUrl);
   const protocolOk = origin.protocol === 'https:' || (allowHttp && origin.protocol === 'http:');
   if (!protocolOk || origin.username || origin.password || origin.search || origin.hash || origin.pathname !== '/') {
     throw new Error('VDI_AGENT_URL deve conter somente a origem HTTPS do agente.');
   }
-  return async function callAgent(endpoint, { method = 'GET', body, timeoutMs = 15000 } = {}) {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), timeoutMs);
-    try {
-      const response = await fetch(`${origin.origin}${endpoint}`, {
-        method, redirect: 'error', signal: controller.signal,
-        headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
-        body: body ? JSON.stringify(body) : undefined
+  const pin = pinSha256 ? pinSha256.replace(/:/g, '').toUpperCase() : null;
+  const transport = origin.protocol === 'https:' ? require('node:https') : require('node:http');
+  const tls = require('node:tls');
+  return function callAgent(endpoint, { method = 'GET', body, timeoutMs = 15000 } = {}) {
+    return new Promise((resolve, reject) => {
+      const payload = body ? JSON.stringify(body) : null;
+      const request = transport.request(new URL(endpoint, origin.origin), {
+        method,
+        headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          ...(payload ? { 'Content-Length': Buffer.byteLength(payload) } : {}) },
+        ...(origin.protocol === 'https:' ? {
+          minVersion: 'TLSv1.2',
+          checkServerIdentity(host, cert) {
+            const failure = tls.checkServerIdentity(host, cert);
+            if (failure) return failure;
+            if (pin && cert.fingerprint256?.replace(/:/g, '').toUpperCase() !== pin) {
+              return new Error('Certificado do vdi-agent não corresponde à impressão fixada.');
+            }
+            return undefined;
+          }
+        } : {})
+      }, response => {
+        const chunks = [];
+        response.on('data', chunk => chunks.push(chunk));
+        response.on('end', () => {
+          clearTimeout(timer);
+          let data = {};
+          try { data = JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}'); } catch { /* corpo não JSON */ }
+          if (response.statusCode < 200 || response.statusCode >= 300) {
+            return reject(Object.assign(new Error(data.error || `HTTP ${response.statusCode} no vdi-agent.`), { kind: 'http', agentStatus: response.statusCode }));
+          }
+          return resolve(data);
+        });
       });
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok) {
-        throw Object.assign(new Error(data.error || `HTTP ${response.status} no vdi-agent.`), { kind: 'http', agentStatus: response.status });
-      }
-      return data;
-    } catch (error) {
-      if (error.kind) throw error;
-      const timedOut = error.name === 'AbortError';
-      throw Object.assign(new Error(timedOut ? 'Tempo esgotado aguardando o vdi-agent.' : 'vdi-agent inacessível.'),
-        { kind: timedOut ? 'timeout' : 'unreachable' });
-    } finally {
-      clearTimeout(timer);
-    }
+      const timer = setTimeout(() => {
+        request.destroy(Object.assign(new Error('Tempo esgotado aguardando o vdi-agent.'), { kind: 'timeout' }));
+      }, timeoutMs);
+      request.on('error', error => {
+        clearTimeout(timer);
+        if (error.kind) return reject(error);
+        return reject(Object.assign(new Error(/certificado|certificate|self.signed|unable to verify/i.test(error.message)
+          ? `Falha de TLS com o vdi-agent: ${error.message}` : 'vdi-agent inacessível.'), { kind: 'unreachable' }));
+      });
+      if (payload) request.write(payload);
+      request.end();
+    });
   };
 }
 
