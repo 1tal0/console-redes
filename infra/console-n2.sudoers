@@ -1,0 +1,21 @@
+# /etc/sudoers.d/console-n2 — privilégio mínimo da conta técnica do Console N2 (seções 6 e 7.1).
+# Instalado por infra/provisionar-conta-tecnica.sh após "visudo -cf". Sem curingas, caminhos absolutos.
+# Os argumentos "" exigem que o auxiliar seja chamado SEM argumentos (a solicitação chega por stdin, em JSON).
+Defaults:console-n2 !requiretty, env_reset, secure_path="/usr/sbin:/usr/bin:/sbin:/bin"
+
+Cmnd_Alias CN2_HELPERS = /usr/local/sbin/console-redes-config "", \
+                         /usr/local/sbin/console-redes-dns "", \
+                         /usr/local/sbin/console-redes-dhcp "", \
+                         /usr/local/sbin/console-redes-ntp ""
+
+Cmnd_Alias CN2_LIFECYCLE = /bin/systemctl start apache2, /bin/systemctl stop apache2, /bin/systemctl restart apache2, \
+                           /bin/systemctl start vsftpd, /bin/systemctl stop vsftpd, /bin/systemctl restart vsftpd, \
+                           /bin/systemctl start postfix, /bin/systemctl stop postfix, /bin/systemctl restart postfix, \
+                           /bin/systemctl start dovecot, /bin/systemctl stop dovecot, /bin/systemctl restart dovecot, \
+                           /bin/systemctl start ssh, /bin/systemctl stop ssh, /bin/systemctl restart ssh
+
+Cmnd_Alias CN2_CHRONY = /usr/bin/chronyc -n clients, /usr/bin/chronyc -a makestep, /usr/bin/chronyc -a burst 4/4, \
+                        /usr/bin/chronyc -a offline, /usr/bin/chronyc -a online, \
+                        /usr/bin/journalctl -u chrony.service -n 30 --no-pager
+
+console-n2 ALL=(root) NOPASSWD: CN2_HELPERS, CN2_LIFECYCLE, CN2_CHRONY

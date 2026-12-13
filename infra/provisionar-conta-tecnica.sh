@@ -1,0 +1,97 @@
+#!/usr/bin/env bash
+# PEND-011 — Conta técnica de privilégio mínimo para o Console N2 (seções 6 item 3, p.4, e 7.1, p.5).
+#
+# Máquina: Debian-Server. Usuário: administrador humano (ex.: italo), via sudo, no console local da VM.
+# Idempotente. Sem --aplicar apenas mostra o que faria (simulação).
+#
+#   sudo bash infra/provisionar-conta-tecnica.sh                       # simulação
+#   sudo bash infra/provisionar-conta-tecnica.sh --aplicar             # cria conta, diretórios, sudoers e unidade
+#   sudo bash infra/provisionar-conta-tecnica.sh --aplicar --migrar    # + migra código, banco e segredos de ~italo/console-redes
+#
+# Reversão: ver docs/implantacao.md, seção "Reverter a conta técnica".
+set -euo pipefail
+
+APLICAR=0; MIGRAR=0
+for arg in "$@"; do
+  case "$arg" in
+    --aplicar) APLICAR=1 ;;
+    --migrar) MIGRAR=1 ;;
+    *) echo "Argumento desconhecido: $arg" >&2; exit 2 ;;
+  esac
+done
+[ "$(id -u)" -eq 0 ] || { echo "Execute com sudo." >&2; exit 1; }
+
+CONTA=console-n2
+ORIGEM=${ORIGEM:-/home/italo/console-redes}
+OPT=/opt/console-n2
+DADOS=/var/lib/console-n2
+CONF=/etc/console-n2
+REPO_DIR=$(cd "$(dirname "$0")/.." && pwd)
+CARIMBO=$(date +%Y%m%d%H%M%S)
+BACKUP=/root/console-n2-pre-conta-$CARIMBO
+
+passo() { echo "==> $*"; }
+fazer() { if [ $APLICAR -eq 1 ]; then echo "    + $*"; "$@"; else echo "    (simulação) $*"; fi; }
+
+passo "Conta técnica $CONTA (sistema, sem shell, fora do grupo sudo)"
+if ! id "$CONTA" >/dev/null 2>&1; then
+  fazer useradd --system --home-dir "$DADOS" --no-create-home --shell /usr/sbin/nologin --user-group "$CONTA"
+fi
+fazer usermod -aG systemd-journal,adm "$CONTA"
+if id -nG "$CONTA" 2>/dev/null | tr ' ' '\n' | grep -qx sudo; then fazer gpasswd -d "$CONTA" sudo; fi
+
+passo "Diretórios: código somente leitura, dados e configuração privados"
+fazer install -d -o root -g root -m 0755 "$OPT"
+fazer install -d -o "$CONTA" -g "$CONTA" -m 0750 "$DADOS" "$DADOS/uploads"
+fazer install -d -o root -g "$CONTA" -m 0750 "$CONF" "$CONF/tls" "$CONF/ssh"
+
+passo "Sudoers mínimo (validado antes de instalar)"
+TMP=$(mktemp)
+cp "$REPO_DIR/infra/console-n2.sudoers" "$TMP"
+visudo -cf "$TMP"
+if [ -f /etc/sudoers.d/console-n2 ]; then fazer install -d -m 0700 "$BACKUP"; fazer cp -a /etc/sudoers.d/console-n2 "$BACKUP/sudoers.console-n2"; fi
+fazer install -o root -g root -m 0440 "$TMP" /etc/sudoers.d/console-n2
+rm -f "$TMP"
+if [ $APLICAR -eq 1 ]; then visudo -c >/dev/null; fi
+
+if [ $MIGRAR -eq 1 ]; then
+  passo "Migração a partir de $ORIGEM (o serviço é parado durante a cópia)"
+  [ -d "$ORIGEM/.git" ] || { echo "ORIGEM sem repositório Git: $ORIGEM" >&2; exit 1; }
+  fazer systemctl stop console-n2
+  fazer install -d -m 0700 "$BACKUP"
+  if [ -f "$ORIGEM/backend/src/database/database.sqlite" ]; then
+    fazer sqlite3 "$ORIGEM/backend/src/database/database.sqlite" ".backup '$BACKUP/database.sqlite'"
+    fazer sqlite3 "$BACKUP/database.sqlite" "PRAGMA integrity_check;"
+    fazer install -o "$CONTA" -g "$CONTA" -m 0640 "$BACKUP/database.sqlite" "$DADOS/database.sqlite"
+  fi
+  fazer cp -a /etc/systemd/system/console-n2.service "$BACKUP/" 2>/dev/null || true
+  fazer rsync -a --delete --exclude node_modules --exclude 'backend/.env' --exclude 'backend/keys' \
+    --exclude 'backend/src/database/database.sqlite*' --exclude 'backend/uploads' "$ORIGEM/" "$OPT/"
+  fazer chown -R root:root "$OPT"
+  fazer chmod -R go-w "$OPT"
+  fazer bash -c "cd '$OPT/backend' && npm ci --omit=dev --no-audit --no-fund"
+  fazer bash -c "cd '$OPT/frontend' && npm ci --no-audit --no-fund && npm run build"
+  # Segredos: legíveis só por root e pelo grupo da conta técnica.
+  fazer install -o root -g "$CONTA" -m 0640 "$ORIGEM/backend/.env" "$CONF/backend.env"
+  for f in painel.key painel.crt ca.crt; do
+    [ -f "/home/italo/.local/share/console-n2/tls/$f" ] && fazer install -o root -g "$CONTA" -m 0640 "/home/italo/.local/share/console-n2/tls/$f" "$CONF/tls/$f"
+  done
+  if [ -d "$ORIGEM/backend/keys" ]; then
+    for k in "$ORIGEM"/backend/keys/*; do fazer install -o root -g "$CONTA" -m 0640 "$k" "$CONF/ssh/$(basename "$k")"; done
+  fi
+  passo "Ajuste os caminhos em $CONF/backend.env (CONSOLE_TLS_KEY/CERT em $CONF/tls, SSH_IDENTITY_FILE em $CONF/ssh)"
+fi
+
+passo "Unidade systemd"
+fazer install -o root -g root -m 0644 "$REPO_DIR/infra/console-n2.service" /etc/systemd/system/console-n2.service
+fazer systemctl daemon-reload
+
+passo "Verificação (NV-05 / PEND-011)"
+echo "    id $CONTA:            $(id "$CONTA" 2>/dev/null || echo 'ainda não existe')"
+echo "    id italo:             $(id italo 2>/dev/null || echo '-')"
+echo "    /etc/sudoers.d:       $(ls /etc/sudoers.d | tr '\n' ' ')"
+if [ $APLICAR -eq 1 ]; then
+  sudo -l -U "$CONTA" || true
+  echo "Próximo passo: revisar $CONF/backend.env e executar 'systemctl restart console-n2 && systemctl show console-n2 -p User'."
+fi
+echo "Backup (se houver): $BACKUP"

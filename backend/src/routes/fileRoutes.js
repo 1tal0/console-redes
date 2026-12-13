@@ -5,7 +5,7 @@ const path = require('path');
 const { getFileList, handleUpload, handleDownload, checkIntegrity } = require('../controllers/fileController');
 const { verifyToken, requirePermission } = require('../middleware/authMiddleware');
 
-const upload = multer({ dest: path.resolve(__dirname, '../../uploads') });
+const upload = multer({ dest: process.env.CONSOLE_UPLOAD_DIR || path.resolve(__dirname, '../../uploads'), limits: { fileSize: 20 * 1024 * 1024, files: 1 } });
 
 router.get('/', verifyToken, requirePermission('ftp.read'), getFileList);
 

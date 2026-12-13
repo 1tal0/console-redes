@@ -4,9 +4,10 @@ const fs = require('fs');
 const path = require('path');
 
 // Garantir pasta temporária
-const uploadsDir = path.resolve(__dirname, '../uploads');
+// Dados graváveis fora do código (o código fica somente leitura em /opt na implantação).
+const uploadsDir = process.env.CONSOLE_UPLOAD_DIR || path.resolve(__dirname, '../uploads');
 if (!fs.existsSync(uploadsDir)) {
-  fs.mkdirSync(uploadsDir);
+  fs.mkdirSync(uploadsDir, { recursive: true, mode: 0o750 });
 }
 
 // Inicializar Banco SQLite

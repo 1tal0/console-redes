@@ -5,7 +5,7 @@ const { createSessionSchema } = require('./sessionSchema');
 const { createAuditSchema } = require('./auditSchema');
 const { createConfigSchema } = require('./configSchema');
 
-const dbPath = path.resolve(__dirname, 'database.sqlite');
+const dbPath = process.env.CONSOLE_DB_PATH || path.resolve(__dirname, 'database.sqlite');
 const db = new sqlite3.Database(dbPath);
 
 db.serialize(() => {

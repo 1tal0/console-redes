@@ -1,20 +1,32 @@
 [Unit]
-Description=Console N2 — painel e API HTTPS
+Description=Console N2 — painel e API HTTPS (conta técnica console-n2)
+Documentation=file:///opt/console-n2/docs/09-implementacao.md
 Wants=network-online.target
 After=network-online.target
 
 [Service]
 Type=simple
-User=italo
-Group=italo
-WorkingDirectory=/home/italo/console-redes/backend
-EnvironmentFile=/home/italo/console-redes/backend/.env
+# Conta técnica de sistema: sem shell, fora do grupo sudo; leitura do journal pelos grupos abaixo.
+User=console-n2
+Group=console-n2
+SupplementaryGroups=systemd-journal adm
+WorkingDirectory=/opt/console-n2/backend
+EnvironmentFile=/etc/console-n2/backend.env
 Environment=NODE_ENV=production
-Environment=NODE_EXTRA_CA_CERTS=/home/italo/.local/share/console-n2/tls/ca.crt
+Environment=CONSOLE_DB_PATH=/var/lib/console-n2/database.sqlite
+Environment=CONSOLE_UPLOAD_DIR=/var/lib/console-n2/uploads
+Environment=VDI_STATE_PATH=/var/lib/console-n2/lab-state.json
+Environment=NODE_EXTRA_CA_CERTS=/etc/console-n2/tls/ca.crt
 UnsetEnvironment=CONSOLE_TRANSITION_HTTP CONSOLE_TRANSITION_HOST NODE_TLS_REJECT_UNAUTHORIZED
-ExecStart=/usr/bin/env CONSOLE_TRANSITION_HTTP=0 NODE_TLS_REJECT_UNAUTHORIZED=1 node src/index.js
+ExecStart=/usr/bin/env CONSOLE_TRANSITION_HTTP=0 NODE_TLS_REJECT_UNAUTHORIZED=1 /usr/bin/node src/index.js
 Restart=on-failure
 RestartSec=5s
+UMask=0027
+PrivateTmp=yes
+# NoNewPrivileges/ProtectSystem/ProtectHome NÃO são usados: os auxiliares privilegiados são
+# chamados por sudo (setuid) e herdariam o namespace somente leitura, impedindo a gravação em
+# /etc/bind, /etc/kea e /etc/chrony. O limite de privilégio é o sudoers mínimo (infra/console-n2.sudoers).
+LimitNOFILE=4096
 
 [Install]
 WantedBy=multi-user.target
