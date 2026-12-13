@@ -1,0 +1,20 @@
+[Unit]
+Description=Console N2 — painel e API HTTPS
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=simple
+User=italo
+Group=italo
+WorkingDirectory=/home/italo/console-redes/backend
+EnvironmentFile=/home/italo/console-redes/backend/.env
+Environment=NODE_ENV=production
+Environment=NODE_EXTRA_CA_CERTS=/home/italo/.local/share/console-n2/tls/ca.crt
+UnsetEnvironment=CONSOLE_TRANSITION_HTTP CONSOLE_TRANSITION_HOST NODE_TLS_REJECT_UNAUTHORIZED
+ExecStart=/usr/bin/env CONSOLE_TRANSITION_HTTP=0 NODE_TLS_REJECT_UNAUTHORIZED=1 node src/index.js
+Restart=on-failure
+RestartSec=5s
+
+[Install]
+WantedBy=multi-user.target
