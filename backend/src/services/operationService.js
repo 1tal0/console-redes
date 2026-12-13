@@ -134,6 +134,11 @@ async function execute(descriptor, executeFn, verifyFn) {
     try {
       verified = await verifyFn(outcome, operation);
     } catch (error) {
+      if (error.confirmed) {
+        // A verificação observou o estado real e ele contradiz a ação: falha confirmada.
+        const final = await finish(operation.id, 'failed', { result: error.status ?? outcome, error: error.message });
+        throw Object.assign(error, { operation: final, status: 502 });
+      }
       const final = await finish(operation.id, 'unknown', { result: outcome, error: `Verificação posterior falhou: ${error.message}` });
       throw Object.assign(operationError(502, 'A ação foi enviada, mas o estado real não pôde ser confirmado.'), { operation: final });
     }

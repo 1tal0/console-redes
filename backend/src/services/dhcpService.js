@@ -1,7 +1,7 @@
 const { execFile } = require('node:child_process');
 const db = require('../database/init');
+const operations = require('./operationService');
 
-let changing = false;
 
 function problem(status, message) {
   return Object.assign(new Error(message), { status });
@@ -26,7 +26,11 @@ function helper(request) {
     const child = execFile('/usr/bin/sudo', ['-n', '/usr/local/sbin/console-redes-dhcp'], {
       timeout: 240000, maxBuffer: 20 * 1024 * 1024
     }, (error, stdout) => {
-      if (error) return reject(problem(502, 'Não foi possível executar o auxiliar local de DHCP.'));
+      if (error) {
+        return reject(Object.assign(problem(error.killed ? 504 : 502, error.killed
+          ? 'O auxiliar DHCP não respondeu a tempo; resultado desconhecido até a reconciliação.'
+          : 'Não foi possível executar o auxiliar local de DHCP.'), { unknown: Boolean(error.killed) }));
+      }
       let result;
       try {
         result = JSON.parse(stdout);
@@ -54,10 +58,13 @@ function listLeases() {
   return helper({ operation: 'leases' });
 }
 
-async function changeDhcp(operation, body, versionId, username) {
-  if (changing) throw problem(409, 'Outra alteração DHCP está em andamento.');
-  changing = true;
-  try {
+// Contrato da seção 6: registro prévio, idempotência, bloqueio persistente e resultado desconhecido.
+async function changeDhcp(operation, body, versionId, username, context = {}) {
+  const { result } = await operations.execute({
+    actor: context.actor ?? { username }, resourceType: 'dhcp', resourceId: 'kea-dhcp4', action: operation,
+    idempotencyKey: context.idempotencyKey, correlationId: context.correlationId,
+    params: { reservation: body?.reservation, original: body?.original, versionId: operation === 'restore' ? versionId : undefined }
+  }, async () => {
     const request = { operation };
     if (operation === 'restore') {
       const row = await sql('get', "SELECT backup FROM dhcp_config_versions WHERE id = ? AND status = 'applied'", [versionId]);
@@ -69,17 +76,30 @@ async function changeDhcp(operation, body, versionId, username) {
     }
     const id = await sql('run', "INSERT INTO dhcp_config_versions (operation, status, created_by) VALUES (?, 'failed', ?)",
       [operation, username]);
-    const result = await helper(request);
+    const output = await helper(request);
     try {
       await sql('run', `UPDATE dhcp_config_versions SET status = 'applied', backup = ?, configuration = ?
-        WHERE id = ?`, [result.backup, JSON.stringify(result.configuration), id]);
+        WHERE id = ?`, [output.backup, JSON.stringify(output.configuration), id]);
     } catch {
       throw problem(500, 'Kea atualizado, mas o histórico não foi finalizado. Confira a configuração e os backups no Debian.');
     }
-    return { id, difference: result.difference, validation: result.validation };
-  } finally {
-    changing = false;
-  }
+    return { id, difference: output.difference, validation: output.validation };
+  });
+  return result;
 }
 
-module.exports = { listDhcp, listLeases, changeDhcp };
+// Reconciliação: lê a configuração aplicada e confere se a reserva pedida está (ou não) presente.
+async function reconcileDhcpOperation(operation) {
+  const current = await helper({ operation: 'read' });
+  const reservations = JSON.stringify(current).toLowerCase();
+  const target = operation.params?.reservation;
+  const mac = String(target?.mac || target?.['hw-address'] || '').toLowerCase();
+  if (!mac || operation.action === 'restore') {
+    return { state: 'failed', result: null, error: 'Sem critério automático; confira a configuração aplicada e o histórico antes de repetir.' };
+  }
+  const present = reservations.includes(mac);
+  const ok = operation.action === 'delete' ? !present : present;
+  return { state: ok ? 'succeeded' : 'failed', result: { reservationPresent: present }, error: ok ? null : 'Efeito não observado no Kea.' };
+}
+
+module.exports = { listDhcp, listLeases, changeDhcp, reconcileDhcpOperation };

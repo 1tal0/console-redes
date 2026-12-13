@@ -26,6 +26,7 @@ const dnsRoutes = require('./routes/dnsRoutes');
 const dhcpRoutes = require('./routes/dhcpRoutes');
 const ntpRoutes = require('./routes/ntpRoutes');
 const labRoutes = require('./routes/labRoutes');
+const operationRoutes = require('./routes/operationRoutes');
 const { auditRequest } = require('./middleware/auditMiddleware');
 const { correlation } = require('./middleware/correlation');
 
@@ -50,6 +51,7 @@ app.use('/api/dns', dnsRoutes);
 app.use('/api/dhcp', dhcpRoutes);
 app.use('/api/ntp', ntpRoutes);
 app.use('/api/lab', labRoutes);
+app.use('/api/operations', operationRoutes);
 
 app.get('/api/health', (req, res) => {
   res.json({ status: 'online', server: 'Debian 13', timestamp: new Date() });

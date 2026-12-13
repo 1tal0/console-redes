@@ -37,7 +37,9 @@ const mutate = operation => async (req, res) => {
   }
   res.locals.deferConfigAudit = true;
   try {
-    const result = await changeDhcp(operation, req.body, Number(versionId), req.user.username);
+    const result = await changeDhcp(operation, req.body, Number(versionId), req.user.username,
+      { actor: req.user, idempotencyKey: req.headers['idempotency-key'], correlationId: req.correlationId });
+    res.locals.auditDiff = result.difference ? JSON.stringify(result.difference) : undefined;
     const difference = result.difference ? JSON.stringify(result.difference) : `Backup anterior à operação #${versionId}.`;
     res.locals.auditReason = `Versão #${result.id}. ${difference}`;
     res.locals.completeConfigAudit?.(201);
