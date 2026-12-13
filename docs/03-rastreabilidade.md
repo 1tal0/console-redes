@@ -8,10 +8,10 @@ Versão de referência: tag `entrega-final-n2` (ver README). Testes automatizado
 | RF-SES-01 | `sessionService.js`, `authMiddleware.js` | `evidencias/finalizacao/etapa-2/sessoes-isoladas.md` | idem | 50c2782 |
 | RF-UI-01 | `polling.js`, `LabView`, `ServicesView`, `NtpView`, `DnsView`, `DhcpView` | `frontend/test/service-poll.test.mjs` | captura de “dados desatualizados” (pendente) | 8f8f1cd, 562a8ef |
 | RF-UI-02 | `ConfirmActionDialog.jsx` | manual | — | 8f8f1cd |
-| RF-UI-03 | `ServicesView.jsx`, `LogViewer.jsx` | manual | — | Fase 3 |
-| RF-LOG-01 | `logController.js` | `operations.test.js` (PEND-013/NV-01) | — | Fase 3 |
-| RF-SVC-01/02 | `serviceControlService.js`, `operationService.js` | `operations.test.js` | — | Fase 3 |
-| RF-SSH-01 | `configService.js` (`confirmSshConnection`), `sshService.js` | T-BASE passos 10–11 | `evidencias/finalizacao/etapa-2/ubuntu-ssh-operacao.png` | Fase 3 |
+| RF-UI-03 | `ServicesView.jsx`, `LogViewer.jsx` | manual | — | 0091e9e |
+| RF-LOG-01 | `logController.js`, `LogViewer.jsx` | `operations.test.js` (PEND-013/NV-01) | — | 57e8687, 6fc070c |
+| RF-SVC-01/02 | `serviceControlService.js`, `operationService.js` | `operations.test.js` | — | 21e0416 |
+| RF-SSH-01 | `configService.js` (`confirmSshConnection`), `sshService.js` | T-BASE passos 10–11 | `evidencias/finalizacao/etapa-2/ubuntu-ssh-operacao.png` | 3568b59 |
 | RF-OPS-01 | `operationService.js`, `operationController.js` | `operations.test.js` | — | b62b6be |
 | RF-AUD-01 | `correlation.js`, `auditService.js`, `auditSchema.js` | `lab.test.js` (correlação) | — | b62b6be |
 | RF-DNS-01/02 | `dnsService.js`, `infra/console-redes-dns` | T-DNS-01/02, NV-02 | `evidencias/prioridade-2/dns-*` | 6a05b3c, 08de8c1 |
@@ -22,10 +22,10 @@ Versão de referência: tag `entrega-final-n2` (ver README). Testes automatizado
 | RF-VDI-04 | `labService.requestInstance` | `lab.test.js` T-VDI-02 | — | 4ce9cdc |
 | RF-VDI-07 | `labRoutes.js`, `labService.assertAccess`, `agent.ownedVm` | `lab.test.js` T-VDI-04, T-SEG | — | 4ce9cdc |
 | RF-VDI-08 | `agent.js` (`/api/agent/metrics`) | [medições](evidencias/laboratorio/medicoes.md) | pendente | — |
-| RF-NTP-01 | `ntpService.js`, `infra/console-redes-ntp` | `test_ntp_helper.py`, T-EXT-01 | `evidencias/prioridade-2/ntp-*`, `finalizacao/etapa-1/chrony-painel.json` | ce55088, Fase 3 |
-| RF-NTP-02 | `tests/carga/ntp-carga.py`, `ntp-experimento.sh` | [experimento](ntp/experimento.md) | `prioridade-2/experimento-ntp.csv` + fase com carga (pendente) | Fase 3 |
-| RNF-SEG-03 | `infra/provisionar-conta-tecnica.sh`, `console-n2.sudoers`, `console-n2.service` | NV-05 | pendente | Fase 4 |
-| RNF-SEG-01 | `agent.js`, `labService.createAgentClient`, `index.js` | NV-08 | `evidencias/finalizacao/etapa-2/boot-ubuntu-health.png` | Fase 4 |
+| RF-NTP-01 | `ntpService.js`, `infra/console-redes-ntp` | `test_ntp_helper.py`, T-EXT-01 | `evidencias/prioridade-2/ntp-*`, `finalizacao/etapa-1/chrony-painel.json` | ce55088, a48bd30 |
+| RF-NTP-02 | `tests/carga/ntp-carga.py`, `ntp-experimento.sh` | [experimento](ntp/experimento.md) | `prioridade-2/experimento-ntp.csv` + fase com carga (pendente) | 6a11312, 4cf22ca |
+| RNF-SEG-03 | `infra/provisionar-conta-tecnica.sh`, `console-n2.sudoers`, `console-n2.service` | NV-05 | pendente | 1715b0c |
+| RNF-SEG-01 | `agent.js`, `labService.createAgentClient`, `index.js` | NV-08 | `evidencias/finalizacao/etapa-2/boot-ubuntu-health.png` | d19c7ed |
 
-Os hashes “Fase N” correspondem aos commits com o mesmo identificador `[PEND-xxx]` em `git log --oneline`.
+Cada commit cita o identificador `[PEND-xxx]` correspondente (`git log --oneline --grep PEND-0xx`).
 Pendências e limitações explícitas: [CORRECOES.md](CORRECOES.md).
