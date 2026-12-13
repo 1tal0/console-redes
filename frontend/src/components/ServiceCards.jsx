@@ -1,45 +1,31 @@
 import React from 'react';
-import { LoaderCircle } from 'lucide-react';
 
-const SERVICE_ACTIONS = [
-  { action: 'start', label: 'Iniciar' },
-  { action: 'stop', label: 'Parar' },
-  { action: 'restart', label: 'Reiniciar' }
-];
+// Quatro estados distintos (seção 5, p.3), comunicados por texto e símbolo, além da cor.
+export const SERVICE_STATE = {
+  ativo: { icon: '●', label: 'ATIVO', tone: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30' },
+  inativo: { icon: '○', label: 'INATIVO', tone: 'bg-slate-600/30 text-slate-200 border-slate-500' },
+  falha: { icon: '✕', label: 'FALHA', tone: 'bg-rose-500/20 text-rose-300 border-rose-500/30' },
+  'em transição': { icon: '⟳', label: 'EM TRANSIÇÃO', tone: 'bg-sky-500/20 text-sky-300 border-sky-500/30' },
+  desconhecido: { icon: '?', label: 'DESCONHECIDO', tone: 'bg-amber-500/20 text-amber-300 border-amber-500/30' }
+};
 
-export default function ServiceCards({ services, pendingActions = {}, onAction, stale = false, can }) {
+export function ServiceStateBadge({ state }) {
+  const view = SERVICE_STATE[state] || SERVICE_STATE.desconhecido;
+  return (
+    <span className={`inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold rounded-full border ${view.tone}`}>
+      <span aria-hidden="true">{view.icon}</span>{view.label}
+    </span>
+  );
+}
+
+export default function ServiceCards({ services }) {
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
       {Object.entries(services).map(([serviceName, info]) => (
         <div key={serviceName} className="bg-slate-900/60 p-3 rounded-lg border border-slate-700/50 flex flex-col items-center min-w-0 text-center">
           <span className="text-xs font-mono text-slate-400 uppercase mb-2 break-all">{serviceName}</span>
-          <span className={`px-2.5 py-1 text-xs font-semibold rounded-full ${
-            info.state === 'ativo' ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30' : 'bg-red-500/20 text-red-400 border border-red-500/30'
-          }`}>
-            ● {info.state.toUpperCase()}
-          </span>
-          <span className="text-[11px] md:text-[10px] text-slate-500 mt-1 font-mono break-all">{info.subState}</span>
-          {onAction && (
-            <div className="mt-3 flex flex-wrap justify-center gap-1">
-              {SERVICE_ACTIONS.filter(({ action }) => can(`services.${serviceName}.${action}`)).map(({ action, label }) => (
-                <button
-                  key={action}
-                  type="button"
-                  onClick={() => onAction(serviceName, action, label)}
-                  disabled={stale || Boolean(pendingActions[serviceName])
-                    || (info.activeState === 'active' && action === 'start')
-                    || (info.activeState === 'inactive' && action !== 'start')}
-                  aria-busy={pendingActions[serviceName] === action}
-                  className="inline-flex items-center gap-1 text-[10px] px-2 py-1 rounded border border-slate-600 text-slate-200 enabled:hover:bg-slate-700 disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  {pendingActions[serviceName] === action && (
-                    <LoaderCircle aria-hidden="true" className="size-3 animate-spin" />
-                  )}
-                  {label}
-                </button>
-              ))}
-            </div>
-          )}
+          <ServiceStateBadge state={info.state} />
+          <span className="text-[11px] md:text-[10px] text-slate-500 mt-1 font-mono break-all">{info.activeState}/{info.subState}</span>
         </div>
       ))}
     </div>

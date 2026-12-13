@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import api from '../services/api';
 import { formatDateTime } from '../utils/formatDate';
+import { configRequest } from '../services/configRequest';
+import { useConfirmAction } from './ConfirmActionDialog';
 
 const SERVICES = {
   vsftpd: ['vsftpd (FTP)', 'Limite de conexões simultâneas ao servidor FTP.'],
@@ -33,6 +35,7 @@ export default function ServiceConfigPanel({ serviceName, userRole }) {
 
 function ConfigPanel({ serviceName, userRole }) {
   const [name, description] = SERVICES[serviceName];
+  const { confirm, dialog } = useConfirmAction();
   const [data, setData] = useState(null);
   const [draft, setDraft] = useState('');
   const [cursor, setCursor] = useState(null);
@@ -86,23 +89,23 @@ function ConfigPanel({ serviceName, userRole }) {
     const consequence = version
       ? `O arquivo completo salvo antes da versão #${version.version_number} será restaurado.`
       : 'O novo valor será gravado no arquivo de configuração.';
-    if (!window.confirm([
-      `Servidor: 192.168.100.10\nServiço: ${name}`,
-      `Valor anterior → novo valor: ${displayValue(data.value)} → ${displayValue(desired)}`,
-      `${consequence} O estado atual será salvo em backup. O serviço passará por validação e será recarregado, reiniciado ou iniciado conforme necessário.`,
-      'Confirma a operação?'
-    ].join('\n\n'))) return;
+    if (!(await confirm({
+      server: 'Debian-Server (192.168.100.10)',
+      target: `${name} · ${data.parameter.key}: ${displayValue(data.value)} → ${displayValue(desired)}`,
+      action: version ? 'Restaurar configuração' : 'Aplicar configuração',
+      consequence: `${consequence} O estado atual será salvo em backup, a sintaxe será validada antes da aplicação e o serviço será recarregado ou reiniciado (breve indisponibilidade).${serviceName === 'ssh' ? ' Em seguida, uma nova conexão SSH por chave é testada; se falhar, a versão anterior é restaurada.' : ''}`
+    }))) return;
 
     setFeedback(null);
     setWorking(version ? 'Restaurando e validando a configuração…' : 'Aplicando e validando a configuração…');
     try {
       const options = { timeout: REQUEST_TIMEOUT };
       const { data: result } = version
-        ? await api.post(`${url}/restore/${version.id}`, null, options)
-        : await api.put(url, { value }, options);
+        ? await configRequest({ method: 'post', url: `${url}/restore/${version.id}`, ...options })
+        : await configRequest({ method: 'put', url, data: { value }, ...options });
       setFeedback({
         success: true,
-        text: `Concluído. Versão #${result.version.version_number} registrada. Estado verificado: ${describeState(result.state)}.`
+        text: `Concluído. Versão #${result.version.version_number} registrada. Estado verificado: ${describeState(result.state)}.${result.newConnectionVerified ? ' Nova conexão SSH por chave confirmada.' : ''}`
       });
     } catch (error) {
       const { error: message, versionId } = error.response?.data || {};
@@ -122,6 +125,7 @@ function ConfigPanel({ serviceName, userRole }) {
 
   return (
     <section className="space-y-4 rounded-xl border border-slate-700 bg-slate-800 p-4 md:p-5">
+      {dialog}
       <header className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 className="font-bold text-slate-100">{name}</h2>
