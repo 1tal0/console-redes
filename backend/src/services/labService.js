@@ -505,8 +505,20 @@ function createLabService(options = {}) {
 
   // Prontidão: VM em execução, primeiro boot concluído, endereço na rede lab e RDP aceitando conexão.
   async function probeReadiness(task, instance) {
-    const status = await callAgent(`/api/agent/vms/${encodeURIComponent(instance.name)}/status`, {
-      method: 'POST', timeoutMs: 15000, body: { uuid: instance.uuid, owner: owner(instance) } });
+    let status;
+    try {
+      status = await callAgent(`/api/agent/vms/${encodeURIComponent(instance.name)}/status`, {
+        method: 'POST', timeoutMs: 15000, body: { uuid: instance.uuid, owner: owner(instance) } });
+    } catch (error) {
+      // Durante o boot a consulta pode falhar de forma transitória: aguarda até o limite de prontidão.
+      const elapsed = (now() - Date.parse(task.step_started_at || task.created_at)) / 1000;
+      if (error.kind === 'http' && elapsed <= config.readyTimeoutSeconds) {
+        await run('UPDATE lab_instances SET waiting_reason = ? WHERE id = ?', [`Aguardando o convidado: ${error.message}`, instance.id]);
+        return;
+      }
+      throw error;
+    }
+    await run('UPDATE lab_instances SET waiting_reason = NULL WHERE id = ?', [instance.id]);
     let leases = [];
     try { leases = await listLeases(); } catch { /* Kea indisponível: tenta o endereço do Guest Additions */ }
     const ip = status.vmState === 'running' || status.state === 'running' ? discoverAddress(status, leases, now() / 1000) : null;
@@ -668,6 +680,7 @@ function createLabService(options = {}) {
     } catch (error) {
       if (error.kind === 'timeout') return markUnknown(task, instance, error);
       if (error.kind === 'http' && error.agentStatus === 409 && /andamento/.test(error.message)) return; // aguarda o agente
+      if (error.kind === 'http' && error.agentStatus === 503) return; // condição transitória no host: tenta no próximo ciclo
       if (error.kind === 'unreachable') {
         // Sem comunicação não há conclusão sobre o host: a tarefa aguarda o agente.
         if (task.state === 'running' && ['cloning', 'configuring', 'starting', 'deleting', 'acpi'].includes(task.step)) {
@@ -700,11 +713,13 @@ function createLabService(options = {}) {
 
   async function refreshInstances(inventory) {
     const managed = new Map((inventory?.managedVms || []).map(vm => [vm.name, vm]));
+    const unreadable = new Set(inventory?.unreadableLabVms || []);
     const rows = await all(`SELECT i.* FROM lab_instances i WHERE i.state IN ('AVAILABLE','STARTING','STOPPED')
       AND NOT EXISTS (SELECT 1 FROM lab_tasks t WHERE t.instance_id = i.id AND t.state IN ('requested','running','unknown'))`);
     for (const instance of rows) {
       if (!inventory) continue; // falta de comunicação não significa VM parada
       const vm = managed.get(instance.name);
+      if (!vm && unreadable.has(instance.name)) continue; // presente no host, leitura transitória falhou
       if (!vm) {
         // Ausência só é conclusiva em duas leituras consecutivas do inventário.
         const misses = (missing.get(instance.id) || 0) + 1;

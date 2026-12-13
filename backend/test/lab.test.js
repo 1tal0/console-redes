@@ -263,3 +263,23 @@ test('T-VDI-02: sem memória física livre no host a solicitação espera e não
   assert.match(row.waiting_reason, /Aguardando memória do host/);
   assert.equal(vbox.calls.filter(args => args[0] === 'clonevm').length, 0, 'nenhuma clonagem sem memória');
 });
+
+test('T-VDI-01 (regressão real): falha transitória ao ler propriedades durante o boot não derruba a VM', async t => {
+  const vbox = createFakeVBox();
+  let failures = 0;
+  vbox.hooks.before = async args => {
+    // Reproduz o observado no host: logo após o startvm, "guestproperty enumerate" falha por alguns ciclos.
+    if (args[0] === 'guestproperty' && args[1] === 'enumerate' && vbox.vms.get(args[2])?.state === 'running' && failures < 3) {
+      failures += 1;
+      throw new Error('VBoxManage guestproperty enumerate falhou: VM em inicialização');
+    }
+  };
+  const ctx = await setup(t, { vbox });
+  const owner = await user('admin', 'boot-admin');
+  const res = await request('POST', '/instances', owner.token, { profileId: 'micro', requestId: 'req-boot-00001' });
+  await settle(ctx.service, 10);
+  const [row] = await query('SELECT state, error FROM lab_instances WHERE id = ?', [res.data.instance.id]);
+  assert.equal(failures, 3, 'as falhas transitórias ocorreram');
+  assert.equal(row.state, 'AVAILABLE', row.error);
+  assert.equal([...vbox.vms.keys()].filter(name => name.startsWith('LAB-')).length, 1);
+});

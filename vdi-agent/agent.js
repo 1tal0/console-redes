@@ -115,12 +115,13 @@ function createAgent({ runVBox, catalog, token, allowedIp, version = '2.0.0', di
     }
   }
 
+  // Falha ao ler as propriedades (ex.: VM no instante do boot) é transitória: nunca vira "VM sem marcador".
   async function guestProps(name) {
     try {
       const { stdout } = await runVBox(['guestproperty', 'enumerate', name]);
       return parseGuestProperties(stdout);
     } catch {
-      return {};
+      throw agentError(503, 'Propriedades da VM indisponíveis no momento; tente novamente.');
     }
   }
 
@@ -194,8 +195,15 @@ function createAgent({ runVBox, catalog, token, allowedIp, version = '2.0.0', di
     const registered = parseVmList(allOut);
     const managed = [];
     const unmanagedLab = [];
+    const unreadable = [];
     for (const { name } of registered.filter(vm => NAME.test(vm.name))) {
-      const vm = await describe(name);
+      let vm;
+      try {
+        vm = await describe(name);
+      } catch {
+        unreadable.push(name); // registrada, mas propriedades ilegíveis agora: presente, sem conclusão
+        continue;
+      }
       if (vm?.managed) managed.push(vm); else unmanagedLab.push(name);
     }
     const images = [];
@@ -216,7 +224,7 @@ function createAgent({ runVBox, catalog, token, allowedIp, version = '2.0.0', di
         freeDiskGb, vboxVersion: versionOut.trim(), agentVersion: version,
         sampledAt: new Date(clock.now()).toISOString()
       },
-      images, managedVms: managed, unmanagedLabVms: unmanagedLab
+      images, managedVms: managed, unmanagedLabVms: unmanagedLab, unreadableLabVms: unreadable
     };
   }));
 
@@ -352,10 +360,14 @@ function createAgent({ runVBox, catalog, token, allowedIp, version = '2.0.0', di
     const { operationId } = req.params;
     if (!OPERATION.test(operationId)) throw agentError(400, 'Operação inválida.');
     const { stdout } = await runVBox(['list', 'vms']);
+    let unreadable = false;
     for (const { name } of parseVmList(stdout).filter(vm => NAME.test(vm.name))) {
-      const vm = await describe(name);
+      let vm;
+      try { vm = await describe(name); } catch { unreadable = true; continue; }
       if (vm?.managed && vm.operationId === operationId) return { found: true, vm, inProgress: locks.has(name) };
     }
+    // Sem conclusão possível se alguma VM do laboratório estava ilegível: o backend aguarda.
+    if (unreadable) throw agentError(503, 'Há VMs do laboratório com propriedades ilegíveis; reconcilie novamente.');
     return { found: false, inProgress: [...locks].length > 0 && req.query.name ? locks.has(String(req.query.name)) : false };
   }));
 
