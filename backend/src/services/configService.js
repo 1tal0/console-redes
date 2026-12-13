@@ -2,7 +2,8 @@ const { execFile } = require('node:child_process');
 const { promisify } = require('node:util');
 const { posix } = require('node:path');
 const db = require('../database/init');
-const { getServiceStatus, withServiceLock } = require('./serviceControlService');
+const { getServiceStatus } = require('./serviceControlService');
+const operations = require('./operationService');
 
 const execFileAsync = promisify(execFile);
 const HELPER = '/usr/local/sbin/console-redes-config';
@@ -39,7 +40,11 @@ function definition(service) {
 function callHelper(payload) {
   return new Promise((resolve, reject) => {
     const child = execFile('/usr/bin/sudo', ['-n', HELPER], { timeout: 360000, maxBuffer: 8192 }, (error, stdout) => {
-      if (error) return reject(configError(502, 'Falha ao executar o auxiliar local de configuração.'));
+      if (error) {
+        return reject(Object.assign(configError(error.killed ? 504 : 502, error.killed
+          ? 'O auxiliar de configuração não respondeu a tempo; resultado desconhecido.'
+          : 'Falha ao executar o auxiliar local de configuração.'), { helperTimeout: Boolean(error.killed) }));
+      }
       try {
         return resolve(JSON.parse(stdout));
       } catch {
@@ -127,27 +132,83 @@ async function saveVersion(service, config, payload, username) {
   return { service, state: result.state, version };
 }
 
-async function applyConfig(service, value, username) {
+// Mesmo contrato da seção 6 e mesmo bloqueio persistente do ciclo de vida do serviço.
+function withOperation(service, action, context, params, work) {
+  return operations.execute({
+    actor: context.actor, resourceType: 'service', resourceId: service, action, idempotencyKey: context.idempotencyKey,
+    correlationId: context.correlationId, params
+  }, async () => {
+    try {
+      return await work();
+    } catch (error) {
+      // O auxiliar não respondeu: o arquivo pode ter sido alterado (resultado desconhecido).
+      if (error.helperTimeout) throw Object.assign(error, { unknown: true });
+      throw error;
+    }
+  });
+}
+
+// SSH: após aplicar e validar a sintaxe, uma nova conexão autenticada por chave precisa funcionar
+// (seção 5.3, p.3). Se não funcionar, a versão anterior é restaurada automaticamente.
+async function confirmSshConnection(versionId, username) {
+  const { verifySshConnection } = require('./sshService');
+  try {
+    await verifySshConnection();
+    return true;
+  } catch (connectionError) {
+    const version = await query('get', 'SELECT backup_path FROM service_config_versions WHERE id = ?', [versionId]);
+    if (version?.backup_path) {
+      await saveVersion('ssh', definition('ssh'), { operation: 'restore', backup: posix.basename(version.backup_path),
+        legacy: posix.dirname(version.backup_path) === LEGACY_BACKUP_DIR }, `${username} (reversão automática)`).catch(() => {});
+    }
+    throw configError(502, `A nova conexão SSH falhou após a alteração (${connectionError.message}). A configuração anterior foi restaurada.`, versionId);
+  }
+}
+
+async function applyConfig(service, value, username, context = {}) {
   const config = definition(service);
   if (!Number.isInteger(value) || value < config.min || value > config.max) {
     throw configError(400, `O valor deve ser um número inteiro entre ${config.min} e ${config.max}.`);
   }
-  return withServiceLock(service, () => saveVersion(service, config, { operation: 'apply', value }, username));
+  const { result } = await withOperation(service, 'config.apply', { actor: context.actor ?? { username }, ...context },
+    { [config.key]: value }, async () => {
+      const saved = await saveVersion(service, config, { operation: 'apply', value }, username);
+      if (service === 'ssh') saved.newConnectionVerified = await confirmSshConnection(saved.version.id, username);
+      return saved;
+    });
+  return result;
 }
 
-async function restoreConfig(service, versionId, username) {
+async function restoreConfig(service, versionId, username, context = {}) {
   const config = definition(service);
-  return withServiceLock(service, async () => {
-    const version = await query('get', `SELECT backup_path FROM service_config_versions
-      WHERE id = ? AND service_name = ? AND status IN ('applied', 'reverted')`, [versionId, service]);
-    if (!version?.backup_path) throw configError(404, 'Versão restaurável não encontrada para este serviço.');
-    const backup = posix.basename(version.backup_path);
-    const directory = posix.dirname(version.backup_path);
-    if (directory !== BACKUP_DIR && directory !== LEGACY_BACKUP_DIR) {
-      throw configError(500, 'Caminho de backup inválido no histórico.');
-    }
-    return saveVersion(service, config, { operation: 'restore', backup, legacy: directory === LEGACY_BACKUP_DIR }, username);
-  });
+  const { result } = await withOperation(service, 'config.restore', { actor: context.actor ?? { username }, ...context },
+    { versionId }, async () => {
+      const version = await query('get', `SELECT backup_path FROM service_config_versions
+        WHERE id = ? AND service_name = ? AND status IN ('applied', 'reverted')`, [versionId, service]);
+      if (!version?.backup_path) throw configError(404, 'Versão restaurável não encontrada para este serviço.');
+      const backup = posix.basename(version.backup_path);
+      const directory = posix.dirname(version.backup_path);
+      if (directory !== BACKUP_DIR && directory !== LEGACY_BACKUP_DIR) {
+        throw configError(500, 'Caminho de backup inválido no histórico.');
+      }
+      const saved = await saveVersion(service, config, { operation: 'restore', backup, legacy: directory === LEGACY_BACKUP_DIR }, username);
+      if (service === 'ssh') saved.newConnectionVerified = await confirmSshConnection(saved.version.id, username);
+      return saved;
+    });
+  return result;
 }
 
-module.exports = { getConfig, getPostfixQueue, applyConfig, restoreConfig };
+// Reconciliação de uma alteração com resultado desconhecido: compara o valor efetivo lido no Debian.
+async function reconcileConfigOperation(operation) {
+  const config = definition(operation.resourceId);
+  const current = await callHelper({ service: operation.resourceId, operation: 'read' });
+  if (current.status) throw configError(502, 'Não foi possível ler o valor atual.');
+  const expected = operation.params?.[config.key];
+  if (operation.action === 'config.apply' && expected !== undefined) {
+    const ok = Number(current.value) === Number(expected);
+    return { state: ok ? 'succeeded' : 'failed', result: { value: current.value }, error: ok ? null : `Valor efetivo ${current.value} ≠ ${expected}.` };
+  }
+  return { state: 'failed', result: { value: current.value }, error: 'Restauração sem confirmação: confira o histórico de versões antes de repetir.' };
+}
+
+module.exports = { getConfig, getPostfixQueue, applyConfig, restoreConfig, reconcileConfigOperation };

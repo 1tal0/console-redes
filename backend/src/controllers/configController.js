@@ -10,7 +10,7 @@ function errorResponse(error, res) {
   const message = error.status ? error.message : 'Erro ao consultar ou gravar configurações.';
   res.locals.auditReason = error.versionId ? `Versão #${error.versionId}: ${message}` : message;
   res.locals.completeConfigAudit?.(status);
-  return res.status(status).json({ error: message, versionId: error.versionId });
+  return res.status(status).json({ error: message, versionId: error.versionId, operation: error.operation });
 }
 
 async function readConfig(req, res) {
@@ -33,11 +33,17 @@ async function queue(req, res) {
   }
 }
 
+function context(req) {
+  return { actor: req.user, idempotencyKey: req.headers['idempotency-key'], correlationId: req.correlationId };
+}
+
 async function mutate(res, operation) {
   res.locals.deferConfigAudit = true;
   try {
     const result = await operation();
-    res.locals.auditReason = `Versão ${result.version.version_number} (ID ${result.version.id}).`;
+    res.locals.auditReason = `Versão ${result.version.version_number} (ID ${result.version.id}).${result.newConnectionVerified ? ' Nova conexão SSH confirmada.' : ''}`;
+    res.locals.auditDiff = JSON.stringify({ antes: result.version.previous_value, depois: result.version.applied_value,
+      parametro: result.version.parameter_key });
     res.locals.completeConfigAudit?.(201);
     return res.status(201).json(result);
   } catch (error) {
@@ -49,13 +55,13 @@ function updateConfig(req, res) {
   if (!req.body || Object.keys(req.body).length !== 1 || !Object.hasOwn(req.body, 'value')) {
     return res.status(400).json({ error: 'Envie somente o campo numérico value.' });
   }
-  return mutate(res, () => applyConfig(req.params.service, req.body.value, req.user.username));
+  return mutate(res, () => applyConfig(req.params.service, req.body.value, req.user.username, context(req)));
 }
 
 function restoreVersion(req, res) {
   const id = positiveId(req.params.versionId);
   if (!id) return res.status(400).json({ error: 'ID de versão inválido.' });
-  return mutate(res, () => restoreConfig(req.params.service, id, req.user.username));
+  return mutate(res, () => restoreConfig(req.params.service, id, req.user.username, context(req)));
 }
 
 module.exports = { readConfig, queue, updateConfig, restoreVersion };

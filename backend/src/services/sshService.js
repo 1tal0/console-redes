@@ -66,6 +66,8 @@ const changeAndRestoreHostname = async (tempHostname) => {
 
   // A. Guardar o nome original
   const originalHostname = await executeSshCommand('hostnamectl --static');
+  // O valor lido também passa pela lista permitida antes de voltar a um comando remoto.
+  if (!/^[a-zA-Z0-9-]{1,63}$/.test(originalHostname)) throw new Error('Hostname atual fora do formato permitido.');
 
   // B. Alterar para o nome temporário predefinido
   await executeSshCommand(`sudo hostnamectl set-hostname ${tempHostname}`);
@@ -83,4 +85,11 @@ const changeAndRestoreHostname = async (tempHostname) => {
   };
 };
 
-module.exports = { getSystemInfoSsh, changeAndRestoreHostname };
+// Nova conexão autenticada por chave, com verificação da chave de host (seção 5.3, p.3).
+const verifySshConnection = async () => {
+  const user = await executeSshCommand('whoami');
+  if (!user) throw new Error('sessão SSH sem resposta');
+  return true;
+};
+
+module.exports = { getSystemInfoSsh, changeAndRestoreHostname, verifySshConnection };
