@@ -1,35 +1,34 @@
 const si = require('systeminformation');
 const axios = require('axios');
-const { SERVICES, getServiceStatus } = require('./serviceControlService');
+const { SERVICES, safeStatus } = require('./serviceControlService');
 
 const getServicesStatus = async () => {
-  const entries = await Promise.all(SERVICES.map(async (serviceName) => {
-    try {
-      return [serviceName, await getServiceStatus(serviceName)];
-    } catch {
-      return [serviceName, { state: 'falha', activeState: 'unknown', subState: 'erro' }];
-    }
-  }));
+  // Falha na consulta = estado desconhecido, nunca "falha" nem "parado" (seção 5, p.3).
+  const entries = await Promise.all(SERVICES.map(async serviceName => [serviceName, await safeStatus(serviceName)]));
   return Object.fromEntries(entries);
 };
 
-// Mede a latência e o código de resposta HTTP do Apache
+// Latência = tempo de uma requisição HTTP GET completa do backend (Debian) ao Apache local.
+// Não representa a latência de toda a aplicação nem a do navegador (seção 6, p.4).
+const LATENCY_URL = process.env.LATENCY_URL || 'http://192.168.100.10/';
 const checkHttpLatency = async () => {
   const start = Date.now();
   try {
-    const response = await axios.get('http://192.168.100.10/', { timeout: 3000 });
+    const response = await axios.get(LATENCY_URL, { timeout: 3000 });
     const duration = Date.now() - start;
     return {
       status: 'online',
       code: response.status,
-      latencyMs: duration
+      latencyMs: duration,
+      measured: `HTTP GET ${LATENCY_URL} a partir do backend (Debian)`
     };
   } catch (error) {
     const duration = Date.now() - start;
     return {
       status: 'erro',
-      code: error.response ? error.response.status : 500,
-      latencyMs: duration
+      code: error.response ? error.response.status : null,
+      latencyMs: duration,
+      measured: `HTTP GET ${LATENCY_URL} a partir do backend (Debian)`
     };
   }
 };
@@ -50,6 +49,7 @@ const getFullMetrics = async () => {
 
   return {
     timestamp: new Date().toISOString(),
+    source: { host: 'Debian-Server (backend)', collector: 'systeminformation (Node.js) + systemctl show', cpu: 'carga média desde a coleta anterior, %', memory: 'MiB (memória ativa)', disk: 'GB, partição /', uptime: 'segundos desde o boot' },
     uptime: Math.floor(time.uptime), // Uptime em segundos
     cpu: {
       usagePercent: Math.round(cpu.currentLoad)
