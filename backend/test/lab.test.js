@@ -1,159 +1,251 @@
+// Testes automatizados do laboratório (T-VDI-02, T-VDI-03, T-VDI-04, T-SEG) com o agente real
+// (vdi-agent/agent.js) sobre HTTP local e um VBoxManage simulado. Não substituem a evidência real.
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const crypto = require('node:crypto');
+const http = require('node:http');
 const { EventEmitter, once } = require('node:events');
-const fs = require('node:fs/promises');
-const os = require('node:os');
 const path = require('node:path');
 const sqlite = require('sqlite3');
 
-test('Laboratório protege as rotas preserva a fila e registra o histórico e a auditoria de VMs', async t => {
-  Object.assign(process.env, {
-    JWT_SECRET: require('node:crypto').randomBytes(32).toString('hex'),
-    FTP_USER: 'test', FTP_PASS: require('node:crypto').randomUUID()
+Object.assign(process.env, {
+  JWT_SECRET: crypto.randomBytes(32).toString('hex'),
+  FTP_USER: 'test', FTP_PASS: crypto.randomUUID(),
+  LAB_CREDENTIAL_KEY: crypto.randomBytes(32).toString('hex'),
+  VDI_STATE_PATH: path.join(require('node:os').tmpdir(), `inexistente-${crypto.randomUUID()}.json`)
+});
+const database = new sqlite.Database(':memory:');
+sqlite.Database = function () { return database; };
+
+const { createAgent } = require('../../vdi-agent/agent');
+const { createFakeVBox } = require('./helpers/fakeVBox');
+const catalog = require('../../infra/base-image/catalogo.json');
+const { createLabService, createAgentClient, setLabService } = require('../src/services/labService');
+const { issueSession } = require('../src/services/sessionService');
+const router = require('../src/routes/labRoutes');
+const { auditRequest } = require('../src/middleware/auditMiddleware');
+const { correlation } = require('../src/middleware/correlation');
+
+const query = (sql, args = []) => new Promise((resolve, reject) =>
+  database.all(sql, args, (err, rows) => err ? reject(err) : resolve(rows)));
+
+async function user(role, username, permissions = []) {
+  await query('INSERT INTO users(name,username,password,role,permissions_json) VALUES(?,?,?,?,?)',
+    ['Teste', username, 'hash', role, JSON.stringify(permissions)]);
+  const [row] = await query('SELECT * FROM users WHERE username=?', [username]);
+  const { publicUser } = require('../src/services/permissions');
+  return { row, user: publicUser(row), token: await issueSession(row, 'test') };
+}
+
+async function request(method, url, bearer, body) {
+  const req = { method, url, path: `/lab${url}`, headers: bearer ? { authorization: `Bearer ${bearer}` } : {}, body };
+  const res = Object.assign(new EventEmitter(), {
+    locals: {}, statusCode: 200, headers: {},
+    set(key, value) { this.headers[key] = value; return this; },
+    status(value) { this.statusCode = value; return this; },
+    json(value) { this.data = value; this.emit('finish'); return this; }
   });
-  const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'console-lab-'));
-  process.env.VDI_STATE_PATH = path.join(directory, 'state.json');
-  process.env.AUDIT_LOG_PATH = path.join(directory, 'audit.log');
-  process.env.VDI_MAX_ACTIVE_VMS = '1';
+  const finished = once(res, 'finish');
+  correlation(req, res, () => auditRequest(req, res, () => router.handle(req, res, assert.ifError)));
+  await finished;
+  return res;
+}
 
-  let reconcile;
-  const setTimeout = globalThis.setTimeout;
-  t.mock.method(globalThis, 'setTimeout', (callback, delay, ...args) => {
-    if (delay !== 10000) return setTimeout(callback, delay, ...args);
-    reconcile = callback;
-    return { unref() {} };
-  });
+async function setup(t, { vbox = createFakeVBox(), leases = [], probe = async () => true, config = {} } = {}) {
+  const token = crypto.randomBytes(24).toString('hex');
+  const agent = createAgent({ runVBox: vbox.runVBox, catalog, token, allowedIp: '192.168.56.10' });
+  const server = http.createServer(agent);
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  t.after(() => { agent.close(); server.close(); });
+  const origin = `http://127.0.0.1:${server.address().port}`;
+  let clientTimeout = null;
+  const client = createAgentClient(origin, token, { allowHttp: true });
+  const callAgent = (endpoint, options = {}) => client(endpoint, clientTimeout ? { ...options, timeoutMs: clientTimeout(endpoint, options) ?? options.timeoutMs } : options);
+  const make = () => createLabService({ catalog, callAgent, probeRdp: probe, listLeases: async () => leases, manual: true,
+    config: { maxVms: 2, maxVcpu: 4, maxRamMb: 3072, hostMarginMb: 0, ...config } });
+  const service = make();
+  setLabService(service);
+  await service.ensureSchema();
+  for (const table of ['lab_tasks', 'lab_reservations', 'lab_transitions', 'lab_instances', 'lab_quotas']) await query(`DELETE FROM ${table}`);
+  return { vbox, service, make, setClientTimeout: fn => { clientTimeout = fn; }, origin, token };
+}
 
-  let failDeletion = false;
-  let failProvision = false;
-  let releaseDelete;
-  const pendingDelete = new Promise(resolve => { releaseDelete = resolve; });
-  t.mock.method(globalThis, 'fetch', async (url, options) => {
-    if (options.method === 'DELETE') {
-      await pendingDelete;
-      if (failDeletion) return { ok: false, status: 503, json: async () => ({}) };
-    }
-    if (failProvision && url.endsWith('/provision')) {
-      return { ok: false, status: 503, json: async () => ({}) };
-    }
-    return { ok: true, json: async () => ({ uuid: 'vm-test' }) };
-  });
+async function settle(service, rounds = 6) {
+  for (let i = 0; i < rounds; i += 1) await service.tick();
+}
 
-  const database = new sqlite.Database(':memory:');
-  t.mock.method(sqlite, 'Database', function () { return database; });
-  t.after(async () => {
-    releaseDelete();
-    await new Promise((resolve, reject) => database.close(err => err ? reject(err) : resolve()));
-    for (const name of await fs.readdir(directory)) await fs.unlink(path.join(directory, name));
-    await fs.rmdir(directory);
-  });
-  const router = require('../src/routes/labRoutes');
-  const service = require('../src/services/labService');
-  const { auditRequest } = require('../src/middleware/auditMiddleware');
-  const query = (sql, args = []) => new Promise((resolve, reject) =>
-    database.all(sql, args, (err, rows) => err ? reject(err) : resolve(rows)));
-  const { issueSession } = require('../src/services/sessionService');
-
-  async function token(role) {
-    const username = `lab-test-${role}`;
-    await query('INSERT INTO users(name,username,password,role) VALUES(?,?,?,?)', ['Test', username, 'unused', role]);
-    const [row] = await query('SELECT * FROM users WHERE username=?', [username]);
-    return issueSession(row, 'test');
-  }
-
-  async function request(method, url, bearer, body) {
-    const headers = bearer ? { authorization: `Bearer ${bearer}` } : {};
-    const req = { method, url, path: `/lab${url}`, headers, body };
-    const res = Object.assign(new EventEmitter(), {
-      locals: {},
-      statusCode: 200,
-      status(value) { this.statusCode = value; return this; },
-      json(value) { this.data = value; this.emit('finish'); },
-    });
-    const finished = once(res, 'finish');
-    auditRequest(req, res, () => router.handle(req, res, assert.ifError));
-    await finished;
-    return res;
-  }
-
-  const reader = await token('leitor');
-  const admin = await token('admin');
+test('T-SEG: leitor e operador sem permissão recebem 403 e a recusa é auditada', async t => {
+  await setup(t);
+  const reader = await user('leitor', 'seg-leitor');
+  const operator = await user('operador', 'seg-op-sem-lab', ['ftp.read']);
   assert.equal((await request('GET', '/overview')).statusCode, 401);
-  assert.equal((await request('GET', '/history')).statusCode, 401);
-  assert.equal((await request('GET', '/history', reader)).statusCode, 403);
-  assert.equal((await request('POST', '/provision', reader)).statusCode, 403);
-  assert.equal((await request('GET', '/overview', admin)).statusCode, 200);
-  assert.equal((await request('POST', '/provision', admin, { profileId: 'constructor' })).statusCode, 400);
-  assert.equal((await request('POST', '/provision', admin, { ttlMinutes: 241 })).statusCode, 400);
+  assert.equal((await request('GET', '/overview', reader.token)).statusCode, 403);
+  assert.equal((await request('POST', '/instances', reader.token, { profileId: 'micro', requestId: 'req-leitor-01' })).statusCode, 403);
+  assert.equal((await request('POST', '/instances', operator.token, { profileId: 'micro', requestId: 'req-op-0001' })).statusCode, 403);
+  await new Promise(resolve => setImmediate(resolve));
+  const denied = await query("SELECT * FROM audit_events WHERE module='Laboratório' AND outcome='negado'");
+  assert.ok(denied.length >= 3);
+  assert.ok(denied.every(row => row.correlation_id));
+});
 
-  const first = await request('POST', '/provision', admin, { ownerUsername: 'aluno' });
+test('T-VDI-01/02/04: fluxo completo, idempotência, cota, proprietário e identidade própria', async t => {
+  const { vbox, service } = await setup(t);
+  const perms = ['lab.read', 'lab.provision', 'lab.power', 'lab.delete'];
+  const a = await user('operador', 'vdi-ana', perms);
+  const b = await user('operador', 'vdi-bruno', perms);
+
+  // Idempotência: a mesma solicitação não cria outra VM.
+  const first = await request('POST', '/instances', a.token, { profileId: 'micro', requestId: 'req-ana-000001' });
   assert.equal(first.statusCode, 202);
-  assert.equal(first.data.requestedBy, 'lab-test-admin');
-  await new Promise(resolve => setImmediate(resolve));
-  assert.equal((await service.getOverview()).instances[0].state, 'RUNNING');
+  const again = await request('POST', '/instances', a.token, { profileId: 'micro', requestId: 'req-ana-000001' });
+  assert.equal(again.statusCode, 200);
+  assert.equal(again.data.replay, true);
+  assert.equal(again.data.instance.id, first.data.instance.id);
+  // Cota por usuário (padrão: 1 VM).
+  const over = await request('POST', '/instances', a.token, { profileId: 'micro', requestId: 'req-ana-000002' });
+  assert.equal(over.statusCode, 409);
+  assert.match(over.data.error, /Cota do usuário/);
+  // Antes da prontidão não há dados de conexão.
+  const early = await request('GET', `/instances/${first.data.instance.id}/connection`, a.token);
+  assert.equal(early.statusCode, 409);
 
-  const power = await request('POST', `/vms/${first.data.instanceName}/power`, admin, { action: 'acpipowerbutton' });
-  assert.equal(power.statusCode, 200);
+  await settle(service);
+  let mine = (await request('GET', '/overview', a.token)).data;
+  const vm = mine.instances[0];
+  assert.equal(vm.state, 'AVAILABLE');
+  assert.ok(vm.uuid && vm.ip && vm.rdpReady && vm.readySeconds !== null);
+  assert.equal(vbox.calls.filter(args => args[0] === 'clonevm').length, 1, 'uma única clonagem');
+  const clone = vbox.vms.get(vm.name);
+  assert.equal(clone.cpus, 1);
+  assert.equal(clone.memory, 1024);
+  assert.equal(clone.props['/Lab/Owner'], 'vdi-ana');
+  assert.equal(clone.props['/Lab/ManagedBy'], 'console-n2');
+  assert.equal(clone.props['/Lab/Password'], undefined, 'credencial temporária removida após o primeiro boot');
+  assert.notEqual(clone.mac1, vbox.vms.get('BASE-LINUX-v1').mac1);
 
-  const deletion = request('DELETE', `/vms/${first.data.instanceName}`, admin);
-  const second = await request('POST', '/provision', admin);
+  // Outro operador não vê nem age sobre a instância.
+  const otherView = (await request('GET', '/overview', b.token)).data;
+  assert.equal(otherView.instances.length, 0);
+  assert.equal((await request('GET', `/instances/${vm.id}/connection`, b.token)).statusCode, 403);
+  assert.equal((await request('DELETE', `/instances/${vm.id}`, b.token)).statusCode, 403);
+
+  const conn = await request('GET', `/instances/${vm.id}/connection`, a.token);
+  assert.equal(conn.statusCode, 200);
+  assert.equal(conn.data.port, 3389);
+  assert.match(conn.data.password, /^[A-Za-z0-9]{20}$/);
+
+  // Segunda instância (outro dono): identidade distinta.
+  const second = await request('POST', '/instances', b.token, { profileId: 'power', requestId: 'req-bruno-0001' });
   assert.equal(second.statusCode, 202);
-  assert.deepEqual((await service.getOverview()).queue.map(job => job.id), [second.data.id]);
-  releaseDelete();
-  assert.equal((await deletion).statusCode, 200);
-  await new Promise(resolve => setImmediate(resolve));
-  assert.deepEqual((await service.getOverview()).instances.map(vm => [vm.id, vm.state]), [[second.data.id, 'RUNNING']]);
+  await settle(service);
+  const vmB = (await request('GET', '/overview', b.token)).data.instances[0];
+  assert.equal(vmB.state, 'AVAILABLE');
+  const cloneB = vbox.vms.get(vmB.name);
+  assert.notEqual(cloneB.uuid, clone.uuid);
+  assert.notEqual(cloneB.mac1, clone.mac1);
+  assert.notEqual(cloneB.guestHostname, clone.guestHostname);
+  assert.notEqual(cloneB.machineId, clone.machineId);
+  assert.equal(cloneB.cpus, 2);
 
-  let history = (await request('GET', '/history', admin)).data.instances;
-  const manual = history.find(vm => vm.id === first.data.id);
-  assert.equal(manual.closureType, 'MANUAL');
-  assert.equal(manual.closedBy, 'lab-test-admin');
-  assert.ok(Date.parse(manual.closedAt) >= Date.parse(manual.provisionedAt));
-  assert.equal(manual.ownerUsername, 'aluno');
-  assert.equal(manual.profileId, 'micro');
+  // Capacidade global (2 VMs): terceira solicitação recusada.
+  const admin = await user('admin', 'vdi-admin');
+  const full = await request('POST', '/instances', admin.token, { profileId: 'micro', requestId: 'req-admin-0001' });
+  assert.equal(full.statusCode, 409);
+  assert.match(full.data.error, /Capacidade/);
 
-  const state = JSON.parse(await fs.readFile(process.env.VDI_STATE_PATH, 'utf8'));
-  state.instances.find(vm => vm.id === second.data.id).expiresAt = new Date(0).toISOString();
-  state.instances.push({ id: 'legacy', instanceName: 'LAB-LEGACY', state: 'DELETED', updatedAt: '2025-01-01T00:00:00.000Z' });
-  await fs.writeFile(process.env.VDI_STATE_PATH, JSON.stringify(state));
-  failDeletion = true;
-  await reconcile();
-  await reconcile();
-  assert.equal((await service.getOverview()).quotas.activeCount, 1);
+  // Desligar libera CPU/RAM; o disco (instância) continua contado.
+  assert.equal((await request('POST', `/instances/${vm.id}/stop`, a.token)).statusCode, 202);
+  await settle(service);
+  mine = (await request('GET', '/overview', a.token)).data;
+  assert.equal(mine.instances[0].state, 'STOPPED');
+  assert.equal(mine.quota.usedRamMb, 0);
+  assert.equal(mine.quota.usedVms, 1);
 
-  failDeletion = false;
-  await reconcile();
-  assert.deepEqual((await service.getOverview()).instances, []);
-  history = (await request('GET', '/history', admin)).data.instances;
-  const expired = history.find(vm => vm.id === second.data.id);
-  assert.equal(expired.closureType, 'TTL');
-  assert.equal(expired.closedBy, 'SYSTEM');
-  assert.ok(expired.closedAt);
-  assert.equal(history.find(vm => vm.id === 'legacy').closureType, 'UNKNOWN');
+  // Exclusão controlada pelo proprietário; base e VMs existentes preservadas.
+  const before = [...vbox.vms.keys()];
+  assert.equal((await request('DELETE', `/instances/${vm.id}`, a.token)).statusCode, 202);
+  await settle(service);
+  assert.ok(!vbox.vms.has(vm.name));
+  assert.ok(vbox.vms.has('BASE-LINUX-v1') && vbox.vms.has('Debian-Server'));
+  assert.deepEqual([...vbox.vms.keys()].sort(), before.filter(name => name !== vm.name).sort());
+  const transitions = (await request('GET', `/instances/${vm.id}/transitions`, a.token)).data.transitions.map(row => row.to_state);
+  assert.deepEqual(transitions, ['REQUESTED', 'CREATING', 'STARTING', 'AVAILABLE', 'STOPPED', 'DELETING', 'DELETED']);
 
-  failProvision = true;
-  const failed = await request('POST', '/provision', admin);
-  await new Promise(resolve => setImmediate(resolve));
-  assert.equal(service.getHistory().find(vm => vm.id === failed.data.id).state, 'FAILED');
+  // A auditoria liga solicitação, execução e resultado pelo identificador de correlação.
+  const events = await query("SELECT correlation_id, action FROM audit_events WHERE module='Laboratório' AND resource = ?", [vm.name]);
+  const requested = events.find(row => row.action === 'Solicitar VM');
+  assert.ok(requested?.correlation_id);
+  assert.ok(events.filter(row => row.correlation_id === requested.correlation_id).length >= 4);
+});
 
-  const log = (await fs.readFile(process.env.AUDIT_LOG_PATH, 'utf8')).trim().split('\n').map(line => JSON.parse(line));
-  const firstEvents = log.filter(entry => entry.instanceName === first.data.instanceName);
-  assert.deepEqual(firstEvents.map(entry => entry.action), [
-    'PROVISION_REQUESTED', 'PROVISION_SUCCESS', 'POWER_ACPIPOWERBUTTON', 'INSTANCE_DESTROYED',
-  ]);
-  assert.ok(firstEvents.every(entry => entry.actor === 'lab-test-admin' && entry.ownerUsername === 'aluno'
-    && entry.profileId === 'micro' && entry.cpus === 1 && entry.memoryMb === 1024));
-  assert.ok(log.some(entry => entry.action === 'PROVISION_FAILED' && entry.instanceName === failed.data.instanceName && entry.error));
-  const ttlEvents = log.filter(entry => entry.action === 'TTL_EXPIRED_CLEANUP');
-  assert.equal(ttlEvents.length, 2);
-  assert.ok(ttlEvents.every(entry => entry.instanceName === expired.instanceName && entry.actor === 'SYSTEM' && entry.reason));
-  assert.ok(ttlEvents[0].error);
-  assert.equal(ttlEvents[1].error, undefined);
+test('T-VDI-02: solicitações concorrentes não ultrapassam a capacidade', async t => {
+  const { service } = await setup(t, { config: { maxVms: 2 } });
+  const users = [];
+  for (let i = 0; i < 5; i += 1) users.push(await user('operador', `conc-${i}`, ['lab.read', 'lab.provision']));
+  const results = await Promise.all(users.map((u, i) =>
+    request('POST', '/instances', u.token, { profileId: 'micro', requestId: `req-conc-${i}-xyz` })));
+  assert.equal(results.filter(r => r.statusCode === 202).length, 2);
+  assert.equal(results.filter(r => r.statusCode === 409).length, 3);
+  const [{ count }] = await query("SELECT COUNT(*) AS count FROM lab_reservations WHERE state IN ('reserved','committed')");
+  assert.equal(count, 2);
+  service.stop();
+});
 
-  const events = await query("SELECT action, resource, outcome, actor_username FROM audit_events WHERE module = 'Laboratório'");
-  assert.ok(events.some(event => event.action === 'Excluir VM manualmente' && event.resource === manual.instanceName
-    && event.outcome === 'sucesso' && event.actor_username === 'lab-test-admin'));
-  assert.ok(events.some(event => event.action === 'Controlar energia da VM' && event.resource === manual.instanceName));
-  assert.ok(events.some(event => event.action === 'Excluir VM por expiração do TTL' && event.resource === expired.instanceName
-    && event.outcome === 'sucesso' && event.actor_username === 'SYSTEM'));
+test('T-VDI-03: timeout na clonagem e reinício do backend reconciliam sem duplicar a VM', async t => {
+  const vbox = createFakeVBox();
+  // A clonagem demora mais do que o tempo de espera do backend (resultado desconhecido).
+  let slow = true;
+  vbox.hooks.before = async args => { if (args[0] === 'clonevm' && slow) await new Promise(resolve => setTimeout(resolve, 300)); };
+  const ctx = await setup(t, { vbox });
+  ctx.setClientTimeout(endpoint => endpoint === '/api/agent/vms' ? 100 : undefined);
+  const owner = await user('admin', 'rec-admin');
+  const res = await request('POST', '/instances', owner.token, { profileId: 'micro', requestId: 'req-rec-00001' });
+  const id = res.data.instance.id;
+  await ctx.service.tick();
+  let [row] = await query('SELECT state FROM lab_instances WHERE id = ?', [id]);
+  assert.equal(row.state, 'UNKNOWN');
+  let [task] = await query('SELECT state FROM lab_tasks WHERE instance_id = ?', [id]);
+  assert.equal(task.state, 'unknown');
+
+  // O agente termina a clonagem; o backend "reinicia" (nova instância do serviço, mesmo banco).
+  await new Promise(resolve => setTimeout(resolve, 400));
+  slow = false;
+  ctx.setClientTimeout(() => undefined);
+  const restarted = ctx.make();
+  setLabService(restarted);
+  await settle(restarted);
+  [row] = await query('SELECT * FROM lab_instances WHERE id = ?', [id]);
+  assert.equal(row.state, 'AVAILABLE');
+  assert.equal(vbox.calls.filter(args => args[0] === 'clonevm').length, 1, 'clonagem não repetida');
+  assert.equal([...vbox.vms.keys()].filter(name => name.startsWith('LAB-')).length, 1);
+  const [{ count }] = await query("SELECT COUNT(*) AS count FROM lab_reservations WHERE instance_id = ? AND state = 'committed'", [id]);
+  assert.equal(count, 1);
+
+  // Falha confirmada em etapa posterior: o clone parcial da própria operação é removido e a reserva liberada.
+  vbox.hooks.before = async args => { if (args[0] === 'startvm') throw new Error('falha simulada no startvm'); };
+  const other = await user('admin', 'rec-admin-2');
+  const failed = await request('POST', '/instances', other.token, { profileId: 'micro', requestId: 'req-rec-00002' });
+  await settle(restarted);
+  [row] = await query('SELECT * FROM lab_instances WHERE id = ?', [failed.data.instance.id]);
+  assert.equal(row.state, 'FAILED');
+  assert.ok(!vbox.vms.has(row.name), 'clone parcial removido');
+  const reservations = await query('SELECT state FROM lab_reservations WHERE instance_id = ?', [row.id]);
+  assert.deepEqual(reservations.map(r => r.state), ['released']);
+});
+
+test('T-VDI-04: o agente recusa base, VMs sem marcador, UUID e proprietário divergentes', async t => {
+  const { origin, token, vbox } = await setup(t);
+  const call = (endpoint, body) => fetch(`${origin}${endpoint}`, { method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify(body) });
+  assert.equal((await call('/api/agent/vms/BASE-LINUX-v1/delete', { owner: 'x', uuid: crypto.randomUUID() })).status, 400);
+  assert.equal((await call('/api/agent/vms/Debian-Server/delete', { owner: 'x', uuid: crypto.randomUUID() })).status, 400);
+  vbox.vms.set('LAB-MANUAL-01', { uuid: crypto.randomUUID(), state: 'poweroff', cpus: 1, memory: 1024, mac1: '080027000001', props: {} });
+  assert.equal((await call('/api/agent/vms/LAB-MANUAL-01/delete', { owner: 'x', uuid: vbox.vms.get('LAB-MANUAL-01').uuid })).status, 403);
+  vbox.vms.get('LAB-MANUAL-01').props = { '/Lab/ManagedBy': 'console-n2', '/Lab/Owner': 'ana' };
+  assert.equal((await call('/api/agent/vms/LAB-MANUAL-01/delete', { owner: 'bruno', uuid: vbox.vms.get('LAB-MANUAL-01').uuid })).status, 409);
+  assert.equal((await call('/api/agent/vms/LAB-MANUAL-01/delete', { owner: 'ana', uuid: crypto.randomUUID() })).status, 409);
+  const noToken = await fetch(`${origin}/api/agent/inventory`);
+  assert.equal(noToken.status, 401);
+  assert.equal((await fetch(`${origin}/health`)).status, 200);
+  assert.ok(vbox.vms.has('LAB-MANUAL-01'));
 });

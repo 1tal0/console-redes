@@ -5,9 +5,16 @@ const SERVICE_ACTIONS = new Map([['start', 'Iniciar serviço'], ['stop', 'Parar 
 const ROUTES = [
   ['GET', /^\/lab\/overview$/, 'Laboratório', 'Consultar laboratório'],
   ['GET', /^\/lab\/history$/, 'Laboratório', 'Consultar histórico de VMs'],
-  ['POST', /^\/lab\/provision$/, 'Laboratório', 'Solicitar VM'],
-  ['POST', /^\/lab\/vms\/([^/]+)\/power$/, 'Laboratório', 'Controlar energia da VM'],
-  ['DELETE', /^\/lab\/vms\/([^/]+)$/, 'Laboratório', 'Excluir VM'],
+  ['GET', /^\/lab\/metrics$/, 'Laboratório', 'Consultar métricas medidas'],
+  ['GET', /^\/lab\/tasks\/([^/]+)$/, 'Laboratório', 'Acompanhar tarefa'],
+  ['GET', /^\/lab\/instances\/([^/]+)\/transitions$/, 'Laboratório', 'Consultar transições'],
+  ['GET', /^\/lab\/instances\/([^/]+)\/connection$/, 'Laboratório', 'Obter dados de conexão'],
+  ['POST', /^\/lab\/instances$/, 'Laboratório', 'Solicitar VM'],
+  ['POST', /^\/lab\/instances\/([^/]+)\/start$/, 'Laboratório', 'Iniciar VM'],
+  ['POST', /^\/lab\/instances\/([^/]+)\/stop$/, 'Laboratório', 'Desligar VM'],
+  ['DELETE', /^\/lab\/instances\/([^/]+)$/, 'Laboratório', 'Excluir VM'],
+  ['GET', /^\/lab\/quotas\/([^/]+)$/, 'Laboratório', 'Consultar cota'],
+  ['PUT', /^\/lab\/quotas\/([^/]+)$/, 'Laboratório', 'Alterar cota'],
   ['POST', /^\/ntp\/export$/, 'NTP', 'Exportar amostras CSV'],
   ['GET', /^\/ntp$/, 'NTP', 'Consultar estado do Chrony'],
   ['GET', /^\/ntp\/telemetry$/, 'NTP', 'Coletar telemetria'],
@@ -115,7 +122,9 @@ function auditRequest(req, res, next) {
       method: req.method,
       httpStatus: status,
       durationMs: Number((process.hrtime.bigint() - start) / 1000000n),
-      sourceIp
+      sourceIp,
+      correlationId: req.correlationId,
+      diff: res.locals.auditDiff
     });
   }
 
