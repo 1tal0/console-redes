@@ -120,9 +120,9 @@ Logs: estilo terminal, **sob demanda**, visíveis a admin e operador.
 
 | Cenário | Esperado | Resultado | Status |
 | --- | --- | --- | --- |
-| Login `admin` / `admin123` | JWT + todas as abas + CRUD users | Acesso irrestrito da Parte 1 | OK |
-| Login `operador` / `operador123` | FTP escrita, mail, SSH consulta, logs; **sem** Users | Menu sem “Gerenciamento de Usuários” | OK |
-| Login `leitor` / `leitor123` | Observabilidade, FTP leitura, mail leitura | Sem logs/SSH/users; sem upload | OK |
+| Login `admin` | JWT + todas as abas + CRUD users | Acesso irrestrito da Parte 1 | OK |
+| Login `operador` | FTP escrita, mail, SSH consulta, logs; **sem** Users | Menu sem “Gerenciamento de Usuários” | OK |
+| Login `leitor` | Observabilidade, FTP leitura, mail leitura | Sem logs/SSH/users; sem upload | OK |
 | Leitor `POST /api/files/upload` | 403 | **403 Forbidden** | OK |
 | Leitor `POST /api/mail/send` | 403 | **403 Forbidden** | OK |
 | Leitor `POST /api/ssh/hostname` | 403 | **403 Forbidden** | OK |

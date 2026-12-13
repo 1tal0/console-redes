@@ -74,53 +74,13 @@ sudo systemctl status apache2 vsftpd postfix dovecot ssh --no-pager
 - Resolução opcional: `site.empresa.test` e `mail.empresa.test` → `192.168.100.10`.
 - Chave SSH do console **fora do Git**: copiar a chave privada já usada na N1 para `backend/keys/` (pasta ignorada pelo `.gitignore`). O backend lê essa chave localmente; ela **não** é enviada pelo navegador.
 
-### Backend (Debian `192.168.100.10`)
+### Implantação HTTPS no Debian e no Windows
 
-```bash
-cd backend
-cp .env.example .env
-# Editar .env: JWT_SECRET, FTP_* (não commitar o ficheiro .env)
-npm install
-npm start
-```
+O processo Node do Debian serve o build de produção do frontend e a API na mesma origem. No Ubuntu, abra `https://console.empresa.test:3443`. O menu começa em `/observabilidade`. Uma rota de página também pode ser aberta diretamente no navegador. A API é acessada em `/api`.
 
-A API escuta em **`http://192.168.100.10:3000`** (`PORT` no `.env`). Rotas sob `/api`.
+O agente do VirtualBox roda no host físico e aceita a conexão administrativa do Debian por HTTPS na rede host-only. Prepare os certificados, configure os arquivos privados de ambiente, gere o build e siga a sequência de verificação e recuperação. [Procedimento de implantação HTTPS](docs/TRANSPORTE_HTTPS.md)
 
-Exemplo de `.env` (desenvolvimento de laboratório — **não** usar estes valores em produção):
-
-```
-PORT=3000
-JWT_SECRET=altere_este_segredo_jwt
-FTP_HOST=192.168.100.10
-FTP_PORT=21
-FTP_USER=ftpuser
-FTP_PASS=ftp
-```
-
-Desenvolvimento com recarga: `npm run dev` (nodemon).
-
-### Frontend
-
-Na mesma VM Debian (recomendado para o Ubuntu só precisar do browser) ou no Ubuntu, com a API já a responder em `.10:3000`.
-
-O cliente Axios está configurado para `http://192.168.100.10:3000/api` (`frontend/src/services/api.js`).
-
-```bash
-cd frontend
-npm install
-npm run dev -- --host 0.0.0.0
-```
-
-Acesso no **navegador do Ubuntu**:
-
-- Interface: `http://192.168.100.10:5173` (Vite; porta predefinida 5173)
-- API: `http://192.168.100.10:3000/api`
-
-Se o Vite correr no Ubuntu, o host `--host` permite abrir `http://192.168.100.20:5173`; a API continua a ser o Debian `:3000`.
-
-O menu começa em `/observabilidade` e cada página pode ser aberta diretamente. Ao servir o build com outro servidor web, configure as rotas do frontend para devolver `index.html` quando o caminho não corresponder a um arquivo. Preserve o encaminhamento da API caso ela compartilhe o mesmo servidor.
-
-O Laboratório (`/laboratorio`) está disponível para administradores. O backend usa `VDI_AGENT_URL` e, quando configurado, `VDI_AGENT_TOKEN` para consultar o agente e operar as VMs. O agente precisa disponibilizar a imagem `BASE-LINUX-v1`.
+Em desenvolvimento local, o Vite atende em loopback e encaminha `/api` ao backend HTTPS. Disponibilize a CA para o processo Vite por `NODE_EXTRA_CA_CERTS` antes de iniciar. A implantação permanente usa a unidade `infra/console-n2.service`.
 
 ---
 
@@ -162,15 +122,13 @@ A sessão usa JWT. Senhas do console são armazenadas com **bcrypt**. O utilizad
 | SSH alterar/restaurar hostname | Sim | Não | Não |
 | CRUD de utilizadores | Sim | Não | Não |
 
-### Contas de teste do console (seed em `init.js`)
+### Inicialização e recuperação de contas
 
-Apenas laboratório. Alterar após a primeira entrada.
+No Debian, execute o backend com uma conta técnica sem privilégios e um arquivo de ambiente local em modo 0600. Preencha `JWT_SECRET` com um valor aleatório de pelo menos 32 bytes e defina `FTP_USER` e `FTP_PASS` para o serviço FTP implantado. Após a primeira inicialização do esquema SQLite, abra um terminal local com a conta proprietária do banco, entre em `backend` e execute `bash scripts/account create-admin NOME`. Informe a nova senha no prompt oculto. O comando recusa um nome já existente. Crie os usuários de operação pelo painel.
 
-| Utilizador | Palavra-passe (dev) | Perfil |
-| --- | --- | --- |
-| `admin` | `admin123` | admin |
-| `operador` | `operador123` | operador |
-| `leitor` | `leitor123` | leitor |
+Use o mesmo comando com um nome distinto para criar um administrador de contingência e valide seu login via HTTPS. Para redefinir a senha de uma conta existente pelo console da VM, execute `bash scripts/account rotate NOME`. Na versão com sessões persistentes, a alteração da senha invalida os tokens daquela conta. Na migração, valide HTTPS, a entrada com a conta alternativa e a recuperação local antes de trocar credenciais antigas e desativar o HTTP administrativo.
+
+O navegador guarda o bearer token no armazenamento local da origem do painel, usa-o nas requisições HTTPS e o remove no logout confirmado ou na rejeição de sessão. A API assina o JWT e exige uma sessão vigente no SQLite. A duração máxima é de oito horas, com expiração após 30 minutos sem atividade do usuário. A coleta automática do painel não renova a atividade. Para continuar após a expiração é necessário autenticar novamente. A API limita tentativas por origem em uma janela de 15 minutos.
 
 ### Contas de correio (PAM no Debian, não estão no SQLite)
 

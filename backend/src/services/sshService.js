@@ -2,14 +2,23 @@ const { Client } = require('ssh2');
 const fs = require('fs');
 const path = require('path');
 
-const SSH_KEY_PATH = path.resolve(__dirname, '../../keys/id_ed25519_redes_n1');
+const SSH_KEY_PATH = process.env.SSH_IDENTITY_FILE || path.resolve(__dirname, '../../keys/id_ed25519_redes_n1');
+const SSH_HOST_PUBLIC_KEY = process.env.SSH_HOST_PUBLIC_KEY || '/etc/ssh/ssh_host_ed25519_key.pub';
 
-const getSshConfig = () => ({
-  host: '192.168.100.10',
-  port: 22,
-  username: 'administrador',
-  privateKey: fs.readFileSync(SSH_KEY_PATH)
-});
+// A API e o sshd executam no mesmo Debian. A chave pública local é a âncora de confiança.
+const getSshConfig = () => {
+  const [type, encoded] = fs.readFileSync(SSH_HOST_PUBLIC_KEY, 'utf8').trim().split(/\s+/);
+  if (type !== 'ssh-ed25519' || !encoded) throw new Error('Chave de host Ed25519 inválida.');
+  const trustedKey = Buffer.from(encoded, 'base64');
+  return {
+    host: process.env.SSH_HOST || '192.168.100.10',
+    port: Number(process.env.SSH_PORT || 22),
+    username: 'administrador',
+    algorithms: { serverHostKey: ['ssh-ed25519'] },
+    hostVerifier: key => Buffer.isBuffer(key) && key.equals(trustedKey),
+    privateKey: fs.readFileSync(SSH_KEY_PATH)
+  };
+};
 
 // Executa um comando via SSH2 com chave privada
 const executeSshCommand = (command) => {

@@ -7,6 +7,10 @@ const path = require('node:path');
 const sqlite = require('sqlite3');
 
 test('Laboratório protege as rotas preserva a fila e registra o histórico e a auditoria de VMs', async t => {
+  Object.assign(process.env, {
+    JWT_SECRET: require('node:crypto').randomBytes(32).toString('hex'),
+    FTP_USER: 'test', FTP_PASS: require('node:crypto').randomUUID()
+  });
   const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'console-lab-'));
   process.env.VDI_STATE_PATH = path.join(directory, 'state.json');
   process.env.AUDIT_LOG_PATH = path.join(directory, 'audit.log');
@@ -48,14 +52,13 @@ test('Laboratório protege as rotas preserva a fila e registra o histórico e a 
   const { auditRequest } = require('../src/middleware/auditMiddleware');
   const query = (sql, args = []) => new Promise((resolve, reject) =>
     database.all(sql, args, (err, rows) => err ? reject(err) : resolve(rows)));
-  const { jwtSecret } = require('../src/config/env');
-  const jwt = require('jsonwebtoken');
+  const { issueSession } = require('../src/services/sessionService');
 
   async function token(role) {
     const username = `lab-test-${role}`;
     await query('INSERT INTO users(name,username,password,role) VALUES(?,?,?,?)', ['Test', username, 'unused', role]);
-    const [row] = await query('SELECT id FROM users WHERE username=?', [username]);
-    return jwt.sign(row, jwtSecret);
+    const [row] = await query('SELECT * FROM users WHERE username=?', [username]);
+    return issueSession(row, 'test');
   }
 
   async function request(method, url, bearer, body) {

@@ -22,7 +22,8 @@ async function getAuditEvents(req, res) {
   }
 
   try {
-    const page = await listAuditEvents({ module, outcome, username, before: beforeId, from, to });
+    const actorId = req.user.role === 'operador' ? req.user.id : undefined;
+    const page = await listAuditEvents({ actorId, module, outcome, username, before: beforeId, from, to });
     return res.set('Cache-Control', 'no-store').json(page);
   } catch (error) {
     console.error('Falha ao consultar auditoria:', error.code);

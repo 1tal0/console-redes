@@ -21,7 +21,7 @@ function dateBoundary(value, nextDay = false) {
   return date.toISOString();
 }
 
-export default function AuditView() {
+export default function AuditView({ userRole }) {
   const [filters, setFilters] = useState(EMPTY_FILTERS);
   const [query, setQuery] = useState({ filters: EMPTY_FILTERS, cursors: [null] });
   const [data, setData] = useState(null);
@@ -68,7 +68,7 @@ export default function AuditView() {
 
   return (
     <section className="space-y-4" aria-labelledby="audit-title">
-      <h2 id="audit-title" className="text-xl font-bold">Trilha de Auditoria</h2>
+      <h2 id="audit-title" className="text-xl font-bold">{userRole === 'operador' ? 'Auditoria das minhas ações' : 'Trilha de Auditoria'}</h2>
       <form
         className="flex flex-wrap items-end gap-3 rounded-xl border border-slate-700 bg-slate-800 p-4"
         onSubmit={(event) => {
@@ -76,10 +76,10 @@ export default function AuditView() {
           load({ filters, cursors: [null] });
         }}
       >
-        <label className="flex flex-col gap-1 text-xs text-slate-300">
+        {userRole === 'admin' && <label className="flex flex-col gap-1 text-xs text-slate-300">
           Usuário
           <input className={INPUT_CLASS} name="username" value={filters.username} maxLength={128} onChange={updateFilter} />
-        </label>
+        </label>}
         <label className="flex flex-col gap-1 text-xs text-slate-300">
           Módulo
           <select className={INPUT_CLASS} name="module" value={filters.module} onChange={updateFilter}>

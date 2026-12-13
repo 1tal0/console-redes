@@ -5,7 +5,12 @@ const net = require('node:net');
 const { listLeases } = require('./dhcpService');
 const { recordAuditEvent } = require('./auditService');
 
-const AGENT_URL = (process.env.VDI_AGENT_URL || 'http://192.168.56.1:4000').replace(/\/+$/, '');
+const agentOrigin = new URL(process.env.VDI_AGENT_URL || 'https://192.168.56.1:4443');
+if (agentOrigin.protocol !== 'https:' || agentOrigin.username || agentOrigin.password ||
+    agentOrigin.search || agentOrigin.hash || agentOrigin.pathname !== '/') {
+  throw new Error('VDI_AGENT_URL deve conter somente a origem HTTPS do agente.');
+}
+const AGENT_URL = agentOrigin.origin;
 const AGENT_TOKEN = process.env.VDI_AGENT_TOKEN || '';
 const MAX_ACTIVE_VMS = Number(process.env.VDI_MAX_ACTIVE_VMS || 3);
 const MAX_TOTAL_RAM_MB = Number(process.env.VDI_MAX_TOTAL_RAM_MB || 4096);
@@ -94,6 +99,7 @@ async function callAgent(endpoint, options = {}) {
   try {
     const res = await fetch(`${AGENT_URL}${endpoint}`, {
       method: options.method || 'GET',
+      redirect: 'error',
       headers: {
         'Content-Type': 'application/json',
         ...(AGENT_TOKEN ? { Authorization: `Bearer ${AGENT_TOKEN}` } : {}),

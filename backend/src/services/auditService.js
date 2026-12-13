@@ -21,9 +21,13 @@ function recordAuditEvent(event) {
   ));
 }
 
-function listAuditEvents({ module, outcome, username, before, from, to }) {
+function listAuditEvents({ actorId, module, outcome, username, before, from, to }) {
   const conditions = [];
   const values = [];
+  if (actorId !== undefined) {
+    conditions.push('actor_id = ?');
+    values.push(actorId);
+  }
   if (module) {
     conditions.push('module = ?');
     values.push(module);

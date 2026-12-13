@@ -31,7 +31,7 @@ import NtpView from './components/NtpView';
 import LabView from './components/LabView';
 import api from './services/api';
 import { SessionOperationsProvider } from './context/SessionOperationsContext';
-import { subscribeConnection } from './services/notifyBus';
+import { pushToast, subscribeConnection } from './services/notifyBus';
 
 const HOME_PATH = '/observabilidade';
 
@@ -48,7 +48,7 @@ const PAGES = [
   },
   {
     path: '/correio', label: 'Correio E-mail', icon: Mail, View: MailView,
-    props: (user, can) => ({ canSend: can('mail.send'), canReadMail: user.role !== 'operador' || can('mail.read') })
+    props: (user, can) => ({ mailboxes: user.mailboxes || [], canSend: can('mail.send'), canReadMail: user.role !== 'operador' || can('mail.read') })
   },
   {
     path: '/ssh', label: 'Operação SSH', readerLabel: 'OpenSSH', icon: Terminal, View: SshView,
@@ -56,10 +56,10 @@ const PAGES = [
   },
   {
     path: '/logs', label: 'Logs do Servidor', icon: ScrollText, View: LogsView,
-    allowed: (user, can) => user.role === 'admin' || (user.role === 'operador' && can('logs.read'))
+    allowed: (user, can) => user.role === 'leitor' || can('logs.read')
   },
   { path: '/usuarios', label: 'Gerenciamento de Usuários', icon: Users, View: UsersView, allowed: isAdmin },
-  { path: '/auditoria', label: 'Trilha de Auditoria', icon: Shield, View: AuditView, allowed: isAdmin },
+  { path: '/auditoria', label: 'Trilha de Auditoria', icon: Shield, View: AuditView, allowed: user => ['admin', 'operador'].includes(user.role) },
   { path: '/dns', label: 'DNS (BIND 9)', icon: Globe, View: DnsView },
   { path: '/dhcp', label: 'DHCP (Kea)', icon: Router, View: DhcpView },
   { path: '/ntp', label: 'Sincronização NTP', icon: ClockArrowUp, View: NtpView },
@@ -155,15 +155,18 @@ export default function App() {
     setLoggingOut(true);
     try {
       await api.post('/auth/logout', null, { timeout: 2500 });
-    } catch {
-      // A sessão local pode ser encerrada mesmo sem comunicação com o servidor.
-    } finally {
-      localStorage.removeItem('console_n2_token');
-      localStorage.removeItem('console_n2_user');
-      setUser(null);
-      navigate('/', true);
-      setLoggingOut(false);
+    } catch (err) {
+      if (err.response?.data?.code !== 'SESSION_INVALID') {
+        pushToast({ type: 'error', message: 'O servidor não confirmou a saída. Tente novamente.' });
+        setLoggingOut(false);
+        return;
+      }
     }
+    localStorage.removeItem('console_n2_token');
+    localStorage.removeItem('console_n2_user');
+    setUser(null);
+    navigate('/', true);
+    setLoggingOut(false);
   };
 
   const can = permission => user?.role === 'admin' || (user?.permissions || []).includes(permission);

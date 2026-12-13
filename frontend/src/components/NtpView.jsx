@@ -52,7 +52,7 @@ async function exportSamples(samples) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-export default function NtpView({ userRole }) {
+export default function NtpView({ userRole, can }) {
   const [data, setData] = useState(null);
   const [latest, setLatest] = useState(null);
   const [samples, setSamples] = useState([]);
@@ -68,6 +68,7 @@ export default function NtpView({ userRole }) {
   const [host, setHost] = useState('');
   const experiment = useRef({ start: null, recovery: null, previousReference: null });
   const canManage = userRole === 'admin';
+  const permittedActions = ACTIONS.filter(([id]) => can(`ntp.${id}`));
   const busy = loading || working || older;
 
   useEffect(() => {
@@ -123,7 +124,8 @@ export default function NtpView({ userRole }) {
   }
 
   async function mutate(method, url, body, confirmation) {
-    if (!canManage || busy || !window.confirm(confirmation)) return;
+    const authorized = url === '/ntp/action' ? can(`ntp.${body.action}`) : canManage;
+    if (!authorized || busy || !window.confirm(confirmation)) return;
     setWorking(true);
     setError('');
     setNotice('');
@@ -221,7 +223,7 @@ export default function NtpView({ userRole }) {
           setPhase('baseline');
         }}>Limpar medições</button>}
       </div>
-      {canManage && <div className="flex flex-wrap gap-2">{ACTIONS.map(([id, label, consequence]) =>
+      {permittedActions.length > 0 && <div className="flex flex-wrap gap-2">{permittedActions.map(([id, label, consequence]) =>
         <button type="button" key={id} className={BUTTON} disabled={busy || telemetry?.service !== 'active'}
           onClick={() => void mutate('post', '/ntp/action', { action: id }, `${label} no Debian? ${consequence}`)}>{label}</button>
       )}</div>}

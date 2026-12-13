@@ -2,8 +2,8 @@ import React, { useState, useEffect } from 'react';
 import api from '../services/api';
 import { RefreshCcw, Monitor, KeyRound, Folder, Mail, Globe } from 'lucide-react';
 
-export default function LogsView() {
-  const [logType, setLogType] = useState('system');
+export default function LogsView({ userRole }) {
+  const [logType, setLogType] = useState(userRole === 'leitor' ? 'apache' : 'system');
   const [logs, setLogs] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -50,7 +50,7 @@ export default function LogsView() {
           { id: 'ftp', label: 'Servidor FTP (vsftpd)', Icon: Folder },
           { id: 'mail', label: 'Correio (Postfix/Dovecot)', Icon: Mail },
           { id: 'apache', label: 'Web (Apache Access)', Icon: Globe }
-        ].map((tab) => (
+        ].filter(tab => userRole !== 'leitor' || ['apache', 'ftp'].includes(tab.id)).map((tab) => (
           <button
             key={tab.id}
             onClick={() => setLogType(tab.id)}

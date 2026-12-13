@@ -1,7 +1,7 @@
 import axios from 'axios';
 import { pushToast, setConnectionState } from './notifyBus';
 
-const API_BASE_URL = 'http://192.168.100.10:3000/api';
+const API_BASE_URL = '/api';
 const SESSION_MSG = 'Sessão expirada ou não autorizada. Por favor, faça login novamente.';
 
 const api = axios.create({
@@ -9,10 +9,22 @@ const api = axios.create({
   timeout: 8000,
 });
 
+// Polling continues in idle tabs. Only a recent interaction renews the idle deadline.
+let activityAt = 0;
+let acknowledgedAt = 0;
+const recordActivity = () => { activityAt = Date.now(); };
+for (const event of ['pointerdown', 'keydown', 'wheel']) {
+  window.addEventListener(event, recordActivity, { passive: true });
+}
+
 api.interceptors.request.use((config) => {
   const token = localStorage.getItem('console_n2_token');
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
+    if (activityAt > acknowledgedAt && Date.now() - activityAt < 60000) {
+      config.headers['X-Session-Activity'] = '1';
+      config.sessionActivityAt = activityAt;
+    }
   }
   return config;
 });
@@ -23,12 +35,9 @@ const isLoginRequest = (config) => {
 };
 
 const isExpiredSession = (error) => {
-  const status = error.response?.status;
-  const message = String(error.response?.data?.error || '');
-
-  if (status === 401) return true;
-  if (status === 403 && /token|expirad/i.test(message)) return true;
-  return false;
+  const currentToken = localStorage.getItem('console_n2_token');
+  return currentToken && error.response?.data?.code === 'SESSION_INVALID'
+    && error.config?.headers?.Authorization === `Bearer ${currentToken}`;
 };
 
 const forceLogout = () => {
@@ -52,6 +61,7 @@ const isNetworkFailure = (error) => {
 
 api.interceptors.response.use(
   (response) => {
+    if (response.config.sessionActivityAt) acknowledgedAt = Math.max(acknowledgedAt, response.config.sessionActivityAt);
     setConnectionState('online');
     return response;
   },

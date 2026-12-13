@@ -6,6 +6,10 @@ const sqlite = require('sqlite3');
 const childProcess = require('node:child_process');
 
 test('recupera respostas perdidas sem repetir a alteração e audita a exportação', async t => {
+  Object.assign(process.env, {
+    JWT_SECRET: require('node:crypto').randomBytes(32).toString('hex'),
+    FTP_USER: 'test', FTP_PASS: require('node:crypto').randomUUID()
+  });
   const memory = new sqlite.Database(':memory:');
   t.mock.method(sqlite, 'Database', function () { return memory; });
   const snapshots = { 'empresa.test': { serial: 11 }, '100.168.192.in-addr.arpa': { serial: 12 } };
@@ -28,7 +32,7 @@ test('recupera respostas perdidas sem repetir a alteração e audita a exportaç
   });
   require('../src/database/init');
   const query = (sql, args = []) => new Promise((resolve, reject) =>
-    memory.all(sql, args, (err, rows) => err ? reject(err) : resolve(rows)));
+    memory.serialize(() => memory.all(sql, args, (err, rows) => err ? reject(err) : resolve(rows))));
   const key = 'a'.repeat(32);
   const { changeDns } = require('../src/services/dnsService');
   const { changeNtp } = require('../src/services/ntpService');
@@ -52,8 +56,8 @@ test('recupera respostas perdidas sem repetir a alteração e audita a exportaç
   const { auditRequest } = require('../src/middleware/auditMiddleware');
   const router = require('../src/routes/ntpRoutes');
   await query("INSERT INTO users(name,username,password,role) VALUES('Test','csv-test','unused','leitor')");
-  const [claims] = await query("SELECT id FROM users WHERE username='csv-test'");
-  const token = require('jsonwebtoken').sign(claims, require('../src/config/env').jwtSecret);
+  const [user] = await query("SELECT * FROM users WHERE username='csv-test'");
+  const token = await require('../src/services/sessionService').issueSession(user, 'test');
   const sample = [[new Date().toISOString(), 1, 'baseline', 0.43, 3, true]];
   for (const [authorized, rows, status] of [[true, sample, 200], [true, [], 400], [false, sample, 401]]) {
     const req = { method: 'POST', path: '/ntp/export', headers: authorized ? { authorization: 'Bearer ' + token } : {}, body: { rows } };
