@@ -5,16 +5,35 @@
       "id": "BASE-LINUX-v1",
       "version": "1.0.0",
       "snapshot": "v1.0.0",
-      "sha256": "PREENCHER: sha256 do BASE-LINUX-v1.vdi registrado em infra/base-image/preparar-base.md, passo 6",
+      "sha256": "ADDFE5A5141905F0CF98E3CE542F22CE6DAA6212BE3FAF5E4A0D0E6AE5BD79E5",
       "os": "Debian 13 (trixie) 64-bit, XFCE",
       "desktop": "xrdp (RDP, TCP 3389)",
       "firstboot": "lab-firstboot.service",
-      "createdAt": "2026-12-13"
+      "createdAt": "2026-12-13",
+      "snapshotUuid": "13271f08-b1b0-42ae-a9e1-b531ab6d1966"
     }
   ],
   "profiles": [
-    { "id": "micro", "label": "Micro (1 vCPU · 1024 MiB)", "cpus": 1, "memoryMb": 1024, "diskGb": 11 },
-    { "id": "standard", "label": "Padrão (1 vCPU · 1536 MiB)", "cpus": 1, "memoryMb": 1536, "diskGb": 11 },
-    { "id": "power", "label": "Power (2 vCPU · 2048 MiB)", "cpus": 2, "memoryMb": 2048, "diskGb": 11 }
+    {
+      "id": "micro",
+      "label": "Micro (1 vCPU · 1024 MiB)",
+      "cpus": 1,
+      "memoryMb": 1024,
+      "diskGb": 11
+    },
+    {
+      "id": "standard",
+      "label": "Padrão (1 vCPU · 1536 MiB)",
+      "cpus": 1,
+      "memoryMb": 1536,
+      "diskGb": 11
+    },
+    {
+      "id": "power",
+      "label": "Power (2 vCPU · 2048 MiB)",
+      "cpus": 2,
+      "memoryMb": 2048,
+      "diskGb": 11
+    }
   ]
 }
