@@ -1,0 +1,90 @@
+{
+ "executado_em": "2026-12-13T16:28:15.765300+00:00",
+ "verificacoes": [
+  {
+   "teste": "FTP upload (operador1, via vsftpd)",
+   "ok": true,
+   "detalhe": "200 sha_servidor=93373e01837859b0e54d9862b4af943ae2240f719502de49c58b847c1602795a sha_local=93373e01837859b0e54d9862b4af943ae2240f719502de49c58b847c1602795a"
+  },
+  {
+   "teste": "FTP listagem (leitor1) contém o arquivo",
+   "ok": true,
+   "detalhe": 200
+  },
+  {
+   "teste": "FTP download íntegro (SHA-256 igual ao original)",
+   "ok": true,
+   "detalhe": "200 93373e01837859b0e54d9862b4af943ae2240f719502de49c58b847c1602795a"
+  },
+  {
+   "teste": "verificação de integridade pelo console",
+   "ok": true,
+   "detalhe": "200 {'filename': 'teste-tbase-20261213132822.txt', 'sha256': '93373e01837859b0e54d9862b4af943ae2240f719502de49c58b847c1602795a', 'httpUrl': 'http://192.168.100.10/arquivos/teste-tbase-20261213132822.txt', 'status': 'ok'}"
+  },
+  {
+   "teste": "arquivo publicado no site (Apache)",
+   "ok": true,
+   "detalhe": "HTTP 200, hash igual"
+  },
+  {
+   "teste": "travessia de diretório recusada (..%2F..%2Fetc%2Fpasswd)",
+   "ok": true,
+   "detalhe": 400
+  },
+  {
+   "teste": "travessia de diretório recusada (%2Fetc%2Fpasswd)",
+   "ok": true,
+   "detalhe": 400
+  },
+  {
+   "teste": "travessia de diretório recusada (..)",
+   "ok": true,
+   "detalhe": 400
+  },
+  {
+   "teste": "leitor1 não envia arquivos -> 403",
+   "ok": true,
+   "detalhe": 403
+  },
+  {
+   "teste": "vsftpd max_clients atual",
+   "ok": true,
+   "detalhe": "5"
+  },
+  {
+   "teste": "vsftpd valor fora da faixa recusado (400)",
+   "ok": true,
+   "detalhe": {
+    "error": "O valor deve ser um número inteiro entre 5 e 200."
+   }
+  },
+  {
+   "teste": "vsftpd alterado e verificado",
+   "ok": false,
+   "detalhe": "201 valor=40 estado={'activeState': 'active', 'subState': 'running'}"
+  },
+  {
+   "teste": "vsftpd restaurado ao valor anterior",
+   "ok": true,
+   "detalhe": "201 valor=5"
+  },
+  {
+   "teste": "SSH MaxAuthTries aplicado com nova conexão confirmada",
+   "ok": false,
+   "detalhe": "502 6->4 newConnectionVerified=None"
+  },
+  {
+   "teste": "Postfix: resumo da fila",
+   "ok": true,
+   "detalhe": {
+    "requests": 0,
+    "sizeKiB": 0
+   }
+  },
+  {
+   "teste": "operador1 reinicia vsftpd: sucesso só após estado confirmado",
+   "ok": true,
+   "detalhe": "200 active op=cce9c4b8-9b61-4eee-95a7-7b446464a7af 519 ms"
+  }
+ ]
+}

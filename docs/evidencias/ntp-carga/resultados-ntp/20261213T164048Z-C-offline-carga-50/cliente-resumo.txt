@@ -1,0 +1,1 @@
+amostras=127 desvio_abs_medio_ms=0.2887 desvio_abs_max_ms=0.5465

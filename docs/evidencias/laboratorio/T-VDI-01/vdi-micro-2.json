@@ -1,0 +1,2679 @@
+{
+ "perfil": "micro",
+ "proprietario": "operador1",
+ "inicio": "2026-12-13T16:10:57.680312+00:00",
+ "amostras": [
+  {
+   "t": 1.7,
+   "estado": "REQUESTED",
+   "tarefa": {
+    "operationId": "19dc92df-6e24-4dba-bf47-5bfd1a71abae",
+    "type": "provision",
+    "step": "reserved",
+    "state": "requested",
+    "error": null
+   },
+   "ip": null,
+   "rdp": false,
+   "espera": null,
+   "erro": null,
+   "host_cpu_pct": 73.8,
+   "host_ram_livre_mb": 2038,
+   "medido_vm": null
+  },
+  {
+   "t": 8.4,
+   "estado": "CREATING",
+   "tarefa": {
+    "operationId": "19dc92df-6e24-4dba-bf47-5bfd1a71abae",
+    "type": "provision",
+    "step": "cloning",
+    "state": "running",
+    "error": null
+   },
+   "ip": null,
+   "rdp": false,
+   "espera": null,
+   "erro": null,
+   "host_cpu_pct": 74.2,
+   "host_ram_livre_mb": 1877,
+   "medido_vm": null
+  },
+  {
+   "t": 14.2,
+   "estado": "CREATING",
+   "tarefa": {
+    "operationId": "19dc92df-6e24-4dba-bf47-5bfd1a71abae",
+    "type": "provision",
+    "step": "cloning",
+    "state": "running",
+    "error": null
+   },
+   "ip": null,
+   "rdp": false,
+   "espera": null,
+   "erro": null,
+   "host_cpu_pct": 71.5,
+   "host_ram_livre_mb": 1852,
+   "medido_vm": null
+  },
+  {
+   "t": 20.4,
+   "estado": "CREATING",
+   "tarefa": {
+    "operationId": "19dc92df-6e24-4dba-bf47-5bfd1a71abae",
+    "type": "provision",
+    "step": "cloning",
+    "state": "running",
+    "error": null
+   },
+   "ip": null,
+   "rdp": false,
+   "espera": null,
+   "erro": null,
+   "host_cpu_pct": 71.1,
+   "host_ram_livre_mb": 1876,
+   "medido_vm": null
+  },
+  {
+   "t": 26.0,
+   "estado": "CREATING",
+   "tarefa": {
+    "operationId": "19dc92df-6e24-4dba-bf47-5bfd1a71abae",
+    "type": "provision",
+    "step": "cloning",
+    "state": "running",
+    "error": null
+   },
+   "ip": null,
+   "rdp": false,
+   "espera": null,
+   "erro": null,
+   "host_cpu_pct": 67,
+   "host_ram_livre_mb": 1861,
+   "medido_vm": null
+  },
+  {
+   "t": 33.1,
+   "estado": "CREATING",
+   "tarefa": {
+    "operationId": "19dc92df-6e24-4dba-bf47-5bfd1a71abae",
+    "type": "provision",
+    "step": "cloning",
+    "state": "running",
+    "error": null
+   },
+   "ip": null,
+   "rdp": false,
+   "espera": null,
+   "erro": null,
+   "host_cpu_pct": 61.3,
+   "host_ram_livre_mb": 1882,
+   "medido_vm": null
+  },
+  {
+   "t": 39.6,
+   "estado": "CREATING",
+   "tarefa": {
+    "operationId": "19dc92df-6e24-4dba-bf47-5bfd1a71abae",
+    "type": "provision",
+    "step": "cloning",
+    "state": "running",
+    "error": null
+   },
+   "ip": null,
+   "rdp": false,
+   "espera": null,
+   "erro": null,
+   "host_cpu_pct": 67.3,
+   "host_ram_livre_mb": 1829,
+   "medido_vm": null
+  },
+  {
+   "t": 45.8,
+   "estado": "CREATING",
+   "tarefa": {
+    "operationId": "19dc92df-6e24-4dba-bf47-5bfd1a71abae",
+    "type": "provision",
+    "step": "configuring",
+    "state": "running",
+    "error": null
+   },
+   "ip": null,
+   "rdp": false,
+   "espera": null,
+   "erro": null,
+   "host_cpu_pct": 80,
+   "host_ram_livre_mb": 2196,
+   "medido_vm": null
+  },
+  {
+   "t": 52.5,
+   "estado": "STARTING",
+   "tarefa": {
+    "operationId": "19dc92df-6e24-4dba-bf47-5bfd1a71abae",
+    "type": "provision",
+    "step": "starting",
+    "state": "running",
+    "error": null
+   },
+   "ip": null,
+   "rdp": false,
+   "espera": null,
+   "erro": null,
+   "host_cpu_pct": 74.8,
+   "host_ram_livre_mb": 2272,
+   "medido_vm": {
+    "hostCpuPercent": null,
+    "processRamMb": null,
+    "guestCpuPercent": null,
+    "guestRamUsedMb": null
+   }
+  },
+  {
+   "t": 57.9,
+   "estado": "STARTING",
+   "tarefa": {
+    "operationId": "19dc92df-6e24-4dba-bf47-5bfd1a71abae",
+    "type": "provision",
+    "step": "starting",
+    "state": "running",
+    "error": null
+   },
+   "ip": null,
+   "rdp": false,
+   "espera": null,
+   "erro": null,
+   "host_cpu_pct": 67.2,
+   "host_ram_livre_mb": 2267,
+   "medido_vm": {
+    "hostCpuPercent": null,
+    "processRamMb": null,
+    "guestCpuPercent": null,
+    "guestRamUsedMb": null
+   }
+  },
+  {
+   "t": 63.7,
+   "estado": "STARTING",
+   "tarefa": {
+    "operationId": "19dc92df-6e24-4dba-bf47-5bfd1a71abae",
+    "type": "provision",
+    "step": "starting",
+    "state": "running",
+    "error": null
+   },
+   "ip": null,
+   "rdp": false,
+   "espera": null,
+   "erro": null,
+   "host_cpu_pct": 46.8,
+   "host_ram_livre_mb": 2299,
+   "medido_vm": {
+    "hostCpuPercent": null,
+    "processRamMb": null,
+    "guestCpuPercent": null,
+    "guestRamUsedMb": null
+   }
+  },
+  {
+   "t": 72.1,
+   "estado": "STARTING",
+   "tarefa": {
+    "operationId": "19dc92df-6e24-4dba-bf47-5bfd1a71abae",
+    "type": "provision",
+    "step": "starting",
+    "state": "running",
+    "error": null
+   },
+   "ip": null,
+   "rdp": false,
+   "espera": null,
+   "erro": null,
+   "host_cpu_pct": 66.1,
+   "host_ram_livre_mb": 2310,
+   "medido_vm": {
+    "hostCpuPercent": 0,
+    "processRamMb": 66,
+    "guestCpuPercent": null,
+    "guestRamUsedMb": null
+   }
+  },
+  {
+   "t": 80.5,
+   "estado": "STARTING",
+   "tarefa": {
+    "operationId": "19dc92df-6e24-4dba-bf47-5bfd1a71abae",
+    "type": "provision",
+    "step": "probing",
+    "state": "running",
+    "error": null
+   },
+   "ip": null,
+   "rdp": false,
+   "espera": null,
+   "erro": null,
+   "host_cpu_pct": 69.1,
+   "host_ram_livre_mb": 2360,
+   "medido_vm": {
+    "hostCpuPercent": 7.8500000000000005,
+    "processRamMb": 78,
+    "guestCpuPercent": null,
+    "guestRamUsedMb": null
+   }
+  },
+  {
+   "t": 86.7,
+   "estado": "STARTING",
+   "tarefa": {
+    "operationId": "19dc92df-6e24-4dba-bf47-5bfd1a71abae",
+    "type": "provision",
+    "step": "probing",
+    "state": "running",
+    "error": null
+   },
+   "ip": null,
+   "rdp": false,
+   "espera": null,
+   "erro": null,
+   "host_cpu_pct": 70.7,
+   "host_ram_livre_mb": 2328,
+   "medido_vm": {
+    "hostCpuPercent": 8.11,
+    "processRamMb": 83,
+    "guestCpuPercent": null,
+    "guestRamUsedMb": null
+   }
+  },
+  {
+   "t": 92.5,
+   "estado": "STARTING",
+   "tarefa": {
+    "operationId": "19dc92df-6e24-4dba-bf47-5bfd1a71abae",
+    "type": "provision",
+    "step": "probing",
+    "state": "running",
+    "error": null
+   },
+   "ip": null,
+   "rdp": false,
+   "espera": null,
+   "erro": null,
+   "host_cpu_pct": 68.5,
+   "host_ram_livre_mb": 2271,
+   "medido_vm": {
+    "hostCpuPercent": 8.35,
+    "processRamMb": 119,
+    "guestCpuPercent": null,
+    "guestRamUsedMb": null
+   }
+  },
+  {
+   "t": 100.8,
+   "estado": "STARTING",
+   "tarefa": {
+    "operationId": "19dc92df-6e24-4dba-bf47-5bfd1a71abae",
+    "type": "provision",
+    "step": "probing",
+    "state": "running",
+    "error": null
+   },
+   "ip": null,
+   "rdp": false,
+   "espera": null,
+   "erro": null,
+   "host_cpu_pct": 67.5,
+   "host_ram_livre_mb": 2277,
+   "medido_vm": {
+    "hostCpuPercent": 8.07,
+    "processRamMb": 172,
+    "guestCpuPercent": null,
+    "guestRamUsedMb": null
+   }
+  },
+  {
+   "t": 106.6,
+   "estado": "STARTING",
+   "tarefa": {
+    "operationId": "19dc92df-6e24-4dba-bf47-5bfd1a71abae",
+    "type": "provision",
+    "step": "probing",
+    "state": "running",
+    "error": null
+   },
+   "ip": null,
+   "rdp": false,
+   "espera": null,
+   "erro": null,
+   "host_cpu_pct": 77,
+   "host_ram_livre_mb": 2222,
+   "medido_vm": {
+    "hostCpuPercent": 7.8,
+    "processRamMb": 223,
+    "guestCpuPercent": null,
+    "guestRamUsedMb": null
+   }
+  },
+  {
+   "t": 113.4,
+   "estado": "STARTING",
+   "tarefa": {
+    "operationId": "19dc92df-6e24-4dba-bf47-5bfd1a71abae",
+    "type": "provision",
+    "step": "probing",
+    "state": "running",
+    "error": null
+   },
+   "ip": null,
+   "rdp": false,
+   "espera": null,
+   "erro": null,
+   "host_cpu_pct": 66.6,
+   "host_ram_livre_mb": 2156,
+   "medido_vm": {
+    "hostCpuPercent": 7.91,
+    "processRamMb": 360,
+    "guestCpuPercent": null,
+    "guestRamUsedMb": null
+   }
+  },
+  {
+   "t": 118.9,
+   "estado": "STARTING",
+   "tarefa": {
+    "operationId": "19dc92df-6e24-4dba-bf47-5bfd1a71abae",
+    "type": "provision",
+    "step": "probing",
+    "state": "running",
+    "error": null
+   },
+   "ip": null,
+   "rdp": false,
+   "espera": null,
+   "erro": null,
+   "host_cpu_pct": 64.5,
+   "host_ram_livre_mb": 2147,
+   "medido_vm": {
+    "hostCpuPercent": 7.96,
+    "processRamMb": 363,
+    "guestCpuPercent": null,
+    "guestRamUsedMb": null
+   }
+  },
+  {
+   "t": 124.5,
+   "estado": "STARTING",
+   "tarefa": {
+    "operationId": "19dc92df-6e24-4dba-bf47-5bfd1a71abae",
+    "type": "provision",
+    "step": "probing",
+    "state": "running",
+    "error": null
+   },
+   "ip": null,
+   "rdp": false,
+   "espera": null,
+   "erro": null,
+   "host_cpu_pct": 57.1,
+   "host_ram_livre_mb": 2131,
+   "medido_vm": {
+    "hostCpuPercent": 8.59,
+    "processRamMb": 378,
+    "guestCpuPercent": null,
+    "guestRamUsedMb": null
+   }
+  },
+  {
+   "t": 130.7,
+   "estado": "STARTING",
+   "tarefa": {
+    "operationId": "19dc92df-6e24-4dba-bf47-5bfd1a71abae",
+    "type": "provision",
+    "step": "probing",
+    "state": "running",
+    "error": null
+   },
+   "ip": null,
+   "rdp": false,
+   "espera": null,
+   "erro": null,
+   "host_cpu_pct": 59.2,
+   "host_ram_livre_mb": 2131,
+   "medido_vm": {
+    "hostCpuPercent": 8.3,
+    "processRamMb": 381,
+    "guestCpuPercent": null,
+    "guestRamUsedMb": null
+   }
+  },
+  {
+   "t": 136.4,
+   "estado": "STARTING",
+   "tarefa": {
+    "operationId": "19dc92df-6e24-4dba-bf47-5bfd1a71abae",
+    "type": "provision",
+    "step": "probing",
+    "state": "running",
+    "error": null
+   },
+   "ip": null,
+   "rdp": false,
+   "espera": null,
+   "erro": null,
+   "host_cpu_pct": 73.2,
+   "host_ram_livre_mb": 2134,
+   "medido_vm": {
+    "hostCpuPercent": 8.42,
+    "processRamMb": 406,
+    "guestCpuPercent": null,
+    "guestRamUsedMb": null
+   }
+  },
+  {
+   "t": 143.3,
+   "estado": "STARTING",
+   "tarefa": {
+    "operationId": "19dc92df-6e24-4dba-bf47-5bfd1a71abae",
+    "type": "provision",
+    "step": "probing",
+    "state": "running",
+    "error": null
+   },
+   "ip": null,
+   "rdp": false,
+   "espera": null,
+   "erro": null,
+   "host_cpu_pct": 74.5,
+   "host_ram_livre_mb": 2113,
+   "medido_vm": {
+    "hostCpuPercent": 7.75,
+    "processRamMb": 427,
+    "guestCpuPercent": null,
+    "guestRamUsedMb": null
+   }
+  },
+  {
+   "t": 150.2,
+   "estado": "STARTING",
+   "tarefa": {
+    "operationId": "19dc92df-6e24-4dba-bf47-5bfd1a71abae",
+    "type": "provision",
+    "step": "probing",
+    "state": "running",
+    "error": null
+   },
+   "ip": null,
+   "rdp": false,
+   "espera": null,
+   "erro": null,
+   "host_cpu_pct": 71.5,
+   "host_ram_livre_mb": 1904,
+   "medido_vm": {
+    "hostCpuPercent": 7.88,
+    "processRamMb": 439,
+    "guestCpuPercent": null,
+    "guestRamUsedMb": null
+   }
+  },
+  {
+   "t": 156.9,
+   "estado": "STARTING",
+   "tarefa": {
+    "operationId": "19dc92df-6e24-4dba-bf47-5bfd1a71abae",
+    "type": "provision",
+    "step": "probing",
+    "state": "running",
+    "error": null
+   },
+   "ip": null,
+   "rdp": false,
+   "espera": null,
+   "erro": null,
+   "host_cpu_pct": 78.3,
+   "host_ram_livre_mb": 1767,
+   "medido_vm": {
+    "hostCpuPercent": 7.99,
+    "processRamMb": 447,
+    "guestCpuPercent": null,
+    "guestRamUsedMb": null
+   }
+  },
+  {
+   "t": 163.5,
+   "estado": "STARTING",
+   "tarefa": {
+    "operationId": "19dc92df-6e24-4dba-bf47-5bfd1a71abae",
+    "type": "provision",
+    "step": "probing",
+    "state": "running",
+    "error": null
+   },
+   "ip": null,
+   "rdp": false,
+   "espera": null,
+   "erro": null,
+   "host_cpu_pct": 71.6,
+   "host_ram_livre_mb": 1868,
+   "medido_vm": {
+    "hostCpuPercent": 8.19,
+    "processRamMb": 456,
+    "guestCpuPercent": null,
+    "guestRamUsedMb": null
+   }
+  },
+  {
+   "t": 170.6,
+   "estado": "STARTING",
+   "tarefa": {
+    "operationId": "19dc92df-6e24-4dba-bf47-5bfd1a71abae",
+    "type": "provision",
+    "step": "probing",
+    "state": "running",
+    "error": null
+   },
+   "ip": null,
+   "rdp": false,
+   "espera": null,
+   "erro": null,
+   "host_cpu_pct": 71.1,
+   "host_ram_livre_mb": 1804,
+   "medido_vm": {
+    "hostCpuPercent": 8.11,
+    "processRamMb": 474,
+    "guestCpuPercent": null,
+    "guestRamUsedMb": null
+   }
+  },
+  {
+   "t": 178.2,
+   "estado": "STARTING",
+   "tarefa": {
+    "operationId": "19dc92df-6e24-4dba-bf47-5bfd1a71abae",
+    "type": "provision",
+    "step": "probing",
+    "state": "running",
+    "error": null
+   },
+   "ip": null,
+   "rdp": false,
+   "espera": null,
+   "erro": null,
+   "host_cpu_pct": 73.1,
+   "host_ram_livre_mb": 1768,
+   "medido_vm": {
+    "hostCpuPercent": 8.3,
+    "processRamMb": 493,
+    "guestCpuPercent": null,
+    "guestRamUsedMb": null
+   }
+  },
+  {
+   "t": 184.4,
+   "estado": "STARTING",
+   "tarefa": {
+    "operationId": "19dc92df-6e24-4dba-bf47-5bfd1a71abae",
+    "type": "provision",
+    "step": "probing",
+    "state": "running",
+    "error": null
+   },
+   "ip": "192.168.100.100",
+   "rdp": false,
+   "espera": null,
+   "erro": null,
+   "host_cpu_pct": 64.1,
+   "host_ram_livre_mb": 1725,
+   "medido_vm": {
+    "hostCpuPercent": 8.41,
+    "processRamMb": 513,
+    "guestCpuPercent": null,
+    "guestRamUsedMb": null
+   }
+  },
+  {
+   "t": 191.2,
+   "estado": "STARTING",
+   "tarefa": {
+    "operationId": "19dc92df-6e24-4dba-bf47-5bfd1a71abae",
+    "type": "provision",
+    "step": "probing",
+    "state": "running",
+    "error": null
+   },
+   "ip": "192.168.100.100",
+   "rdp": false,
+   "espera": null,
+   "erro": null,
+   "host_cpu_pct": 65.6,
+   "host_ram_livre_mb": 1698,
+   "medido_vm": {
+    "hostCpuPercent": 8.76,
+    "processRamMb": 529,
+    "guestCpuPercent": null,
+    "guestRamUsedMb": null
+   }
+  },
+  {
+   "t": 198.0,
+   "estado": "STARTING",
+   "tarefa": {
+    "operationId": "19dc92df-6e24-4dba-bf47-5bfd1a71abae",
+    "type": "provision",
+    "step": "probing",
+    "state": "running",
+    "error": null
+   },
+   "ip": "192.168.100.100",
+   "rdp": false,
+   "espera": null,
+   "erro": null,
+   "host_cpu_pct": 69.7,
+   "host_ram_livre_mb": 1620,
+   "medido_vm": {
+    "hostCpuPercent": 8.32,
+    "processRamMb": 612,
+    "guestCpuPercent": null,
+    "guestRamUsedMb": null
+   }
+  },
+  {
+   "t": 204.4,
+   "estado": "STARTING",
+   "tarefa": {
+    "operationId": "19dc92df-6e24-4dba-bf47-5bfd1a71abae",
+    "type": "provision",
+    "step": "probing",
+    "state": "running",
+    "error": null
+   },
+   "ip": "192.168.100.100",
+   "rdp": false,
+   "espera": null,
+   "erro": null,
+   "host_cpu_pct": 74.7,
+   "host_ram_livre_mb": 1589,
+   "medido_vm": {
+    "hostCpuPercent": 7.88,
+    "processRamMb": 621,
+    "guestCpuPercent": null,
+    "guestRamUsedMb": null
+   }
+  },
+  {
+   "t": 210.6,
+   "estado": "STARTING",
+   "tarefa": {
+    "operationId": "19dc92df-6e24-4dba-bf47-5bfd1a71abae",
+    "type": "provision",
+    "step": "probing",
+    "state": "running",
+    "error": null
+   },
+   "ip": "192.168.100.100",
+   "rdp": false,
+   "espera": null,
+   "erro": null,
+   "host_cpu_pct": 58.2,
+   "host_ram_livre_mb": 1547,
+   "medido_vm": {
+    "hostCpuPercent": 8.09,
+    "processRamMb": 645,
+    "guestCpuPercent": null,
+    "guestRamUsedMb": null
+   }
+  },
+  {
+   "t": 216.7,
+   "estado": "STARTING",
+   "tarefa": {
+    "operationId": "19dc92df-6e24-4dba-bf47-5bfd1a71abae",
+    "type": "provision",
+    "step": "probing",
+    "state": "running",
+    "error": null
+   },
+   "ip": "192.168.100.100",
+   "rdp": false,
+   "espera": null,
+   "erro": null,
+   "host_cpu_pct": 56.8,
+   "host_ram_livre_mb": 1490,
+   "medido_vm": {
+    "hostCpuPercent": 8.51,
+    "processRamMb": 683,
+    "guestCpuPercent": null,
+    "guestRamUsedMb": null
+   }
+  },
+  {
+   "t": 222.6,
+   "estado": "STARTING",
+   "tarefa": {
+    "operationId": "19dc92df-6e24-4dba-bf47-5bfd1a71abae",
+    "type": "provision",
+    "step": "probing",
+    "state": "running",
+    "error": null
+   },
+   "ip": "192.168.100.100",
+   "rdp": false,
+   "espera": null,
+   "erro": null,
+   "host_cpu_pct": 59.2,
+   "host_ram_livre_mb": 1477,
+   "medido_vm": {
+    "hostCpuPercent": 7.279999999999999,
+    "processRamMb": 724,
+    "guestCpuPercent": null,
+    "guestRamUsedMb": null
+   }
+  },
+  {
+   "t": 228.5,
+   "estado": "STARTING",
+   "tarefa": {
+    "operationId": "19dc92df-6e24-4dba-bf47-5bfd1a71abae",
+    "type": "provision",
+    "step": "probing",
+    "state": "running",
+    "error": null
+   },
+   "ip": "192.168.100.100",
+   "rdp": false,
+   "espera": null,
+   "erro": null,
+   "host_cpu_pct": 62.5,
+   "host_ram_livre_mb": 1722,
+   "medido_vm": {
+    "hostCpuPercent": 3.58,
+    "processRamMb": 657,
+    "guestCpuPercent": null,
+    "guestRamUsedMb": null
+   }
+  },
+  {
+   "t": 234.1,
+   "estado": "STARTING",
+   "tarefa": {
+    "operationId": "19dc92df-6e24-4dba-bf47-5bfd1a71abae",
+    "type": "provision",
+    "step": "probing",
+    "state": "running",
+    "error": null
+   },
+   "ip": "192.168.100.100",
+   "rdp": false,
+   "espera": null,
+   "erro": null,
+   "host_cpu_pct": 68.1,
+   "host_ram_livre_mb": 1711,
+   "medido_vm": {
+    "hostCpuPercent": 3.64,
+    "processRamMb": 657,
+    "guestCpuPercent": null,
+    "guestRamUsedMb": null
+   }
+  },
+  {
+   "t": 239.7,
+   "estado": "STARTING",
+   "tarefa": {
+    "operationId": "19dc92df-6e24-4dba-bf47-5bfd1a71abae",
+    "type": "provision",
+    "step": "probing",
+    "state": "running",
+    "error": null
+   },
+   "ip": "192.168.100.100",
+   "rdp": false,
+   "espera": null,
+   "erro": null,
+   "host_cpu_pct": 53.9,
+   "host_ram_livre_mb": 1663,
+   "medido_vm": {
+    "hostCpuPercent": 3.48,
+    "processRamMb": 657,
+    "guestCpuPercent": null,
+    "guestRamUsedMb": null
+   }
+  },
+  {
+   "t": 245.5,
+   "estado": "STARTING",
+   "tarefa": {
+    "operationId": "19dc92df-6e24-4dba-bf47-5bfd1a71abae",
+    "type": "provision",
+    "step": "probing",
+    "state": "running",
+    "error": null
+   },
+   "ip": "192.168.100.100",
+   "rdp": false,
+   "espera": null,
+   "erro": null,
+   "host_cpu_pct": 40.3,
+   "host_ram_livre_mb": 1662,
+   "medido_vm": {
+    "hostCpuPercent": 1.99,
+    "processRamMb": 657,
+    "guestCpuPercent": null,
+    "guestRamUsedMb": null
+   }
+  },
+  {
+   "t": 252.6,
+   "estado": "STARTING",
+   "tarefa": {
+    "operationId": "19dc92df-6e24-4dba-bf47-5bfd1a71abae",
+    "type": "provision",
+    "step": "probing",
+    "state": "running",
+    "error": null
+   },
+   "ip": "192.168.100.100",
+   "rdp": false,
+   "espera": null,
+   "erro": null,
+   "host_cpu_pct": 64,
+   "host_ram_livre_mb": 1637,
+   "medido_vm": {
+    "hostCpuPercent": 2.98,
+    "processRamMb": 657,
+    "guestCpuPercent": null,
+    "guestRamUsedMb": null
+   }
+  },
+  {
+   "t": 258.4,
+   "estado": "STARTING",
+   "tarefa": {
+    "operationId": "19dc92df-6e24-4dba-bf47-5bfd1a71abae",
+    "type": "provision",
+    "step": "probing",
+    "state": "running",
+    "error": null
+   },
+   "ip": "192.168.100.100",
+   "rdp": false,
+   "espera": null,
+   "erro": null,
+   "host_cpu_pct": 62.4,
+   "host_ram_livre_mb": 1661,
+   "medido_vm": {
+    "hostCpuPercent": 3.09,
+    "processRamMb": 657,
+    "guestCpuPercent": null,
+    "guestRamUsedMb": null
+   }
+  },
+  {
+   "t": 264.6,
+   "estado": "STARTING",
+   "tarefa": {
+    "operationId": "19dc92df-6e24-4dba-bf47-5bfd1a71abae",
+    "type": "provision",
+    "step": "probing",
+    "state": "running",
+    "error": null
+   },
+   "ip": "192.168.100.100",
+   "rdp": false,
+   "espera": null,
+   "erro": null,
+   "host_cpu_pct": 53.3,
+   "host_ram_livre_mb": 1657,
+   "medido_vm": {
+    "hostCpuPercent": 2.93,
+    "processRamMb": 657,
+    "guestCpuPercent": null,
+    "guestRamUsedMb": null
+   }
+  },
+  {
+   "t": 270.0,
+   "estado": "STARTING",
+   "tarefa": {
+    "operationId": "19dc92df-6e24-4dba-bf47-5bfd1a71abae",
+    "type": "provision",
+    "step": "probing",
+    "state": "running",
+    "error": null
+   },
+   "ip": "192.168.100.100",
+   "rdp": false,
+   "espera": null,
+   "erro": null,
+   "host_cpu_pct": 56.5,
+   "host_ram_livre_mb": 1666,
+   "medido_vm": {
+    "hostCpuPercent": 3.09,
+    "processRamMb": 657,
+    "guestCpuPercent": null,
+    "guestRamUsedMb": null
+   }
+  },
+  {
+   "t": 275.9,
+   "estado": "STARTING",
+   "tarefa": {
+    "operationId": "19dc92df-6e24-4dba-bf47-5bfd1a71abae",
+    "type": "provision",
+    "step": "probing",
+    "state": "running",
+    "error": null
+   },
+   "ip": "192.168.100.100",
+   "rdp": false,
+   "espera": null,
+   "erro": null,
+   "host_cpu_pct": 51.8,
+   "host_ram_livre_mb": 1656,
+   "medido_vm": {
+    "hostCpuPercent": 2.3600000000000003,
+    "processRamMb": 657,
+    "guestCpuPercent": null,
+    "guestRamUsedMb": null
+   }
+  },
+  {
+   "t": 282.0,
+   "estado": "STARTING",
+   "tarefa": {
+    "operationId": "19dc92df-6e24-4dba-bf47-5bfd1a71abae",
+    "type": "provision",
+    "step": "probing",
+    "state": "running",
+    "error": null
+   },
+   "ip": "192.168.100.100",
+   "rdp": false,
+   "espera": null,
+   "erro": null,
+   "host_cpu_pct": 58.7,
+   "host_ram_livre_mb": 1633,
+   "medido_vm": {
+    "hostCpuPercent": 3.17,
+    "processRamMb": 657,
+    "guestCpuPercent": null,
+    "guestRamUsedMb": null
+   }
+  },
+  {
+   "t": 287.9,
+   "estado": "STARTING",
+   "tarefa": {
+    "operationId": "19dc92df-6e24-4dba-bf47-5bfd1a71abae",
+    "type": "provision",
+    "step": "probing",
+    "state": "running",
+    "error": null
+   },
+   "ip": "192.168.100.100",
+   "rdp": false,
+   "espera": null,
+   "erro": null,
+   "host_cpu_pct": 61.4,
+   "host_ram_livre_mb": 1623,
+   "medido_vm": {
+    "hostCpuPercent": 3.35,
+    "processRamMb": 657,
+    "guestCpuPercent": null,
+    "guestRamUsedMb": null
+   }
+  },
+  {
+   "t": 293.8,
+   "estado": "STARTING",
+   "tarefa": {
+    "operationId": "19dc92df-6e24-4dba-bf47-5bfd1a71abae",
+    "type": "provision",
+    "step": "probing",
+    "state": "running",
+    "error": null
+   },
+   "ip": "192.168.100.100",
+   "rdp": false,
+   "espera": null,
+   "erro": null,
+   "host_cpu_pct": 60.8,
+   "host_ram_livre_mb": 1624,
+   "medido_vm": {
+    "hostCpuPercent": 2.6,
+    "processRamMb": 657,
+    "guestCpuPercent": null,
+    "guestRamUsedMb": null
+   }
+  },
+  {
+   "t": 299.5,
+   "estado": "STARTING",
+   "tarefa": {
+    "operationId": "19dc92df-6e24-4dba-bf47-5bfd1a71abae",
+    "type": "provision",
+    "step": "probing",
+    "state": "running",
+    "error": null
+   },
+   "ip": "192.168.100.100",
+   "rdp": false,
+   "espera": null,
+   "erro": null,
+   "host_cpu_pct": 46,
+   "host_ram_livre_mb": 1619,
+   "medido_vm": {
+    "hostCpuPercent": 2.69,
+    "processRamMb": 657,
+    "guestCpuPercent": null,
+    "guestRamUsedMb": null
+   }
+  },
+  {
+   "t": 305.1,
+   "estado": "STARTING",
+   "tarefa": {
+    "operationId": "19dc92df-6e24-4dba-bf47-5bfd1a71abae",
+    "type": "provision",
+    "step": "probing",
+    "state": "running",
+    "error": null
+   },
+   "ip": "192.168.100.100",
+   "rdp": false,
+   "espera": null,
+   "erro": null,
+   "host_cpu_pct": 57.6,
+   "host_ram_livre_mb": 1612,
+   "medido_vm": {
+    "hostCpuPercent": 2.98,
+    "processRamMb": 657,
+    "guestCpuPercent": null,
+    "guestRamUsedMb": null
+   }
+  },
+  {
+   "t": 311.1,
+   "estado": "STARTING",
+   "tarefa": {
+    "operationId": "19dc92df-6e24-4dba-bf47-5bfd1a71abae",
+    "type": "provision",
+    "step": "probing",
+    "state": "running",
+    "error": null
+   },
+   "ip": "192.168.100.100",
+   "rdp": false,
+   "espera": null,
+   "erro": null,
+   "host_cpu_pct": 56.8,
+   "host_ram_livre_mb": 1600,
+   "medido_vm": {
+    "hostCpuPercent": 2.8499999999999996,
+    "processRamMb": 657,
+    "guestCpuPercent": null,
+    "guestRamUsedMb": null
+   }
+  },
+  {
+   "t": 317.2,
+   "estado": "STARTING",
+   "tarefa": {
+    "operationId": "19dc92df-6e24-4dba-bf47-5bfd1a71abae",
+    "type": "provision",
+    "step": "probing",
+    "state": "running",
+    "error": null
+   },
+   "ip": "192.168.100.100",
+   "rdp": false,
+   "espera": null,
+   "erro": null,
+   "host_cpu_pct": 59.9,
+   "host_ram_livre_mb": 1601,
+   "medido_vm": {
+    "hostCpuPercent": 2.93,
+    "processRamMb": 657,
+    "guestCpuPercent": null,
+    "guestRamUsedMb": null
+   }
+  },
+  {
+   "t": 323.1,
+   "estado": "STARTING",
+   "tarefa": {
+    "operationId": "19dc92df-6e24-4dba-bf47-5bfd1a71abae",
+    "type": "provision",
+    "step": "probing",
+    "state": "running",
+    "error": null
+   },
+   "ip": "192.168.100.100",
+   "rdp": false,
+   "espera": null,
+   "erro": null,
+   "host_cpu_pct": 55.1,
+   "host_ram_livre_mb": 1628,
+   "medido_vm": {
+    "hostCpuPercent": 3.09,
+    "processRamMb": 657,
+    "guestCpuPercent": null,
+    "guestRamUsedMb": null
+   }
+  },
+  {
+   "t": 328.6,
+   "estado": "STARTING",
+   "tarefa": {
+    "operationId": "19dc92df-6e24-4dba-bf47-5bfd1a71abae",
+    "type": "provision",
+    "step": "probing",
+    "state": "running",
+    "error": null
+   },
+   "ip": "192.168.100.100",
+   "rdp": false,
+   "espera": null,
+   "erro": null,
+   "host_cpu_pct": 56.3,
+   "host_ram_livre_mb": 1616,
+   "medido_vm": {
+    "hostCpuPercent": 3.01,
+    "processRamMb": 657,
+    "guestCpuPercent": null,
+    "guestRamUsedMb": null
+   }
+  },
+  {
+   "t": 334.5,
+   "estado": "STARTING",
+   "tarefa": {
+    "operationId": "19dc92df-6e24-4dba-bf47-5bfd1a71abae",
+    "type": "provision",
+    "step": "probing",
+    "state": "running",
+    "error": null
+   },
+   "ip": "192.168.100.100",
+   "rdp": false,
+   "espera": null,
+   "erro": null,
+   "host_cpu_pct": 47.6,
+   "host_ram_livre_mb": 1617,
+   "medido_vm": {
+    "hostCpuPercent": 2.33,
+    "processRamMb": 657,
+    "guestCpuPercent": null,
+    "guestRamUsedMb": null
+   }
+  },
+  {
+   "t": 341.4,
+   "estado": "STARTING",
+   "tarefa": {
+    "operationId": "19dc92df-6e24-4dba-bf47-5bfd1a71abae",
+    "type": "provision",
+    "step": "probing",
+    "state": "running",
+    "error": null
+   },
+   "ip": "192.168.100.100",
+   "rdp": false,
+   "espera": null,
+   "erro": null,
+   "host_cpu_pct": 76.9,
+   "host_ram_livre_mb": 1620,
+   "medido_vm": {
+    "hostCpuPercent": 3.14,
+    "processRamMb": 657,
+    "guestCpuPercent": null,
+    "guestRamUsedMb": null
+   }
+  },
+  {
+   "t": 347.6,
+   "estado": "STARTING",
+   "tarefa": {
+    "operationId": "19dc92df-6e24-4dba-bf47-5bfd1a71abae",
+    "type": "provision",
+    "step": "probing",
+    "state": "running",
+    "error": null
+   },
+   "ip": "192.168.100.100",
+   "rdp": false,
+   "espera": null,
+   "erro": null,
+   "host_cpu_pct": 71.6,
+   "host_ram_livre_mb": 1629,
+   "medido_vm": {
+    "hostCpuPercent": 3.45,
+    "processRamMb": 657,
+    "guestCpuPercent": null,
+    "guestRamUsedMb": null
+   }
+  },
+  {
+   "t": 353.8,
+   "estado": "STARTING",
+   "tarefa": {
+    "operationId": "19dc92df-6e24-4dba-bf47-5bfd1a71abae",
+    "type": "provision",
+    "step": "probing",
+    "state": "running",
+    "error": null
+   },
+   "ip": "192.168.100.100",
+   "rdp": false,
+   "espera": null,
+   "erro": null,
+   "host_cpu_pct": 52.6,
+   "host_ram_livre_mb": 1634,
+   "medido_vm": {
+    "hostCpuPercent": 2.6,
+    "processRamMb": 657,
+    "guestCpuPercent": null,
+    "guestRamUsedMb": null
+   }
+  },
+  {
+   "t": 359.3,
+   "estado": "STARTING",
+   "tarefa": {
+    "operationId": "19dc92df-6e24-4dba-bf47-5bfd1a71abae",
+    "type": "provision",
+    "step": "probing",
+    "state": "running",
+    "error": null
+   },
+   "ip": "192.168.100.100",
+   "rdp": false,
+   "espera": null,
+   "erro": null,
+   "host_cpu_pct": 60.3,
+   "host_ram_livre_mb": 1599,
+   "medido_vm": {
+    "hostCpuPercent": 3.19,
+    "processRamMb": 657,
+    "guestCpuPercent": null,
+    "guestRamUsedMb": null
+   }
+  },
+  {
+   "t": 365.1,
+   "estado": "STARTING",
+   "tarefa": {
+    "operationId": "19dc92df-6e24-4dba-bf47-5bfd1a71abae",
+    "type": "provision",
+    "step": "probing",
+    "state": "running",
+    "error": null
+   },
+   "ip": "192.168.100.100",
+   "rdp": false,
+   "espera": null,
+   "erro": null,
+   "host_cpu_pct": 38,
+   "host_ram_livre_mb": 1594,
+   "medido_vm": {
+    "hostCpuPercent": 1.77,
+    "processRamMb": 658,
+    "guestCpuPercent": null,
+    "guestRamUsedMb": null
+   }
+  },
+  {
+   "t": 371.2,
+   "estado": "STARTING",
+   "tarefa": {
+    "operationId": "19dc92df-6e24-4dba-bf47-5bfd1a71abae",
+    "type": "provision",
+    "step": "probing",
+    "state": "running",
+    "error": null
+   },
+   "ip": "192.168.100.100",
+   "rdp": false,
+   "espera": null,
+   "erro": null,
+   "host_cpu_pct": 55.6,
+   "host_ram_livre_mb": 1595,
+   "medido_vm": {
+    "hostCpuPercent": 2.64,
+    "processRamMb": 658,
+    "guestCpuPercent": null,
+    "guestRamUsedMb": null
+   }
+  },
+  {
+   "t": 376.8,
+   "estado": "STARTING",
+   "tarefa": {
+    "operationId": "19dc92df-6e24-4dba-bf47-5bfd1a71abae",
+    "type": "provision",
+    "step": "probing",
+    "state": "running",
+    "error": null
+   },
+   "ip": "192.168.100.100",
+   "rdp": false,
+   "espera": null,
+   "erro": null,
+   "host_cpu_pct": 64.3,
+   "host_ram_livre_mb": 1576,
+   "medido_vm": {
+    "hostCpuPercent": 3.4499999999999997,
+    "processRamMb": 658,
+    "guestCpuPercent": null,
+    "guestRamUsedMb": null
+   }
+  },
+  {
+   "t": 383.0,
+   "estado": "STARTING",
+   "tarefa": {
+    "operationId": "19dc92df-6e24-4dba-bf47-5bfd1a71abae",
+    "type": "provision",
+    "step": "probing",
+    "state": "running",
+    "error": null
+   },
+   "ip": "192.168.100.100",
+   "rdp": false,
+   "espera": null,
+   "erro": null,
+   "host_cpu_pct": 58.2,
+   "host_ram_livre_mb": 1521,
+   "medido_vm": {
+    "hostCpuPercent": 2.99,
+    "processRamMb": 658,
+    "guestCpuPercent": null,
+    "guestRamUsedMb": null
+   }
+  },
+  {
+   "t": 388.3,
+   "estado": "STARTING",
+   "tarefa": {
+    "operationId": "19dc92df-6e24-4dba-bf47-5bfd1a71abae",
+    "type": "provision",
+    "step": "probing",
+    "state": "running",
+    "error": null
+   },
+   "ip": "192.168.100.100",
+   "rdp": false,
+   "espera": null,
+   "erro": null,
+   "host_cpu_pct": 48.2,
+   "host_ram_livre_mb": 1559,
+   "medido_vm": {
+    "hostCpuPercent": 2.91,
+    "processRamMb": 658,
+    "guestCpuPercent": null,
+    "guestRamUsedMb": null
+   }
+  },
+  {
+   "t": 394.1,
+   "estado": "STARTING",
+   "tarefa": {
+    "operationId": "19dc92df-6e24-4dba-bf47-5bfd1a71abae",
+    "type": "provision",
+    "step": "probing",
+    "state": "running",
+    "error": null
+   },
+   "ip": "192.168.100.100",
+   "rdp": false,
+   "espera": null,
+   "erro": null,
+   "host_cpu_pct": 48.4,
+   "host_ram_livre_mb": 1554,
+   "medido_vm": {
+    "hostCpuPercent": 2.1500000000000004,
+    "processRamMb": 658,
+    "guestCpuPercent": null,
+    "guestRamUsedMb": null
+   }
+  },
+  {
+   "t": 400.4,
+   "estado": "STARTING",
+   "tarefa": {
+    "operationId": "19dc92df-6e24-4dba-bf47-5bfd1a71abae",
+    "type": "provision",
+    "step": "probing",
+    "state": "running",
+    "error": null
+   },
+   "ip": "192.168.100.100",
+   "rdp": false,
+   "espera": null,
+   "erro": null,
+   "host_cpu_pct": 70.7,
+   "host_ram_livre_mb": 1584,
+   "medido_vm": {
+    "hostCpuPercent": 2.8499999999999996,
+    "processRamMb": 657,
+    "guestCpuPercent": null,
+    "guestRamUsedMb": null
+   }
+  },
+  {
+   "t": 406.3,
+   "estado": "STARTING",
+   "tarefa": {
+    "operationId": "19dc92df-6e24-4dba-bf47-5bfd1a71abae",
+    "type": "provision",
+    "step": "probing",
+    "state": "running",
+    "error": null
+   },
+   "ip": "192.168.100.100",
+   "rdp": false,
+   "espera": null,
+   "erro": null,
+   "host_cpu_pct": 60.4,
+   "host_ram_livre_mb": 1627,
+   "medido_vm": {
+    "hostCpuPercent": 3.17,
+    "processRamMb": 657,
+    "guestCpuPercent": null,
+    "guestRamUsedMb": null
+   }
+  },
+  {
+   "t": 412.0,
+   "estado": "STARTING",
+   "tarefa": {
+    "operationId": "19dc92df-6e24-4dba-bf47-5bfd1a71abae",
+    "type": "provision",
+    "step": "probing",
+    "state": "running",
+    "error": null
+   },
+   "ip": "192.168.100.100",
+   "rdp": false,
+   "espera": null,
+   "erro": null,
+   "host_cpu_pct": 54.8,
+   "host_ram_livre_mb": 1613,
+   "medido_vm": {
+    "hostCpuPercent": 2.62,
+    "processRamMb": 657,
+    "guestCpuPercent": null,
+    "guestRamUsedMb": null
+   }
+  },
+  {
+   "t": 417.9,
+   "estado": "STARTING",
+   "tarefa": {
+    "operationId": "19dc92df-6e24-4dba-bf47-5bfd1a71abae",
+    "type": "provision",
+    "step": "probing",
+    "state": "running",
+    "error": null
+   },
+   "ip": "192.168.100.100",
+   "rdp": false,
+   "espera": null,
+   "erro": null,
+   "host_cpu_pct": 56.8,
+   "host_ram_livre_mb": 1584,
+   "medido_vm": {
+    "hostCpuPercent": 2.41,
+    "processRamMb": 657,
+    "guestCpuPercent": null,
+    "guestRamUsedMb": null
+   }
+  },
+  {
+   "t": 424.1,
+   "estado": "STARTING",
+   "tarefa": {
+    "operationId": "19dc92df-6e24-4dba-bf47-5bfd1a71abae",
+    "type": "provision",
+    "step": "probing",
+    "state": "running",
+    "error": null
+   },
+   "ip": "192.168.100.100",
+   "rdp": false,
+   "espera": null,
+   "erro": null,
+   "host_cpu_pct": 34.4,
+   "host_ram_livre_mb": 1571,
+   "medido_vm": {
+    "hostCpuPercent": 1.86,
+    "processRamMb": 657,
+    "guestCpuPercent": null,
+    "guestRamUsedMb": null
+   }
+  },
+  {
+   "t": 430.0,
+   "estado": "STARTING",
+   "tarefa": {
+    "operationId": "19dc92df-6e24-4dba-bf47-5bfd1a71abae",
+    "type": "provision",
+    "step": "probing",
+    "state": "running",
+    "error": null
+   },
+   "ip": "192.168.100.100",
+   "rdp": false,
+   "espera": null,
+   "erro": null,
+   "host_cpu_pct": 66.1,
+   "host_ram_livre_mb": 1566,
+   "medido_vm": {
+    "hostCpuPercent": 3.3499999999999996,
+    "processRamMb": 657,
+    "guestCpuPercent": null,
+    "guestRamUsedMb": null
+   }
+  },
+  {
+   "t": 436.4,
+   "estado": "STARTING",
+   "tarefa": {
+    "operationId": "19dc92df-6e24-4dba-bf47-5bfd1a71abae",
+    "type": "provision",
+    "step": "probing",
+    "state": "running",
+    "error": null
+   },
+   "ip": "192.168.100.100",
+   "rdp": false,
+   "espera": null,
+   "erro": null,
+   "host_cpu_pct": 58.6,
+   "host_ram_livre_mb": 1547,
+   "medido_vm": {
+    "hostCpuPercent": 3.0100000000000002,
+    "processRamMb": 657,
+    "guestCpuPercent": null,
+    "guestRamUsedMb": null
+   }
+  },
+  {
+   "t": 442.3,
+   "estado": "STARTING",
+   "tarefa": {
+    "operationId": "19dc92df-6e24-4dba-bf47-5bfd1a71abae",
+    "type": "provision",
+    "step": "probing",
+    "state": "running",
+    "error": null
+   },
+   "ip": "192.168.100.100",
+   "rdp": false,
+   "espera": null,
+   "erro": null,
+   "host_cpu_pct": 67.1,
+   "host_ram_livre_mb": 1543,
+   "medido_vm": {
+    "hostCpuPercent": 3.5,
+    "processRamMb": 657,
+    "guestCpuPercent": null,
+    "guestRamUsedMb": null
+   }
+  },
+  {
+   "t": 447.8,
+   "estado": "STARTING",
+   "tarefa": {
+    "operationId": "19dc92df-6e24-4dba-bf47-5bfd1a71abae",
+    "type": "provision",
+    "step": "probing",
+    "state": "running",
+    "error": null
+   },
+   "ip": "192.168.100.100",
+   "rdp": false,
+   "espera": null,
+   "erro": null,
+   "host_cpu_pct": 60.3,
+   "host_ram_livre_mb": 1555,
+   "medido_vm": {
+    "hostCpuPercent": 2.81,
+    "processRamMb": 657,
+    "guestCpuPercent": null,
+    "guestRamUsedMb": null
+   }
+  },
+  {
+   "t": 453.4,
+   "estado": "STARTING",
+   "tarefa": {
+    "operationId": "19dc92df-6e24-4dba-bf47-5bfd1a71abae",
+    "type": "provision",
+    "step": "probing",
+    "state": "running",
+    "error": null
+   },
+   "ip": "192.168.100.100",
+   "rdp": false,
+   "espera": null,
+   "erro": null,
+   "host_cpu_pct": 38.6,
+   "host_ram_livre_mb": 1544,
+   "medido_vm": {
+    "hostCpuPercent": 1.65,
+    "processRamMb": 657,
+    "guestCpuPercent": null,
+    "guestRamUsedMb": null
+   }
+  },
+  {
+   "t": 459.2,
+   "estado": "STARTING",
+   "tarefa": {
+    "operationId": "19dc92df-6e24-4dba-bf47-5bfd1a71abae",
+    "type": "provision",
+    "step": "probing",
+    "state": "running",
+    "error": null
+   },
+   "ip": "192.168.100.100",
+   "rdp": false,
+   "espera": null,
+   "erro": null,
+   "host_cpu_pct": 51.5,
+   "host_ram_livre_mb": 1538,
+   "medido_vm": {
+    "hostCpuPercent": 2.38,
+    "processRamMb": 657,
+    "guestCpuPercent": null,
+    "guestRamUsedMb": null
+   }
+  },
+  {
+   "t": 464.8,
+   "estado": "STARTING",
+   "tarefa": {
+    "operationId": "19dc92df-6e24-4dba-bf47-5bfd1a71abae",
+    "type": "provision",
+    "step": "probing",
+    "state": "running",
+    "error": null
+   },
+   "ip": "192.168.100.100",
+   "rdp": false,
+   "espera": null,
+   "erro": null,
+   "host_cpu_pct": 63.5,
+   "host_ram_livre_mb": 1577,
+   "medido_vm": {
+    "hostCpuPercent": 3.2199999999999998,
+    "processRamMb": 657,
+    "guestCpuPercent": null,
+    "guestRamUsedMb": null
+   }
+  },
+  {
+   "t": 471.5,
+   "estado": "STARTING",
+   "tarefa": {
+    "operationId": "19dc92df-6e24-4dba-bf47-5bfd1a71abae",
+    "type": "provision",
+    "step": "probing",
+    "state": "running",
+    "error": null
+   },
+   "ip": "192.168.100.100",
+   "rdp": false,
+   "espera": null,
+   "erro": null,
+   "host_cpu_pct": 52.6,
+   "host_ram_livre_mb": 1568,
+   "medido_vm": {
+    "hostCpuPercent": 2.65,
+    "processRamMb": 658,
+    "guestCpuPercent": null,
+    "guestRamUsedMb": null
+   }
+  },
+  {
+   "t": 477.0,
+   "estado": "STARTING",
+   "tarefa": {
+    "operationId": "19dc92df-6e24-4dba-bf47-5bfd1a71abae",
+    "type": "provision",
+    "step": "probing",
+    "state": "running",
+    "error": null
+   },
+   "ip": "192.168.100.100",
+   "rdp": false,
+   "espera": null,
+   "erro": null,
+   "host_cpu_pct": 62.5,
+   "host_ram_livre_mb": 1566,
+   "medido_vm": {
+    "hostCpuPercent": 2.96,
+    "processRamMb": 658,
+    "guestCpuPercent": null,
+    "guestRamUsedMb": null
+   }
+  },
+  {
+   "t": 482.3,
+   "estado": "STARTING",
+   "tarefa": {
+    "operationId": "19dc92df-6e24-4dba-bf47-5bfd1a71abae",
+    "type": "provision",
+    "step": "probing",
+    "state": "running",
+    "error": null
+   },
+   "ip": "192.168.100.100",
+   "rdp": false,
+   "espera": null,
+   "erro": null,
+   "host_cpu_pct": 52.4,
+   "host_ram_livre_mb": 1536,
+   "medido_vm": {
+    "hostCpuPercent": 2.6199999999999997,
+    "processRamMb": 658,
+    "guestCpuPercent": null,
+    "guestRamUsedMb": null
+   }
+  },
+  {
+   "t": 488.3,
+   "estado": "STARTING",
+   "tarefa": {
+    "operationId": "19dc92df-6e24-4dba-bf47-5bfd1a71abae",
+    "type": "provision",
+    "step": "probing",
+    "state": "running",
+    "error": null
+   },
+   "ip": "192.168.100.100",
+   "rdp": false,
+   "espera": null,
+   "erro": null,
+   "host_cpu_pct": 60.1,
+   "host_ram_livre_mb": 1532,
+   "medido_vm": {
+    "hostCpuPercent": 2.47,
+    "processRamMb": 658,
+    "guestCpuPercent": null,
+    "guestRamUsedMb": null
+   }
+  },
+  {
+   "t": 494.7,
+   "estado": "STARTING",
+   "tarefa": {
+    "operationId": "19dc92df-6e24-4dba-bf47-5bfd1a71abae",
+    "type": "provision",
+    "step": "probing",
+    "state": "running",
+    "error": null
+   },
+   "ip": "192.168.100.100",
+   "rdp": false,
+   "espera": null,
+   "erro": null,
+   "host_cpu_pct": 51.8,
+   "host_ram_livre_mb": 1524,
+   "medido_vm": {
+    "hostCpuPercent": 2.65,
+    "processRamMb": 658,
+    "guestCpuPercent": null,
+    "guestRamUsedMb": null
+   }
+  },
+  {
+   "t": 500.5,
+   "estado": "STARTING",
+   "tarefa": {
+    "operationId": "19dc92df-6e24-4dba-bf47-5bfd1a71abae",
+    "type": "provision",
+    "step": "probing",
+    "state": "running",
+    "error": null
+   },
+   "ip": "192.168.100.100",
+   "rdp": false,
+   "espera": null,
+   "erro": null,
+   "host_cpu_pct": 61.5,
+   "host_ram_livre_mb": 1526,
+   "medido_vm": {
+    "hostCpuPercent": 2.9,
+    "processRamMb": 658,
+    "guestCpuPercent": null,
+    "guestRamUsedMb": null
+   }
+  },
+  {
+   "t": 506.5,
+   "estado": "STARTING",
+   "tarefa": {
+    "operationId": "19dc92df-6e24-4dba-bf47-5bfd1a71abae",
+    "type": "provision",
+    "step": "probing",
+    "state": "running",
+    "error": null
+   },
+   "ip": "192.168.100.100",
+   "rdp": false,
+   "espera": null,
+   "erro": null,
+   "host_cpu_pct": 52.9,
+   "host_ram_livre_mb": 1532,
+   "medido_vm": {
+    "hostCpuPercent": 2.61,
+    "processRamMb": 658,
+    "guestCpuPercent": null,
+    "guestRamUsedMb": null
+   }
+  },
+  {
+   "t": 512.1,
+   "estado": "STARTING",
+   "tarefa": {
+    "operationId": "19dc92df-6e24-4dba-bf47-5bfd1a71abae",
+    "type": "provision",
+    "step": "probing",
+    "state": "running",
+    "error": null
+   },
+   "ip": "192.168.100.100",
+   "rdp": false,
+   "espera": null,
+   "erro": null,
+   "host_cpu_pct": 57.1,
+   "host_ram_livre_mb": 1547,
+   "medido_vm": {
+    "hostCpuPercent": 3.2199999999999998,
+    "processRamMb": 658,
+    "guestCpuPercent": null,
+    "guestRamUsedMb": null
+   }
+  },
+  {
+   "t": 518.2,
+   "estado": "STARTING",
+   "tarefa": {
+    "operationId": "19dc92df-6e24-4dba-bf47-5bfd1a71abae",
+    "type": "provision",
+    "step": "probing",
+    "state": "running",
+    "error": null
+   },
+   "ip": "192.168.100.100",
+   "rdp": false,
+   "espera": null,
+   "erro": null,
+   "host_cpu_pct": 70.9,
+   "host_ram_livre_mb": 1491,
+   "medido_vm": {
+    "hostCpuPercent": 3.51,
+    "processRamMb": 658,
+    "guestCpuPercent": null,
+    "guestRamUsedMb": null
+   }
+  },
+  {
+   "t": 525.3,
+   "estado": "STARTING",
+   "tarefa": {
+    "operationId": "19dc92df-6e24-4dba-bf47-5bfd1a71abae",
+    "type": "provision",
+    "step": "probing",
+    "state": "running",
+    "error": null
+   },
+   "ip": "192.168.100.100",
+   "rdp": false,
+   "espera": null,
+   "erro": null,
+   "host_cpu_pct": 67.9,
+   "host_ram_livre_mb": 1534,
+   "medido_vm": {
+    "hostCpuPercent": 3.79,
+    "processRamMb": 658,
+    "guestCpuPercent": null,
+    "guestRamUsedMb": null
+   }
+  },
+  {
+   "t": 534.9,
+   "estado": "STARTING",
+   "tarefa": {
+    "operationId": "19dc92df-6e24-4dba-bf47-5bfd1a71abae",
+    "type": "provision",
+    "step": "probing",
+    "state": "running",
+    "error": null
+   },
+   "ip": "192.168.100.100",
+   "rdp": false,
+   "espera": null,
+   "erro": null,
+   "host_cpu_pct": 73.2,
+   "host_ram_livre_mb": 1402,
+   "medido_vm": {
+    "hostCpuPercent": 3.87,
+    "processRamMb": 658,
+    "guestCpuPercent": null,
+    "guestRamUsedMb": null
+   }
+  },
+  {
+   "t": 544.2,
+   "estado": "STARTING",
+   "tarefa": {
+    "operationId": "19dc92df-6e24-4dba-bf47-5bfd1a71abae",
+    "type": "provision",
+    "step": "probing",
+    "state": "running",
+    "error": null
+   },
+   "ip": "192.168.100.100",
+   "rdp": false,
+   "espera": null,
+   "erro": null,
+   "host_cpu_pct": 88.6,
+   "host_ram_livre_mb": 1205,
+   "medido_vm": {
+    "hostCpuPercent": 3.48,
+    "processRamMb": 658,
+    "guestCpuPercent": null,
+    "guestRamUsedMb": null
+   }
+  },
+  {
+   "t": 549.8,
+   "estado": "STARTING",
+   "tarefa": {
+    "operationId": "19dc92df-6e24-4dba-bf47-5bfd1a71abae",
+    "type": "provision",
+    "step": "probing",
+    "state": "running",
+    "error": null
+   },
+   "ip": "192.168.100.100",
+   "rdp": false,
+   "espera": null,
+   "erro": null,
+   "host_cpu_pct": 67.7,
+   "host_ram_livre_mb": 1283,
+   "medido_vm": {
+    "hostCpuPercent": 3.2800000000000002,
+    "processRamMb": 658,
+    "guestCpuPercent": null,
+    "guestRamUsedMb": null
+   }
+  },
+  {
+   "t": 556.1,
+   "estado": "STARTING",
+   "tarefa": {
+    "operationId": "19dc92df-6e24-4dba-bf47-5bfd1a71abae",
+    "type": "provision",
+    "step": "probing",
+    "state": "running",
+    "error": null
+   },
+   "ip": "192.168.100.100",
+   "rdp": false,
+   "espera": null,
+   "erro": null,
+   "host_cpu_pct": 48,
+   "host_ram_livre_mb": 1319,
+   "medido_vm": {
+    "hostCpuPercent": 2.49,
+    "processRamMb": 658,
+    "guestCpuPercent": null,
+    "guestRamUsedMb": null
+   }
+  },
+  {
+   "t": 562.0,
+   "estado": "STARTING",
+   "tarefa": {
+    "operationId": "19dc92df-6e24-4dba-bf47-5bfd1a71abae",
+    "type": "provision",
+    "step": "probing",
+    "state": "running",
+    "error": null
+   },
+   "ip": "192.168.100.100",
+   "rdp": false,
+   "espera": null,
+   "erro": null,
+   "host_cpu_pct": 64.3,
+   "host_ram_livre_mb": 1328,
+   "medido_vm": {
+    "hostCpuPercent": 3.17,
+    "processRamMb": 658,
+    "guestCpuPercent": null,
+    "guestRamUsedMb": null
+   }
+  },
+  {
+   "t": 567.7,
+   "estado": "STARTING",
+   "tarefa": {
+    "operationId": "19dc92df-6e24-4dba-bf47-5bfd1a71abae",
+    "type": "provision",
+    "step": "probing",
+    "state": "running",
+    "error": null
+   },
+   "ip": "192.168.100.100",
+   "rdp": false,
+   "espera": null,
+   "erro": null,
+   "host_cpu_pct": 58.7,
+   "host_ram_livre_mb": 1339,
+   "medido_vm": {
+    "hostCpuPercent": 3.15,
+    "processRamMb": 658,
+    "guestCpuPercent": null,
+    "guestRamUsedMb": null
+   }
+  },
+  {
+   "t": 573.4,
+   "estado": "STARTING",
+   "tarefa": {
+    "operationId": "19dc92df-6e24-4dba-bf47-5bfd1a71abae",
+    "type": "provision",
+    "step": "probing",
+    "state": "running",
+    "error": null
+   },
+   "ip": "192.168.100.100",
+   "rdp": false,
+   "espera": null,
+   "erro": null,
+   "host_cpu_pct": 41.9,
+   "host_ram_livre_mb": 1360,
+   "medido_vm": {
+    "hostCpuPercent": 2.02,
+    "processRamMb": 656,
+    "guestCpuPercent": null,
+    "guestRamUsedMb": null
+   }
+  },
+  {
+   "t": 578.7,
+   "estado": "STARTING",
+   "tarefa": {
+    "operationId": "19dc92df-6e24-4dba-bf47-5bfd1a71abae",
+    "type": "provision",
+    "step": "probing",
+    "state": "running",
+    "error": null
+   },
+   "ip": "192.168.100.100",
+   "rdp": false,
+   "espera": null,
+   "erro": null,
+   "host_cpu_pct": 38.6,
+   "host_ram_livre_mb": 1375,
+   "medido_vm": {
+    "hostCpuPercent": 2.13,
+    "processRamMb": 656,
+    "guestCpuPercent": null,
+    "guestRamUsedMb": null
+   }
+  },
+  {
+   "t": 584.5,
+   "estado": "STARTING",
+   "tarefa": {
+    "operationId": "19dc92df-6e24-4dba-bf47-5bfd1a71abae",
+    "type": "provision",
+    "step": "probing",
+    "state": "running",
+    "error": null
+   },
+   "ip": "192.168.100.100",
+   "rdp": false,
+   "espera": null,
+   "erro": null,
+   "host_cpu_pct": 55.2,
+   "host_ram_livre_mb": 1430,
+   "medido_vm": {
+    "hostCpuPercent": 2.67,
+    "processRamMb": 656,
+    "guestCpuPercent": null,
+    "guestRamUsedMb": null
+   }
+  },
+  {
+   "t": 591.5,
+   "estado": "STARTING",
+   "tarefa": {
+    "operationId": "19dc92df-6e24-4dba-bf47-5bfd1a71abae",
+    "type": "provision",
+    "step": "probing",
+    "state": "running",
+    "error": null
+   },
+   "ip": "192.168.100.100",
+   "rdp": false,
+   "espera": null,
+   "erro": null,
+   "host_cpu_pct": 55.2,
+   "host_ram_livre_mb": 1446,
+   "medido_vm": {
+    "hostCpuPercent": 3.0100000000000002,
+    "processRamMb": 656,
+    "guestCpuPercent": null,
+    "guestRamUsedMb": null
+   }
+  },
+  {
+   "t": 597.0,
+   "estado": "STARTING",
+   "tarefa": {
+    "operationId": "19dc92df-6e24-4dba-bf47-5bfd1a71abae",
+    "type": "provision",
+    "step": "probing",
+    "state": "running",
+    "error": null
+   },
+   "ip": "192.168.100.100",
+   "rdp": false,
+   "espera": null,
+   "erro": null,
+   "host_cpu_pct": 65,
+   "host_ram_livre_mb": 1464,
+   "medido_vm": {
+    "hostCpuPercent": 3.3499999999999996,
+    "processRamMb": 656,
+    "guestCpuPercent": null,
+    "guestRamUsedMb": null
+   }
+  },
+  {
+   "t": 602.5,
+   "estado": "STARTING",
+   "tarefa": {
+    "operationId": "19dc92df-6e24-4dba-bf47-5bfd1a71abae",
+    "type": "provision",
+    "step": "probing",
+    "state": "running",
+    "error": null
+   },
+   "ip": "192.168.100.100",
+   "rdp": false,
+   "espera": null,
+   "erro": null,
+   "host_cpu_pct": 45.8,
+   "host_ram_livre_mb": 1451,
+   "medido_vm": {
+    "hostCpuPercent": 2.1,
+    "processRamMb": 656,
+    "guestCpuPercent": null,
+    "guestRamUsedMb": null
+   }
+  },
+  {
+   "t": 608.0,
+   "estado": "STARTING",
+   "tarefa": {
+    "operationId": "19dc92df-6e24-4dba-bf47-5bfd1a71abae",
+    "type": "provision",
+    "step": "probing",
+    "state": "running",
+    "error": null
+   },
+   "ip": "192.168.100.100",
+   "rdp": false,
+   "espera": null,
+   "erro": null,
+   "host_cpu_pct": 50,
+   "host_ram_livre_mb": 1471,
+   "medido_vm": {
+    "hostCpuPercent": 2.6,
+    "processRamMb": 656,
+    "guestCpuPercent": null,
+    "guestRamUsedMb": null
+   }
+  },
+  {
+   "t": 614.3,
+   "estado": "STARTING",
+   "tarefa": {
+    "operationId": "19dc92df-6e24-4dba-bf47-5bfd1a71abae",
+    "type": "provision",
+    "step": "probing",
+    "state": "running",
+    "error": null
+   },
+   "ip": "192.168.100.100",
+   "rdp": false,
+   "espera": null,
+   "erro": null,
+   "host_cpu_pct": 42.6,
+   "host_ram_livre_mb": 1471,
+   "medido_vm": {
+    "hostCpuPercent": 2.04,
+    "processRamMb": 655,
+    "guestCpuPercent": null,
+    "guestRamUsedMb": null
+   }
+  },
+  {
+   "t": 620.0,
+   "estado": "STARTING",
+   "tarefa": {
+    "operationId": "19dc92df-6e24-4dba-bf47-5bfd1a71abae",
+    "type": "provision",
+    "step": "probing",
+    "state": "running",
+    "error": null
+   },
+   "ip": "192.168.100.100",
+   "rdp": false,
+   "espera": null,
+   "erro": null,
+   "host_cpu_pct": 64.6,
+   "host_ram_livre_mb": 1473,
+   "medido_vm": {
+    "hostCpuPercent": 3.54,
+    "processRamMb": 652,
+    "guestCpuPercent": null,
+    "guestRamUsedMb": null
+   }
+  },
+  {
+   "t": 626.5,
+   "estado": "STARTING",
+   "tarefa": {
+    "operationId": "19dc92df-6e24-4dba-bf47-5bfd1a71abae",
+    "type": "provision",
+    "step": "probing",
+    "state": "running",
+    "error": null
+   },
+   "ip": "192.168.100.100",
+   "rdp": false,
+   "espera": null,
+   "erro": null,
+   "host_cpu_pct": 57.2,
+   "host_ram_livre_mb": 1502,
+   "medido_vm": {
+    "hostCpuPercent": 2.7199999999999998,
+    "processRamMb": 636,
+    "guestCpuPercent": null,
+    "guestRamUsedMb": null
+   }
+  },
+  {
+   "t": 632.1,
+   "estado": "STARTING",
+   "tarefa": {
+    "operationId": "19dc92df-6e24-4dba-bf47-5bfd1a71abae",
+    "type": "provision",
+    "step": "probing",
+    "state": "running",
+    "error": null
+   },
+   "ip": "192.168.100.100",
+   "rdp": false,
+   "espera": null,
+   "erro": null,
+   "host_cpu_pct": 59.3,
+   "host_ram_livre_mb": 1548,
+   "medido_vm": {
+    "hostCpuPercent": 3.32,
+    "processRamMb": 613,
+    "guestCpuPercent": null,
+    "guestRamUsedMb": null
+   }
+  },
+  {
+   "t": 637.4,
+   "estado": "STARTING",
+   "tarefa": {
+    "operationId": "19dc92df-6e24-4dba-bf47-5bfd1a71abae",
+    "type": "provision",
+    "step": "probing",
+    "state": "running",
+    "error": null
+   },
+   "ip": "192.168.100.100",
+   "rdp": false,
+   "espera": null,
+   "erro": null,
+   "host_cpu_pct": 45.2,
+   "host_ram_livre_mb": 1548,
+   "medido_vm": {
+    "hostCpuPercent": 1.9700000000000002,
+    "processRamMb": 612,
+    "guestCpuPercent": null,
+    "guestRamUsedMb": null
+   }
+  },
+  {
+   "t": 643.1,
+   "estado": "STARTING",
+   "tarefa": {
+    "operationId": "19dc92df-6e24-4dba-bf47-5bfd1a71abae",
+    "type": "provision",
+    "step": "probing",
+    "state": "running",
+    "error": null
+   },
+   "ip": "192.168.100.100",
+   "rdp": false,
+   "espera": null,
+   "erro": null,
+   "host_cpu_pct": 33.5,
+   "host_ram_livre_mb": 1594,
+   "medido_vm": {
+    "hostCpuPercent": 2.29,
+    "processRamMb": 600,
+    "guestCpuPercent": null,
+    "guestRamUsedMb": null
+   }
+  },
+  {
+   "t": 649.4,
+   "estado": "STARTING",
+   "tarefa": {
+    "operationId": "19dc92df-6e24-4dba-bf47-5bfd1a71abae",
+    "type": "provision",
+    "step": "probing",
+    "state": "running",
+    "error": null
+   },
+   "ip": "192.168.100.100",
+   "rdp": false,
+   "espera": null,
+   "erro": null,
+   "host_cpu_pct": 56.2,
+   "host_ram_livre_mb": 1613,
+   "medido_vm": {
+    "hostCpuPercent": 2.52,
+    "processRamMb": 594,
+    "guestCpuPercent": null,
+    "guestRamUsedMb": null
+   }
+  },
+  {
+   "t": 655.2,
+   "estado": "STARTING",
+   "tarefa": {
+    "operationId": "19dc92df-6e24-4dba-bf47-5bfd1a71abae",
+    "type": "provision",
+    "step": "probing",
+    "state": "running",
+    "error": null
+   },
+   "ip": "192.168.100.100",
+   "rdp": false,
+   "espera": null,
+   "erro": null,
+   "host_cpu_pct": 58.2,
+   "host_ram_livre_mb": 1618,
+   "medido_vm": {
+    "hostCpuPercent": 3.14,
+    "processRamMb": 590,
+    "guestCpuPercent": null,
+    "guestRamUsedMb": null
+   }
+  },
+  {
+   "t": 660.6,
+   "estado": "STARTING",
+   "tarefa": {
+    "operationId": "19dc92df-6e24-4dba-bf47-5bfd1a71abae",
+    "type": "provision",
+    "step": "probing",
+    "state": "running",
+    "error": null
+   },
+   "ip": "192.168.100.100",
+   "rdp": false,
+   "espera": null,
+   "erro": null,
+   "host_cpu_pct": 57.2,
+   "host_ram_livre_mb": 1613,
+   "medido_vm": {
+    "hostCpuPercent": 2.5900000000000003,
+    "processRamMb": 568,
+    "guestCpuPercent": null,
+    "guestRamUsedMb": null
+   }
+  },
+  {
+   "t": 668.4,
+   "estado": "STARTING",
+   "tarefa": {
+    "operationId": "19dc92df-6e24-4dba-bf47-5bfd1a71abae",
+    "type": "provision",
+    "step": "probing",
+    "state": "running",
+    "error": null
+   },
+   "ip": "192.168.100.100",
+   "rdp": false,
+   "espera": null,
+   "erro": null,
+   "host_cpu_pct": 79.6,
+   "host_ram_livre_mb": 1496,
+   "medido_vm": {
+    "hostCpuPercent": 3.54,
+    "processRamMb": 489,
+    "guestCpuPercent": null,
+    "guestRamUsedMb": null
+   }
+  },
+  {
+   "t": 674.3,
+   "estado": "STARTING",
+   "tarefa": {
+    "operationId": "19dc92df-6e24-4dba-bf47-5bfd1a71abae",
+    "type": "provision",
+    "step": "probing",
+    "state": "running",
+    "error": null
+   },
+   "ip": "192.168.100.100",
+   "rdp": false,
+   "espera": null,
+   "erro": null,
+   "host_cpu_pct": 66.8,
+   "host_ram_livre_mb": 1528,
+   "medido_vm": {
+    "hostCpuPercent": 3.14,
+    "processRamMb": 487,
+    "guestCpuPercent": null,
+    "guestRamUsedMb": null
+   }
+  },
+  {
+   "t": 681.3,
+   "estado": "STARTING",
+   "tarefa": {
+    "operationId": "19dc92df-6e24-4dba-bf47-5bfd1a71abae",
+    "type": "provision",
+    "step": "probing",
+    "state": "running",
+    "error": null
+   },
+   "ip": "192.168.100.100",
+   "rdp": false,
+   "espera": null,
+   "erro": null,
+   "host_cpu_pct": 69.4,
+   "host_ram_livre_mb": 1583,
+   "medido_vm": {
+    "hostCpuPercent": 3.51,
+    "processRamMb": 461,
+    "guestCpuPercent": null,
+    "guestRamUsedMb": null
+   }
+  },
+  {
+   "t": 687.0,
+   "estado": "STARTING",
+   "tarefa": {
+    "operationId": "19dc92df-6e24-4dba-bf47-5bfd1a71abae",
+    "type": "provision",
+    "step": "probing",
+    "state": "running",
+    "error": null
+   },
+   "ip": "192.168.100.100",
+   "rdp": false,
+   "espera": null,
+   "erro": null,
+   "host_cpu_pct": 74.3,
+   "host_ram_livre_mb": 1732,
+   "medido_vm": {
+    "hostCpuPercent": null,
+    "processRamMb": null,
+    "guestCpuPercent": null,
+    "guestRamUsedMb": null
+   }
+  },
+  {
+   "t": 692.3,
+   "estado": "FAILED",
+   "tarefa": null,
+   "ip": "192.168.100.100",
+   "rdp": false,
+   "espera": null,
+   "erro": "Desktop não ficou pronto em 600 s (IP 192.168.100.100, primeiro boot pendente).",
+   "host_cpu_pct": 76.6,
+   "host_ram_livre_mb": 2289,
+   "medido_vm": null
+  }
+ ],
+ "solicitacao": {
+  "status": 202,
+  "resposta": {
+   "replay": false,
+   "instance": {
+    "id": "c4a72442-e5ac-4b66-8c77-b2ec325d2952",
+    "name": "LAB-OPERADOR1-577A3F",
+    "uuid": null,
+    "ownerId": 173,
+    "owner": "operador1",
+    "requestedBy": "operador1",
+    "image": "BASE-LINUX-v1",
+    "imageVersion": "1.0.0",
+    "profileId": "micro",
+    "assigned": {
+     "vcpu": 1,
+     "ramMb": 1024,
+     "diskGb": 11
+    },
+    "state": "REQUESTED",
+    "stateLabel": "solicitada",
+    "hostname": "lab-operador1-577a3f",
+    "mac": null,
+    "ip": null,
+    "rdpReady": false,
+    "ttlMinutes": 60,
+    "expiresAt": null,
+    "expiringSoon": false,
+    "readySeconds": null,
+    "error": null,
+    "waitingReason": null,
+    "agentSeenAt": null,
+    "createdAt": "2026-12-13T16:10:57.843Z",
+    "availableAt": null,
+    "deletedAt": null,
+    "closureType": null,
+    "closedBy": null,
+    "task": {
+     "operationId": "19dc92df-6e24-4dba-bf47-5bfd1a71abae",
+     "type": "provision",
+     "step": "reserved",
+     "state": "requested",
+     "error": null
+    }
+   }
+  }
+ },
+ "repeticao_mesmo_requestId": {
+  "status": 200,
+  "replay": true,
+  "mesma_instancia": true
+ },
+ "final": {
+  "id": "c4a72442-e5ac-4b66-8c77-b2ec325d2952",
+  "name": "LAB-OPERADOR1-577A3F",
+  "uuid": "bb67f8c1-a3a9-4e42-b0c1-a2e29219162c",
+  "ownerId": 173,
+  "owner": "operador1",
+  "requestedBy": "operador1",
+  "image": "BASE-LINUX-v1",
+  "imageVersion": "1.0.0",
+  "profileId": "micro",
+  "assigned": {
+   "vcpu": 1,
+   "ramMb": 1024,
+   "diskGb": 11
+  },
+  "state": "FAILED",
+  "stateLabel": "falha",
+  "hostname": "lab-operador1-577a3f",
+  "mac": "080027E6AC09",
+  "ip": "192.168.100.100",
+  "rdpReady": false,
+  "ttlMinutes": 60,
+  "expiresAt": null,
+  "expiringSoon": false,
+  "readySeconds": null,
+  "error": "Desktop não ficou pronto em 600 s (IP 192.168.100.100, primeiro boot pendente).",
+  "waitingReason": null,
+  "agentSeenAt": "2026-12-13T16:22:20.833Z",
+  "createdAt": "2026-12-13T16:10:57.843Z",
+  "availableAt": null,
+  "deletedAt": null,
+  "closureType": null,
+  "closedBy": null,
+  "task": null
+ },
+ "transicoes": {
+  "transitions": [
+   {
+    "from_state": null,
+    "to_state": "REQUESTED",
+    "at": "2026-12-13T16:10:57.843Z",
+    "correlation_id": "7a2901ff-832b-4927-9b9a-01b5e6a6d445",
+    "actor": "operador1",
+    "reason": "Perfil micro"
+   },
+   {
+    "from_state": "REQUESTED",
+    "to_state": "CREATING",
+    "at": "2026-12-13T16:11:00.643Z",
+    "correlation_id": "7a2901ff-832b-4927-9b9a-01b5e6a6d445",
+    "actor": "SYSTEM",
+    "reason": "Clonagem iniciada."
+   },
+   {
+    "from_state": "CREATING",
+    "to_state": "STARTING",
+    "at": "2026-12-13T16:11:49.443Z",
+    "correlation_id": "7a2901ff-832b-4927-9b9a-01b5e6a6d445",
+    "actor": "SYSTEM",
+    "reason": "Inicialização headless solicitada."
+   },
+   {
+    "from_state": "STARTING",
+    "to_state": "FAILED",
+    "at": "2026-12-13T16:22:26.646Z",
+    "correlation_id": "7a2901ff-832b-4927-9b9a-01b5e6a6d445",
+    "actor": "SYSTEM",
+    "reason": "Desktop não ficou pronto em 600 s (IP 192.168.100.100, primeiro boot pendente). Limpeza: clone parcial LAB-OPERADOR1-577A3F removido."
+   }
+  ]
+ },
+ "fim": "2026-12-13T16:22:30.932597+00:00"
+}

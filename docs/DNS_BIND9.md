@@ -23,12 +23,21 @@ zone "100.168.192.in-addr.arpa" {
 
 Inclua ou ajuste estas diretivas dentro do bloco `options` existente em `/etc/bind/named.conf.options`:
 
+Configuração **efetivamente implantada** (conferida com `named-checkconf -p` em 13/12/2026):
+
 ```conf
-listen-on { 127.0.0.1; 192.168.100.10; };
-listen-on-v6 { none; };
-allow-query { localhost; 192.168.100.0/24; };
-recursion no;
+acl "redes_lab" { 127.0.0.1/32; 192.168.100.0/24; };
+options {
+    listen-on { 127.0.0.1; 192.168.100.10; };
+    allow-query { "redes_lab"; };
+    recursion yes;
+    allow-recursion { "redes_lab"; };
+};
 ```
+
+A recursão existe apenas para a rede do laboratório (clientes resolvem nomes externos pelo Debian); o BIND não
+escuta na host-only nem na NAT e não responde fora da `redes_lab` (consulta a partir do host 192.168.56.1: sem
+resposta). Não é um resolvedor aberto (seção 8.1). Para um servidor só autoritativo, use `recursion no;`.
 
 Exemplo inicial de `/etc/bind/db.empresa.test`:
 

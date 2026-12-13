@@ -1,0 +1,30 @@
+{
+ "t": "2026-12-13T19:08:04.745298+00:00",
+ "tentativas": [
+  {
+   "usuario": "teste-admin (admin, sem caixas)",
+   "caixa": "aluno@empresa.test",
+   "ler": [
+    403,
+    "Caixa de correio não atribuída a este usuário."
+   ],
+   "enviar": [
+    403,
+    "Caixa de correio não atribuída a este usuário."
+   ]
+  },
+  {
+   "usuario": "teste-admin (admin, sem caixas)",
+   "caixa": "suporte@empresa.test",
+   "ler": [
+    403,
+    "Caixa de correio não atribuída a este usuário."
+   ],
+   "enviar": [
+    403,
+    "Caixa de correio não atribuída a este usuário."
+   ]
+  }
+ ],
+ "auditoria": []
+}

@@ -1,0 +1,1 @@
+enviadas=24000 respondidas=24000 perda=0.00% taxa_real=200.0/s rtt_p50=3.676ms rtt_p95=7.446ms rtt_max=43.341ms

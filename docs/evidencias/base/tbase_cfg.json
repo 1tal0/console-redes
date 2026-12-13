@@ -1,0 +1,50 @@
+{
+ "executado_em": "2026-12-13T16:30:29.288497+00:00",
+ "verificacoes": [
+  {
+   "teste": "vsftpd max_clients atual",
+   "ok": true,
+   "detalhe": "5"
+  },
+  {
+   "teste": "vsftpd valor fora da faixa recusado (400)",
+   "ok": true,
+   "detalhe": {
+    "error": "O valor deve ser um número inteiro entre 5 e 200."
+   }
+  },
+  {
+   "teste": "vsftpd alterado e verificado",
+   "ok": true,
+   "detalhe": "201 valor=40 estado={'activeState': 'active', 'subState': 'running'}"
+  },
+  {
+   "teste": "vsftpd restaurado ao valor anterior",
+   "ok": true,
+   "detalhe": "201 valor=5"
+  },
+  {
+   "teste": "SSH MaxAuthTries aplicado com nova conexão confirmada",
+   "ok": true,
+   "detalhe": "201 6->4 newConnectionVerified=True"
+  },
+  {
+   "teste": "SSH restaurado com nova conexão confirmada",
+   "ok": true,
+   "detalhe": "201 valor=6"
+  },
+  {
+   "teste": "Postfix: resumo da fila",
+   "ok": true,
+   "detalhe": {
+    "requests": 0,
+    "sizeKiB": 0
+   }
+  },
+  {
+   "teste": "operador1 reinicia vsftpd: sucesso só após estado confirmado",
+   "ok": true,
+   "detalhe": "200 active op=4e73559d-df74-4f9a-b819-3c1c2fee91dd 558 ms"
+  }
+ ]
+}

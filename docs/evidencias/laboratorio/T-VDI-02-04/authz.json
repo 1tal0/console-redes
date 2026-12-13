@@ -1,0 +1,73 @@
+{
+ "executado_em": "2026-12-13T16:23:42.562901+00:00",
+ "verificacoes": [
+  {
+   "teste": "histórico do operador1 contém só as próprias instâncias",
+   "ok": true,
+   "detalhe": [
+    "LAB-OPERADOR1-577A3F",
+    "LAB-OPERADOR1-ADD0DE"
+   ]
+  },
+  {
+   "teste": "operador2 não vê instâncias do operador1",
+   "ok": true,
+   "detalhe": []
+  },
+  {
+   "teste": "operador2 GET connection de outra pessoa -> 403",
+   "ok": true,
+   "detalhe": "403 {'error': 'A instância pertence a outro usuário.'}"
+  },
+  {
+   "teste": "operador2 GET transitions de outra pessoa -> 403",
+   "ok": true,
+   "detalhe": "403 {'error': 'A instância pertence a outro usuário.'}"
+  },
+  {
+   "teste": "operador2 DELETE c4a72442-e5ac-4b66-8c77-b2ec325d2952 de outra pessoa -> 403",
+   "ok": true,
+   "detalhe": "403 {'error': 'A instância pertence a outro usuário.'}"
+  },
+  {
+   "teste": "operador2 POST start de outra pessoa -> 403",
+   "ok": true,
+   "detalhe": "403 {'error': 'A instância pertence a outro usuário.'}"
+  },
+  {
+   "teste": "leitor1 /lab/overview -> 403",
+   "ok": true,
+   "detalhe": 403
+  },
+  {
+   "teste": "proprietário não recebe credencial de instância sem prontidão (falha) -> 409",
+   "ok": true,
+   "detalhe": "409 {'error': 'O desktop ainda não está disponível.'}"
+  },
+  {
+   "teste": "mesmo requestId: uma única instância",
+   "ok": true,
+   "detalhe": "202 200 replay=True"
+  },
+  {
+   "teste": "segunda instância do mesmo usuário -> 409 cota",
+   "ok": true,
+   "detalhe": "409 {'error': 'Cota do usuário excedida (1/1 VMs, 1/2 vCPU, 1024/2048 MiB).'}"
+  },
+  {
+   "teste": "capacidade global (2 VMs / 3072 MiB): solicitação excedente recusada",
+   "ok": true,
+   "detalhe": "admin=202 LAB-TESTEADMIN-6D52E9 | operador1=409 Capacidade do laboratório esgotada (2/2 VMs, 3/4 vCPU, 3072/3072 MiB)."
+  },
+  {
+   "teste": "cancelar/excluir LAB-OPERADOR2-6D451A",
+   "ok": false,
+   "detalhe": "409 None"
+  },
+  {
+   "teste": "cancelar/excluir LAB-TESTEADMIN-6D52E9",
+   "ok": true,
+   "detalhe": "202 DELETED"
+  }
+ ]
+}

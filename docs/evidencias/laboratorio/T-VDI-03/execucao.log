@@ -1,0 +1,15 @@
+2026-12-13T16:24:17Z antes: CREATING|cloning|running|
+agente derrubado
+2026-12-13T16:24:27Z clonevm ainda rodando: 0
+active
+2026-12-13T16:24:58Z após reinício do backend: UNKNOWN|cloning|unknown|vdi-agent inacessível.
+2026-12-13T16:25:30Z agente ainda fora, 30 s depois: UNKNOWN|cloning|unknown|vdi-agent inacessível.
+"LAB-OPERADOR2-6D451A" {342ce3f2-4e3c-4350-bf08-1bdcda3d8e22}
+agente religado
+2026-12-13T16:26:19Z após religar o agente: STARTING|probing|running|
+2026-12-13T16:23:43.641Z||REQUESTED|Perfil micro
+2026-12-13T16:23:45.295Z|REQUESTED|CREATING|Clonagem iniciada.
+2026-12-13T16:24:27.766Z|CREATING|UNKNOWN|vdi-agent inacessível. A execução remota pode ter ocorrido.
+2026-12-13T16:25:57.260Z|UNKNOWN|CREATING|Reconciliado com o VirtualBox (UUID 342ce3f2-4e3c-4350-bf08-1bdcda3d8e22); retomando em configuring.
+2026-12-13T16:26:06.700Z|CREATING|STARTING|Inicialização headless solicitada.
+1

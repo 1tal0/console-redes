@@ -16,7 +16,7 @@ BIND 9 + Kea DHCPv4.
 
 ## Justificativa
 - BIND: zonas direta e reversa com SOA/NS/MX, `named-checkzone`/`named-checkconf` antes da recarga,
-  `recursion no` e `allow-query` restrito à rede `lab`.
+  recursão e consultas restritas à ACL `redes_lab` (127.0.0.1 e 192.168.100.0/24), escuta só em 127.0.0.1/192.168.100.10.
 - Kea: escuta apenas em `enp0s8/192.168.100.10`, reservas por MAC, concessões legíveis (memfile), validação `-t`
   antes do reinício e configuração JSON fácil de versionar.
 - O DHCP do VirtualBox não seria gerenciável pelo console e conflitaria no segmento.

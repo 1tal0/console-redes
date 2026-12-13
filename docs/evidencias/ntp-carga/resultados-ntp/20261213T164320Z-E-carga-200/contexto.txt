@@ -1,0 +1,16 @@
+versao_repo=desconhecida
+maquina=Ubuntu usuario=italo inicio_utc=2026-12-13T16:43:21Z
+cenario=E-carga-200 taxa=200 duracao=120 servidor=192.168.100.10
+
+  .-- Source mode  '^' = server, '=' = peer, '#' = local clock.
+ / .- Source state '*' = current best, '+' = combined, '-' = not combined,
+| /             'x' = may be in error, '~' = too variable, '?' = unusable.
+||                                                 .- xxxx [ yyyy ] +/- zzzz
+||      Reachability register (octal) -.           |  xxxx = adjusted offset,
+||      Log2(Polling interval) --.      |          |  yyyy = measured offset,
+||                                \     |          |  zzzz = estimated error.
+||                                 |    |           \
+MS Name/IP address         Stratum Poll Reach LastRx Last sample               
+===============================================================================
+^* 192.168.100.10                2   8   377    85   -116us[ -702us] +/-   33ms
+fim_utc=2026-12-13T16:45:22Z

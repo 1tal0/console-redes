@@ -1,0 +1,176 @@
+{
+ "t": "2026-12-13T19:07:40.518419+00:00",
+ "usuarios": [
+  {
+   "id": 1,
+   "username": "admin",
+   "role": "admin",
+   "mailboxes": [
+    "aluno@empresa.test",
+    "suporte@empresa.test"
+   ],
+   "permissions": []
+  },
+  {
+   "id": 2,
+   "username": "operador",
+   "role": "operador",
+   "mailboxes": [
+    "aluno@empresa.test",
+    "suporte@empresa.test"
+   ],
+   "permissions": []
+  },
+  {
+   "id": 3,
+   "username": "leitor",
+   "role": "leitor",
+   "mailboxes": [],
+   "permissions": []
+  },
+  {
+   "id": 67,
+   "username": "italorfq",
+   "role": "admin",
+   "mailboxes": [],
+   "permissions": []
+  },
+  {
+   "id": 104,
+   "username": "matias",
+   "role": "operador",
+   "mailboxes": [],
+   "permissions": [
+    "services.apache2.restart"
+   ]
+  },
+  {
+   "id": 171,
+   "username": "n2-recuperacao",
+   "role": "admin",
+   "mailboxes": [],
+   "permissions": []
+  },
+  {
+   "id": 172,
+   "username": "teste-admin",
+   "role": "admin",
+   "mailboxes": [],
+   "permissions": []
+  },
+  {
+   "id": 173,
+   "username": "operador1",
+   "role": "operador",
+   "mailboxes": [],
+   "permissions": [
+    "lab.read",
+    "lab.provision",
+    "lab.power",
+    "lab.delete",
+    "ftp.read",
+    "ftp.upload",
+    "logs.read",
+    "ntp.burst",
+    "ntp.simulate_offline",
+    "ntp.recover_online",
+    "services.vsftpd.start",
+    "services.vsftpd.stop",
+    "services.vsftpd.restart"
+   ]
+  },
+  {
+   "id": 174,
+   "username": "operador2",
+   "role": "operador",
+   "mailboxes": [],
+   "permissions": [
+    "lab.read",
+    "lab.provision",
+    "lab.power",
+    "lab.delete"
+   ]
+  },
+  {
+   "id": 175,
+   "username": "leitor1",
+   "role": "leitor",
+   "mailboxes": [],
+   "permissions": []
+  }
+ ],
+ "tentativas": [
+  {
+   "usuario": "operador1",
+   "caixa": "aluno@empresa.test",
+   "ler": [
+    403,
+    "Permissão insuficiente para esta operação."
+   ],
+   "enviar": [
+    403,
+    "Permissão insuficiente para esta operação."
+   ]
+  },
+  {
+   "usuario": "operador1",
+   "caixa": "suporte@empresa.test",
+   "ler": [
+    403,
+    "Permissão insuficiente para esta operação."
+   ],
+   "enviar": [
+    403,
+    "Permissão insuficiente para esta operação."
+   ]
+  },
+  {
+   "usuario": "operador2",
+   "caixa": "aluno@empresa.test",
+   "ler": [
+    403,
+    "Permissão insuficiente para esta operação."
+   ],
+   "enviar": [
+    403,
+    "Permissão insuficiente para esta operação."
+   ]
+  },
+  {
+   "usuario": "operador2",
+   "caixa": "suporte@empresa.test",
+   "ler": [
+    403,
+    "Permissão insuficiente para esta operação."
+   ],
+   "enviar": [
+    403,
+    "Permissão insuficiente para esta operação."
+   ]
+  },
+  {
+   "usuario": "leitor1",
+   "caixa": "aluno@empresa.test",
+   "ler": [
+    403,
+    "Caixa de correio não atribuída a este usuário."
+   ],
+   "enviar": [
+    403,
+    "Permissão insuficiente para esta operação."
+   ]
+  },
+  {
+   "usuario": "leitor1",
+   "caixa": "suporte@empresa.test",
+   "ler": [
+    403,
+    "Caixa de correio não atribuída a este usuário."
+   ],
+   "enviar": [
+    403,
+    "Permissão insuficiente para esta operação."
+   ]
+  }
+ ]
+}

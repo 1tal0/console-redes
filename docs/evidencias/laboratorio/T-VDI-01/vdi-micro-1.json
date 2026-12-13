@@ -1,0 +1,415 @@
+{
+ "perfil": "micro",
+ "proprietario": "operador1",
+ "inicio": "2026-12-13T16:05:52.505753+00:00",
+ "amostras": [
+  {
+   "t": 1.6,
+   "estado": "REQUESTED",
+   "tarefa": {
+    "operationId": "93047c46-464a-4ca1-a11b-a2b8ad561c54",
+    "type": "provision",
+    "step": "reserved",
+    "state": "running",
+    "error": null
+   },
+   "ip": null,
+   "rdp": false,
+   "espera": null,
+   "erro": null,
+   "host_cpu_pct": 61.5,
+   "host_ram_livre_mb": 2021,
+   "medido_vm": null
+  },
+  {
+   "t": 8.1,
+   "estado": "CREATING",
+   "tarefa": {
+    "operationId": "93047c46-464a-4ca1-a11b-a2b8ad561c54",
+    "type": "provision",
+    "step": "cloning",
+    "state": "running",
+    "error": null
+   },
+   "ip": null,
+   "rdp": false,
+   "espera": null,
+   "erro": null,
+   "host_cpu_pct": 69.3,
+   "host_ram_livre_mb": 1787,
+   "medido_vm": null
+  },
+  {
+   "t": 17.7,
+   "estado": "CREATING",
+   "tarefa": {
+    "operationId": "93047c46-464a-4ca1-a11b-a2b8ad561c54",
+    "type": "provision",
+    "step": "cloning",
+    "state": "running",
+    "error": null
+   },
+   "ip": null,
+   "rdp": false,
+   "espera": null,
+   "erro": null,
+   "host_cpu_pct": 82.1,
+   "host_ram_livre_mb": 1630,
+   "medido_vm": null
+  },
+  {
+   "t": 25.3,
+   "estado": "CREATING",
+   "tarefa": {
+    "operationId": "93047c46-464a-4ca1-a11b-a2b8ad561c54",
+    "type": "provision",
+    "step": "cloning",
+    "state": "running",
+    "error": null
+   },
+   "ip": null,
+   "rdp": false,
+   "espera": null,
+   "erro": null,
+   "host_cpu_pct": 85.9,
+   "host_ram_livre_mb": 1733,
+   "medido_vm": null
+  },
+  {
+   "t": 31.4,
+   "estado": "CREATING",
+   "tarefa": {
+    "operationId": "93047c46-464a-4ca1-a11b-a2b8ad561c54",
+    "type": "provision",
+    "step": "cloning",
+    "state": "running",
+    "error": null
+   },
+   "ip": null,
+   "rdp": false,
+   "espera": null,
+   "erro": null,
+   "host_cpu_pct": 86.9,
+   "host_ram_livre_mb": 1809,
+   "medido_vm": null
+  },
+  {
+   "t": 37.7,
+   "estado": "CREATING",
+   "tarefa": {
+    "operationId": "93047c46-464a-4ca1-a11b-a2b8ad561c54",
+    "type": "provision",
+    "step": "cloning",
+    "state": "running",
+    "error": null
+   },
+   "ip": null,
+   "rdp": false,
+   "espera": null,
+   "erro": null,
+   "host_cpu_pct": 82,
+   "host_ram_livre_mb": 1772,
+   "medido_vm": null
+  },
+  {
+   "t": 44.2,
+   "estado": "CREATING",
+   "tarefa": {
+    "operationId": "93047c46-464a-4ca1-a11b-a2b8ad561c54",
+    "type": "provision",
+    "step": "cloning",
+    "state": "running",
+    "error": null
+   },
+   "ip": null,
+   "rdp": false,
+   "espera": null,
+   "erro": null,
+   "host_cpu_pct": 66.1,
+   "host_ram_livre_mb": 1783,
+   "medido_vm": null
+  },
+  {
+   "t": 50.4,
+   "estado": "CREATING",
+   "tarefa": {
+    "operationId": "93047c46-464a-4ca1-a11b-a2b8ad561c54",
+    "type": "provision",
+    "step": "cloning",
+    "state": "running",
+    "error": null
+   },
+   "ip": null,
+   "rdp": false,
+   "espera": null,
+   "erro": null,
+   "host_cpu_pct": 65.8,
+   "host_ram_livre_mb": 1716,
+   "medido_vm": null
+  },
+  {
+   "t": 57.1,
+   "estado": "CREATING",
+   "tarefa": {
+    "operationId": "93047c46-464a-4ca1-a11b-a2b8ad561c54",
+    "type": "provision",
+    "step": "cloning",
+    "state": "running",
+    "error": null
+   },
+   "ip": null,
+   "rdp": false,
+   "espera": null,
+   "erro": null,
+   "host_cpu_pct": 69.5,
+   "host_ram_livre_mb": 1664,
+   "medido_vm": null
+  },
+  {
+   "t": 63.1,
+   "estado": "CREATING",
+   "tarefa": {
+    "operationId": "93047c46-464a-4ca1-a11b-a2b8ad561c54",
+    "type": "provision",
+    "step": "cloning",
+    "state": "running",
+    "error": null
+   },
+   "ip": null,
+   "rdp": false,
+   "espera": null,
+   "erro": null,
+   "host_cpu_pct": 74.9,
+   "host_ram_livre_mb": 1948,
+   "medido_vm": null
+  },
+  {
+   "t": 68.4,
+   "estado": "STARTING",
+   "tarefa": {
+    "operationId": "93047c46-464a-4ca1-a11b-a2b8ad561c54",
+    "type": "provision",
+    "step": "starting",
+    "state": "running",
+    "error": null
+   },
+   "ip": null,
+   "rdp": false,
+   "espera": null,
+   "erro": null,
+   "host_cpu_pct": 54.6,
+   "host_ram_livre_mb": 2008,
+   "medido_vm": {
+    "hostCpuPercent": null,
+    "processRamMb": null,
+    "guestCpuPercent": null,
+    "guestRamUsedMb": null
+   }
+  },
+  {
+   "t": 73.8,
+   "estado": "STARTING",
+   "tarefa": {
+    "operationId": "93047c46-464a-4ca1-a11b-a2b8ad561c54",
+    "type": "provision",
+    "step": "starting",
+    "state": "running",
+    "error": null
+   },
+   "ip": null,
+   "rdp": false,
+   "espera": null,
+   "erro": null,
+   "host_cpu_pct": 39.8,
+   "host_ram_livre_mb": 2016,
+   "medido_vm": {
+    "hostCpuPercent": null,
+    "processRamMb": null,
+    "guestCpuPercent": null,
+    "guestRamUsedMb": null
+   }
+  },
+  {
+   "t": 81.1,
+   "estado": "STARTING",
+   "tarefa": {
+    "operationId": "93047c46-464a-4ca1-a11b-a2b8ad561c54",
+    "type": "provision",
+    "step": "starting",
+    "state": "running",
+    "error": null
+   },
+   "ip": null,
+   "rdp": false,
+   "espera": null,
+   "erro": null,
+   "host_cpu_pct": 56.9,
+   "host_ram_livre_mb": 1971,
+   "medido_vm": {
+    "hostCpuPercent": 0,
+    "processRamMb": 64,
+    "guestCpuPercent": null,
+    "guestRamUsedMb": null
+   }
+  },
+  {
+   "t": 88.9,
+   "estado": "STARTING",
+   "tarefa": {
+    "operationId": "93047c46-464a-4ca1-a11b-a2b8ad561c54",
+    "type": "provision",
+    "step": "probing",
+    "state": "running",
+    "error": null
+   },
+   "ip": null,
+   "rdp": false,
+   "espera": null,
+   "erro": null,
+   "host_cpu_pct": 76.4,
+   "host_ram_livre_mb": 2118,
+   "medido_vm": {
+    "hostCpuPercent": null,
+    "processRamMb": null,
+    "guestCpuPercent": null,
+    "guestRamUsedMb": null
+   }
+  },
+  {
+   "t": 94.2,
+   "estado": "FAILED",
+   "tarefa": null,
+   "ip": null,
+   "rdp": false,
+   "espera": null,
+   "erro": "VM não pertence ao Console N2.",
+   "host_cpu_pct": 52,
+   "host_ram_livre_mb": 2093,
+   "medido_vm": null
+  }
+ ],
+ "solicitacao": {
+  "status": 202,
+  "resposta": {
+   "replay": false,
+   "instance": {
+    "id": "2cd20a5c-5785-432e-9ebe-18d01ed0aeae",
+    "name": "LAB-OPERADOR1-ADD0DE",
+    "uuid": null,
+    "ownerId": 173,
+    "owner": "operador1",
+    "requestedBy": "operador1",
+    "image": "BASE-LINUX-v1",
+    "imageVersion": "1.0.0",
+    "profileId": "micro",
+    "assigned": {
+     "vcpu": 1,
+     "ramMb": 1024,
+     "diskGb": 11
+    },
+    "state": "REQUESTED",
+    "stateLabel": "solicitada",
+    "hostname": "lab-operador1-add0de",
+    "mac": null,
+    "ip": null,
+    "rdpReady": false,
+    "ttlMinutes": 60,
+    "expiresAt": null,
+    "expiringSoon": false,
+    "readySeconds": null,
+    "error": null,
+    "waitingReason": null,
+    "agentSeenAt": null,
+    "createdAt": "2026-12-13T16:05:52.915Z",
+    "availableAt": null,
+    "deletedAt": null,
+    "closureType": null,
+    "closedBy": null,
+    "task": {
+     "operationId": "93047c46-464a-4ca1-a11b-a2b8ad561c54",
+     "type": "provision",
+     "step": "reserved",
+     "state": "requested",
+     "error": null
+    }
+   }
+  }
+ },
+ "repeticao_mesmo_requestId": {
+  "status": 200,
+  "replay": true,
+  "mesma_instancia": true
+ },
+ "final": {
+  "id": "2cd20a5c-5785-432e-9ebe-18d01ed0aeae",
+  "name": "LAB-OPERADOR1-ADD0DE",
+  "uuid": "db6614dc-fa48-475d-9ed7-450ebac2caee",
+  "ownerId": 173,
+  "owner": "operador1",
+  "requestedBy": "operador1",
+  "image": "BASE-LINUX-v1",
+  "imageVersion": "1.0.0",
+  "profileId": "micro",
+  "assigned": {
+   "vcpu": 1,
+   "ramMb": 1024,
+   "diskGb": 11
+  },
+  "state": "FAILED",
+  "stateLabel": "falha",
+  "hostname": "lab-operador1-add0de",
+  "mac": "080027CC7A13",
+  "ip": null,
+  "rdpReady": false,
+  "ttlMinutes": 60,
+  "expiresAt": null,
+  "expiringSoon": false,
+  "readySeconds": null,
+  "error": "VM não pertence ao Console N2.",
+  "waitingReason": null,
+  "agentSeenAt": null,
+  "createdAt": "2026-12-13T16:05:52.915Z",
+  "availableAt": null,
+  "deletedAt": null,
+  "closureType": null,
+  "closedBy": null,
+  "task": null
+ },
+ "transicoes": {
+  "transitions": [
+   {
+    "from_state": null,
+    "to_state": "REQUESTED",
+    "at": "2026-12-13T16:05:52.915Z",
+    "correlation_id": "df9826ed-82a3-49e7-a1c7-32172903361a",
+    "actor": "operador1",
+    "reason": "Perfil micro"
+   },
+   {
+    "from_state": "REQUESTED",
+    "to_state": "CREATING",
+    "at": "2026-12-13T16:05:54.976Z",
+    "correlation_id": "df9826ed-82a3-49e7-a1c7-32172903361a",
+    "actor": "SYSTEM",
+    "reason": "Clonagem iniciada."
+   },
+   {
+    "from_state": "CREATING",
+    "to_state": "STARTING",
+    "at": "2026-12-13T16:06:59.636Z",
+    "correlation_id": "df9826ed-82a3-49e7-a1c7-32172903361a",
+    "actor": "SYSTEM",
+    "reason": "Inicialização headless solicitada."
+   },
+   {
+    "from_state": "STARTING",
+    "to_state": "FAILED",
+    "at": "2026-12-13T16:07:23.312Z",
+    "correlation_id": "df9826ed-82a3-49e7-a1c7-32172903361a",
+    "actor": "SYSTEM",
+    "reason": "VM não pertence ao Console N2. Limpeza: clone parcial LAB-OPERADOR1-ADD0DE removido."
+   }
+  ]
+ },
+ "fim": "2026-12-13T16:07:28.495762+00:00"
+}

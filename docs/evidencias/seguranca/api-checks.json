@@ -1,0 +1,145 @@
+{
+ "executado_em": "2026-12-13T15:53:48.455372+00:00",
+ "resultados": [
+  {
+   "teste": "login teste-admin",
+   "ok": true,
+   "detalhe": 200
+  },
+  {
+   "teste": "login operador1",
+   "ok": true,
+   "detalhe": 200
+  },
+  {
+   "teste": "login operador2",
+   "ok": true,
+   "detalhe": 200
+  },
+  {
+   "teste": "login leitor1",
+   "ok": true,
+   "detalhe": 200
+  },
+  {
+   "teste": "leitor GET /lab/overview -> 403",
+   "ok": true,
+   "detalhe": 403
+  },
+  {
+   "teste": "leitor POST /lab/instances -> 403",
+   "ok": true,
+   "detalhe": 403
+  },
+  {
+   "teste": "leitor GET /audit -> 403",
+   "ok": true,
+   "detalhe": 403
+  },
+  {
+   "teste": "leitor GET /logs?type=system -> 403",
+   "ok": true,
+   "detalhe": 403
+  },
+  {
+   "teste": "leitor PUT /configs/vsftpd -> 403",
+   "ok": true,
+   "detalhe": 403
+  },
+  {
+   "teste": "leitor POST /services/vsftpd/restart -> 403",
+   "ok": true,
+   "detalhe": 403
+  },
+  {
+   "teste": "leitor POST /dns -> 403",
+   "ok": true,
+   "detalhe": 403
+  },
+  {
+   "teste": "leitor GET /operations -> 403",
+   "ok": true,
+   "detalhe": 403
+  },
+  {
+   "teste": "NV-01 leitor logs ftp -> 200",
+   "ok": true,
+   "detalhe": "200 entradas=5"
+  },
+  {
+   "teste": "NV-01 leitor logs apache -> 200",
+   "ok": true,
+   "detalhe": "200 entradas=5"
+  },
+  {
+   "teste": "NV-01 operador /audit só próprias ações",
+   "ok": true,
+   "detalhe": "200 atores=[173]"
+  },
+  {
+   "teste": "operador1 PUT /configs/vsftpd -> 403",
+   "ok": true,
+   "detalhe": 403
+  },
+  {
+   "teste": "operador1 restart postfix (não atribuído) -> 403",
+   "ok": true,
+   "detalhe": 403
+  },
+  {
+   "teste": "GET /services estado e saúde",
+   "ok": true,
+   "detalhe": "{\"apache2\": [\"ativo\", \"active\", true, \"HTTP 80\"], \"vsftpd\": [\"ativo\", \"active\", true, \"FTP 21 (banner 220)\"], \"postfix\": [\"ativo\", \"active\", false, \"SMTP 25 (banner 220)\"], \"dovecot\": [\"ativo\", \"active\", false, \"IMAP 143 (* OK)\"], \"ssh\": [\"ativo\", \"active\", true, \"SSH 22 (banner SSH-2.0)\"]}"
+  },
+  {
+   "teste": "X-Correlation-Id presente",
+   "ok": true,
+   "detalhe": "be28fbb4-de93-4531-a2d7-1c6e43c430fb"
+  },
+  {
+   "teste": "logs paginados por cursor",
+   "ok": true,
+   "detalhe": "200 200 p1=3 p2=3"
+  },
+  {
+   "teste": "logs: texto com metacaracteres tratado como literal",
+   "ok": false,
+   "detalhe": 502
+  },
+  {
+   "teste": "logs: fonte inválida -> 400",
+   "ok": true,
+   "detalhe": 400
+  },
+  {
+   "teste": "métricas com origem e unidades",
+   "ok": true,
+   "detalhe": "{\"host\": \"Debian-Server (backend)\", \"collector\": \"systeminformation (Node.js) + systemctl show\", \"cpu\": \"carga média desde a coleta anterior, %\", \"memory\": \"MiB (memória ativa)\", \"disk\": \"GB, partição /\", \"uptime\": \"segundos desde o boot\"}"
+  },
+  {
+   "teste": "NTP lê fontes e regras de clientes",
+   "ok": true,
+   "detalhe": "{\"sources\": [{\"kind\": \"pool\", \"host\": \"2.debian.pool.ntp.org\", \"editable\": true}], \"clients\": [{\"directive\": \"allow\", \"subnet\": \"192.168.100.0/24\", \"editable\": true}]}"
+  },
+  {
+   "teste": "lab overview (admin) com agente",
+   "ok": true,
+   "detalhe": "{\"agent\": {\"online\": true, \"error\": null, \"since\": \"2026-12-13T15:51:36.947Z\", \"checkedAt\": \"2026-12-13T15:53:42.043Z\"}, \"host\": {\"hostname\": \"italo\", \"platform\": \"win32\", \"cpus\": 12, \"totalMemoryMb\": 16069, \"freeMemoryMb\": 2019, \"freeDiskGb\": 134.16, \"vboxVersion\": \"7.2.16r174877\", \"agentVersion\": \"2.0.0\", \"sampledAt\": \"2026-12-13T15:53:41.814Z\"}, \"images\": [{\"id\": \"BASE-LINUX-v1\", \"version\": \"1.0.0\", \"registered\": true, \"state\": \"poweroff\", \"snapshot\": \"v1.0.0\", \"snapshotPresent\": false}], \"capacity\": {\"usedVms\": 0, \"maxVms\": 2, \"usedVcpu\": 0, \"maxVcpu\": 4, \"usedRamMb\": 0, \"maxRamMb\": 3072, "
+  },
+  {
+   "teste": "lab overview (operador1)",
+   "ok": true,
+   "detalhe": "{\"maxVms\": 1, \"maxVcpu\": 2, \"maxRamMb\": 2048, \"custom\": false, \"usedVms\": 0, \"usedVcpu\": 0, \"usedRamMb\": 0}"
+  },
+  {
+   "teste": "auditoria filtrável pelo correlation_id",
+   "ok": true,
+   "detalhe": "200 eventos=1"
+  },
+  {
+   "teste": "logout invalida o token",
+   "ok": true,
+   "detalhe": "204 401"
+  }
+ ]
+}

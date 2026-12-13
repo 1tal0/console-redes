@@ -11,21 +11,21 @@ A árvore de trabalho escolhida é o main em OneDrive. O remoto está no commit 
 | ID | Etapa | Requisito e próxima ação | Estado | Dependência |
 |---|---:|---|---|---|
 | PEND-001 | 2 | Revogar credenciais expostas | EM IMPLEMENTAÇÃO | acesso alternativo e HTTPS |
-| PEND-002 | 2 | Proteger painel, API e agente | EM IMPLEMENTAÇÃO | certificados |
+| PEND-002 | 2 | HTTPS do painel e da API, TLS e autenticação do agente | CONCLUÍDA E VALIDADA | evidências de boot e de segurança de 13/12 |
 | PEND-003 | 1 | DHCP e DNS persistentes no Ubuntu | CONCLUÍDA E VALIDADA | backup e console |
-| PEND-004 | 4 | Propriedade e UUID da VM | PENDENTE | RBAC |
-| PEND-005 | 4 | Recuperação de provisionamento | PENDENTE | 004, 015 |
+| PEND-004 | 4 | Propriedade e UUID da VM. Recusa entre operadores demonstrada; conferir identidade nas operações de ciclo completo | IMPLEMENTADA, AGUARDANDO VALIDAÇÃO | RBAC, clone utilizável |
+| PEND-005 | 4 | Recuperação de provisionamento. Queda do agente e retomada por UUID demonstradas; conferir recuperação até o desktop | IMPLEMENTADA, AGUARDANDO VALIDAÇÃO | 004, 007, 015 |
 | PEND-006 | 1 | Auxiliar e permissões do Chrony | CONCLUÍDA E VALIDADA | backup e sudo |
-| PEND-007 | 4 | Identidade dos clones | PENDENTE | cópia versionada da base |
+| PEND-007 | 4 | Preparar nova versão da imagem e conferir identidade no convidado. O primeiro boot do clone excedeu 600 s | EM IMPLEMENTAÇÃO | preservar base e snapshot anteriores |
 | PEND-008 | 1 | Sincronização do Ubuntu | CONCLUÍDA E VALIDADA | diagnóstico no cliente |
 | PEND-009 | 2 | Sessão e limitação de login | IMPLEMENTADA, AGUARDANDO VALIDAÇÃO | 001, 002 |
-| PEND-010 | 2 | Identidade SSH | IMPLEMENTADA, AGUARDANDO VALIDAÇÃO | chave confiável |
-| PEND-011 | 2 | Caixas atribuídas | EM IMPLEMENTAÇÃO | implantar vínculo de admin e operador às duas caixas |
+| PEND-010 | 2 | Identidade SSH por chave Ed25519 confiável. Recusa de chave divergente em teste isolado e nova conexão real após aplicação e restauração | CONCLUÍDA E VALIDADA | evidências T-BASE, auxiliar 7b12d52 |
+| PEND-011 | 2 | Caixas atribuídas a admin e operador; recusas auditadas. Falta demonstrar o fluxo autorizado SMTP/IMAP | IMPLEMENTADA, AGUARDANDO VALIDAÇÃO | credenciais das caixas no ambiente |
 | PEND-012 | 2 | Matriz de permissões | EM IMPLEMENTAÇÃO | papéis e servidor |
 | PEND-013 | 3 | Persistência e reconciliação | PENDENTE | backup SQLite |
 | PEND-014 | 3 | Auditoria correlacionada | PENDENTE | 013 |
-| PEND-015 | 4 | Cotas e reservas | PENDENTE | 004 |
-| PEND-016 | 4 | Prontidão e medições | PENDENTE | 004, 005, 007, 015 |
+| PEND-015 | 4 | Cota, capacidade, repetição e liberação observadas; conferir admissão sob pedidos simultâneos na implantação | IMPLEMENTADA, AGUARDANDO VALIDAÇÃO | 004 |
+| PEND-016 | 4 | Prontidão e medições. Duas tentativas micro; zero sessões acessadas. Faltam desktop e segundo perfil | EM IMPLEMENTAÇÃO | 004, 005, 007, 015 |
 | PEND-017 | 4 | Distribuição do agente e da base | PENDENTE | 007 |
 | PEND-018 | 5 | Estados operacionais | PENDENTE | etapa 4 |
 | PEND-019 | 5 | Polling e dados vencidos | PENDENTE | 018 |
@@ -33,7 +33,7 @@ A árvore de trabalho escolhida é o main em OneDrive. O remoto está no commit 
 | PEND-021 | 5 | Paginação dos logs | PENDENTE | 012 |
 | PEND-022 | 6 | Documentação de engenharia | PENDENTE | etapas 1–5 |
 | PEND-023 | 6 | Reprodução, backup e reversão | PENDENTE | 017, 022 |
-| PEND-024 | 6 | Evidências e registro do Chrony | PENDENTE | aprovação original e medições |
+| PEND-024 | 6 | Experimento A–E registrado; reunir evidências das demais correções para a versão demonstrada | EM IMPLEMENTAÇÃO | medições e evidências finais; aprovação declarada pelo desenvolvedor |
 | PEND-025 | 7 | Versão de avaliação | PENDENTE | 022–024 e autorização de publicação |
 
 NV-01 a NV-10 permanecem abertas até verificação da versão de entrega. O diário abaixo registra arquivos, evidências e bloqueios por ID.

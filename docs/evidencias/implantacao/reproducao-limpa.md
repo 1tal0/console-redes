@@ -36,3 +36,19 @@ fim 2026-12-13T14:40:31Z
 | Arquivos .env/.key/.sqlite/.vdi versionados | 0 | 0 |
 
 **Continua manual (não validado aqui):** instalação dos serviços no Debian, certificados, conta técnica (`infra/provisionar-conta-tecnica.sh`), preparação da imagem-base e agente como tarefa agendada.
+
+## Reprodução do pacote em 13 de dezembro de 2026
+
+Clone novo do repositório remoto em diretório temporário do Windows, com checkout do commit `8fa15902367a327033e62795796622b968af5456`. O Git informou zero alterações antes e depois das verificações. Ambiente de execução com Node.js 22.20.0, npm 10.9.3, Python 3.13.7 e Bash do Git para Windows. A última verificação terminou às 23:42:28 UTC.
+
+| Procedimento no clone | Resultado observado |
+|---|---|
+| `npm ci --no-audit --no-fund --prefer-offline` em backend, vdi-agent e frontend, nessa ordem | Código zero em cada instalação. Foram instalados 240, 69 e 82 pacotes, respectivamente. O npm pôde utilizar o cache local. |
+| `npm --prefix backend test` | 12 testes passaram, zero falhas e zero testes ignorados. Os cenários do VirtualBox deste comando usam um substituto de teste. |
+| `npm --prefix frontend run build` | Vite 8.3.5 gerou o frontend em 3,11 s. Houve aviso de tamanho de bundle. |
+| `node --test frontend/test/service-poll.test.mjs` | Passou o teste da última amostra válida e da indicação de três ciclos sem resposta. |
+| `python tests/unit/test_ntp_helper.py` | Oito verificações passaram. |
+| `python -m py_compile tests/carga/ntp-carga.py` e `bash -n infra/provisionar-conta-tecnica.sh` | Ambos terminaram com código zero. |
+| Consulta aos nomes retornados por `git ls-files` | Zero arquivos com nome exato `.env` ou extensões `.key`, `.sqlite`, `.vdi`, `.vmdk`, `.vhd` e `.vhdx`. A conferência abrangeu somente os nomes dos arquivos deste commit. |
+
+O resultado comprova a instalação das dependências e a construção do pacote a partir do repositório. A reprodução integral da implantação no Debian e no Ubuntu, o serviço do agente no Windows, o provisionamento real e o acesso RDP dependem de evidências de execução nos respectivos ambientes.

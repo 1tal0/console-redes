@@ -8,21 +8,21 @@ Legenda: **Corrigido** = código/documento entregue e verificado por teste autom
 |---|---|---|---|---|
 | PEND-001 | Corrigido | 18adf9c…27effef | `git status` limpo; [reprodução limpa](evidencias/implantacao/reproducao-limpa.md) | Agente, sessões, HTTPS e evidências versionados; main em sincronia com o remoto |
 | PEND-002 | Corrigido — validar no ambiente | 50577af, b7f6f70 | [fumaça real do agente](evidencias/laboratorio/smoke-agente-inventario.md) | Tarefa agendada e roteiro T-VDI-01 prontos; ciclo real depende da base preparada |
-| PEND-003 | Corrigido — validar no ambiente | 4ce9cdc | `lab.test.js` T-VDI-03 | Etapas persistidas, `unknown`, reconciliação por `operationId`, limpeza só do clone da operação; roteiro real `tests/e2e/T-VDI-03.md` |
+| PEND-003 | Corrigido e validado no ambiente | 4ce9cdc | [T-VDI-03 real](evidencias/laboratorio/T-VDI-03/README.md) | Queda do agente + reinício do backend durante a clonagem → `unknown`, reconciliado por `operationId`, 1 VM no host (13/12) |
 | PEND-004 | Corrigido — validar no ambiente | 1c844b0, 06e49e8 | `lab.test.js` (identidade distinta, simulada) | Primeiro boot com hostname/machine-id/chaves/conta; snapshot + SHA-256 + ACL em `preparar-base.md` (execução manual) |
 | PEND-005 | Corrigido | 4ce9cdc, 1c844b0 | `lab.test.js` T-VDI-04, T-SEG | `requirePermission('lab.*')`, proprietário = usuário autenticado, agente confere UUID/dono/marcador |
-| PEND-006 | Corrigido | 4ce9cdc | `lab.test.js` T-VDI-02 (concorrência) | Cota por usuário, reserva em `BEGIN IMMEDIATE`, `requestId`, memória física verificada; [capacidade](laboratorio/capacidade.md) |
+| PEND-006 | Corrigido e validado no ambiente | 4ce9cdc | `lab.test.js` T-VDI-02; [T-VDI-02/04 real](evidencias/laboratorio/T-VDI-02-04/README.md) | Cota 1/1, capacidade 2 VMs/3072 MiB e `requestId` idempotente comprovados no ambiente (13/12) |
 | PEND-007 | Corrigido | 4ce9cdc, 8f8f1cd | `lab.test.js` (sequência de transições) | 9 estados, `lab_transitions`, atribuído × medido (`/api/lab/metrics`) |
 | PEND-008 | Corrigido | b62b6be, 21e0416, 3568b59, b1edcc7, 562a8ef | `operations.test.js` | Serviços, configurações e DHCP sob o contrato; `/api/operations` e reconciliação |
 | PEND-009 | Corrigido | b62b6be, 7d9fc70 | `lab.test.js` (correlação), [auditoria](auditoria.md) | `correlation_id`, `diff_json`, gatilhos somente inserção, retenção 180 dias |
 | PEND-010 | Corrigido | 21e0416, 0091e9e | `operations.test.js` | ativo/inativo/falha/em transição/desconhecido + saúde por protocolo |
-| PEND-011 | Corrigido — aplicar no ambiente | 1715b0c | `bash -n` + revisão | `infra/provisionar-conta-tecnica.sh --aplicar --migrar` precisa ser executado no Debian |
+| PEND-011 | Corrigido e aplicado no ambiente | 1715b0c, 85a544b | [segurança](evidencias/seguranca/README.md) | Conta `console-n2` sem sudo irrestrito; sudoers NOPASSWD antigos neutralizados (13/12) |
 | PEND-012 | Corrigido | 8f8f1cd, 0091e9e | inspeção | `ConfirmActionDialog` em serviços, VMs e configurações |
 | PEND-013 | Corrigido | 57e8687, 6fc070c | `operations.test.js` | Período, prioridade, texto, cursor; sem shell/sudo; sem detalhes internos |
 | PEND-014 | Corrigido | 8f8f1cd, 562a8ef, 0091e9e | `service-poll.test.mjs` + inspeção | Laboratório, Serviços e NTP marcam dados desatualizados após 15 s |
 | PEND-015 | Corrigido | 0091e9e | inspeção | Resumo/Operações/Configurações/Logs para os 5 serviços (padrão ARIA de abas) |
-| PEND-016 | Corrigido — validar no ambiente | 3568b59 | inspeção; T-BASE passos 10–11 | Nova conexão SSH por chave após aplicar; reversão automática se falhar |
-| PEND-017 | Parcial — experimento com carga pendente | a48bd30, 6a11312, 4cf22ca | `test_ntp_helper.py`; [experimento](ntp/experimento.md) | Gestão de clientes pronta; cenários A–E precisam ser executados e preenchidos |
+| PEND-016 | Corrigido e validado no ambiente | 3568b59, 7b12d52 | [T-BASE](evidencias/base/README.md) | 1ª tentativa revelou leitura transitória após `reload` (corrigido em 7b12d52); 2ª aprovada com nova conexão SSH |
+| PEND-017 | Corrigido e validado no ambiente | a48bd30, 6a11312, 4cf22ca, 4771c77 | [experimento](ntp/experimento.md); [evidências](evidencias/ntp-carga/README.md) | Cenários A–E executados em 13/12/2026; H1 rejeitada parcialmente (p95 de 7–18 ms > 5 ms) |
 | PEND-018 | Pendente (usuário) | 4cf22ca | [modelo de medições](evidencias/laboratorio/medicoes.md) | Depende de T-VDI-01 real |
 | PEND-019 | Corrigido | 4ce9cdc, 0e68e4d | [política](laboratorio/politica-dados.md) | Descartável, aviso antes da validade, exclusão controlada, logout não apaga |
 | PEND-020 | Corrigido | este commit | [README](../README.md) | Hash da tag a registrar quando criada |
@@ -30,17 +30,17 @@ Legenda: **Corrigido** = código/documento entregue e verificado por teste autom
 | PEND-022 | Corrigido | 4588721 | [04-infraestrutura](04-infraestrutura.md) | Dados coletados do VirtualBox real |
 | PEND-023 | Corrigido | 7d9fc70 | [05](05-arquitetura.md)–[08](08-permissoes.md), [ADRs](adr/) | 4 ADRs |
 | PEND-024 | Corrigido | 0e68e4d | [implantação](implantacao.md), [manual](manual-operacional.md), [reprodução](evidencias/implantacao/reproducao-limpa.md) | — |
-| PEND-025 | Pendente (usuário) — anexo | 4cf22ca | [registro](servico-exclusivo.md) | Falta anexar a validação do professor |
+| PEND-025 | Aprovação declarada pelo desenvolvedor | 4cf22ca | [registro](servico-exclusivo.md) | Original sob guarda do desenvolvedor. Anexo dispensado por ele, sem conferência documental independente. |
 | PEND-026 | Corrigido — preparar dados | este commit | [demonstração](demonstracao.md) | Remover `n2-validacao` pelo painel e criar a VM de contingência antes da apresentação |
 | PEND-027 | Pendente (usuário) | — | — | Criar a tag após as validações reais (comandos abaixo) |
 | NV-01 | Corrigido | 57e8687 | `operations.test.js` (regressão) | 1ª falha: bug do script (`actorId`); 2ª: logs via `sudo` sem `-n` → logs sem sudo; reexecutar `verify.sh` |
-| NV-02 | Pendente (usuário) | 3de43e6 | `tests/e2e/NV-02-dns-dhcp.md` | Roteiro com saída esperada |
-| NV-03 | Pendente (usuário) | 29be560 | `backend/scripts/verificar-revogacao.sh` | Histórico não reescrito; revogação a comprovar |
+| NV-02 | Validado no ambiente | 3de43e6 | [DNS/DHCP real](evidencias/dns-dhcp/README.md) | BIND/Kea reais conferidos em 13/12; documentação corrigida (recursão restrita, não `recursion no`) |
+| NV-03 | Validado no ambiente | 29be560 | [segurança](evidencias/seguranca/README.md#nv-03--revogação-das-credenciais-expostas-no-histórico-ubuntu-1626-utc) | Console 401 e FTP 530 com as credenciais do histórico (13/12) |
 | NV-04 | Pendente (usuário) | 06e49e8 | `preparar-base.md` passo 2 | xrdp + Guest Additions na base |
-| NV-05 | Pendente (usuário) | 1715b0c | script mostra `id`/`sudo -l` | Executar no Debian |
-| NV-06 | Pendente (usuário) | 0e68e4d | [implantação](implantacao.md#conferir-que-o-código-implantado-é-o-do-repositório-nv-06) | — |
-| NV-07 | Pendente (usuário) | 3de43e6 | `tests/e2e/T-BASE-NV-07.md` | — |
-| NV-08 | Corrigido — validar no ambiente | d19c7ed, 3de43e6 | `lab.test.js` (401 sem token); `tests/e2e/NV-08.md` | Pinning por `VDI_AGENT_CERT_SHA256` |
+| NV-05 | Validado no ambiente | 1715b0c | [segurança](evidencias/seguranca/README.md#nv-05--privilégios-efetivos-1627-utc) | `id`/`sudo -l` da conta `console-n2` (13/12) |
+| NV-06 | Validado no ambiente — repetir na versão final | 0e68e4d | [segurança](evidencias/seguranca/README.md#nv-06--código-implantado--repositório) | `diff -rq` idêntico em 8e07a58 e em 7b12d52; repetir após o último commit |
+| NV-07 | Parcial — correio pendente | 3de43e6 | [T-BASE](evidencias/base/README.md) | FTP, site, travessia, configurações, serviços e restrição por caixa aprovados; SMTP/IMAP/Enviados exigem as senhas das caixas |
+| NV-08 | Validado no ambiente | d19c7ed, 3de43e6 | [segurança](evidencias/seguranca/README.md#nv-08--agente-autenticado-1552-utc) | 401 sem token/token errado, falha TLS sem CA, 403 de origem não autorizada (13/12) |
 
 ## Criação da tag (após as validações reais)
 ```bash

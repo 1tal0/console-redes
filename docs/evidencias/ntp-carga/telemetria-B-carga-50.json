@@ -1,0 +1,451 @@
+{
+ "cenario": "B-carga-50",
+ "taxa": "50",
+ "duracao_s": 120,
+ "eventos": [],
+ "telemetria_debian": [
+  {
+   "t": "2026-12-13T16:38:46.412549+00:00",
+   "selecionada": "200.160.7.196",
+   "ref": "Sun Dec 13 16:32:42 2026",
+   "stratum": 2,
+   "offset_ms": 0.820119,
+   "online": 4,
+   "offline": 0
+  },
+  {
+   "t": "2026-12-13T16:38:48.588023+00:00",
+   "selecionada": "200.160.7.196",
+   "ref": "Sun Dec 13 16:32:42 2026",
+   "stratum": 2,
+   "offset_ms": 0.81926,
+   "online": 4,
+   "offline": 0
+  },
+  {
+   "t": "2026-12-13T16:38:50.857163+00:00",
+   "selecionada": "200.160.7.196",
+   "ref": "Sun Dec 13 16:32:42 2026",
+   "stratum": 2,
+   "offset_ms": 0.818393,
+   "online": 4,
+   "offline": 0
+  },
+  {
+   "t": "2026-12-13T16:38:53.308487+00:00",
+   "selecionada": "200.160.7.196",
+   "ref": "Sun Dec 13 16:32:42 2026",
+   "stratum": 2,
+   "offset_ms": 0.817442,
+   "online": 4,
+   "offline": 0
+  },
+  {
+   "t": "2026-12-13T16:38:55.623847+00:00",
+   "selecionada": "200.160.7.196",
+   "ref": "Sun Dec 13 16:32:42 2026",
+   "stratum": 2,
+   "offset_ms": 0.816541,
+   "online": 4,
+   "offline": 0
+  },
+  {
+   "t": "2026-12-13T16:38:58.243741+00:00",
+   "selecionada": "200.160.7.196",
+   "ref": "Sun Dec 13 16:32:42 2026",
+   "stratum": 2,
+   "offset_ms": 0.815594,
+   "online": 4,
+   "offline": 0
+  },
+  {
+   "t": "2026-12-13T16:39:00.406446+00:00",
+   "selecionada": "200.160.7.196",
+   "ref": "Sun Dec 13 16:32:42 2026",
+   "stratum": 2,
+   "offset_ms": 0.814625,
+   "online": 4,
+   "offline": 0
+  },
+  {
+   "t": "2026-12-13T16:39:04.732246+00:00",
+   "selecionada": "200.160.7.196",
+   "ref": "Sun Dec 13 16:32:42 2026",
+   "stratum": 2,
+   "offset_ms": 0.81345,
+   "online": 4,
+   "offline": 0
+  },
+  {
+   "t": "2026-12-13T16:39:07.187935+00:00",
+   "selecionada": "200.160.7.196",
+   "ref": "Sun Dec 13 16:32:42 2026",
+   "stratum": 2,
+   "offset_ms": 0.812028,
+   "online": 4,
+   "offline": 0
+  },
+  {
+   "t": "2026-12-13T16:39:09.565766+00:00",
+   "selecionada": "200.160.7.196",
+   "ref": "Sun Dec 13 16:32:42 2026",
+   "stratum": 2,
+   "offset_ms": 0.811073,
+   "online": 4,
+   "offline": 0
+  },
+  {
+   "t": "2026-12-13T16:39:12.150339+00:00",
+   "selecionada": "200.160.7.196",
+   "ref": "Sun Dec 13 16:32:42 2026",
+   "stratum": 2,
+   "offset_ms": 0.81012,
+   "online": 4,
+   "offline": 0
+  },
+  {
+   "t": "2026-12-13T16:39:14.351925+00:00",
+   "selecionada": "200.160.7.196",
+   "ref": "Sun Dec 13 16:32:42 2026",
+   "stratum": 2,
+   "offset_ms": 0.8091520000000001,
+   "online": 4,
+   "offline": 0
+  },
+  {
+   "t": "2026-12-13T16:39:16.522741+00:00",
+   "selecionada": "200.160.7.196",
+   "ref": "Sun Dec 13 16:32:42 2026",
+   "stratum": 2,
+   "offset_ms": 0.808305,
+   "online": 4,
+   "offline": 0
+  },
+  {
+   "t": "2026-12-13T16:39:18.890512+00:00",
+   "selecionada": "200.160.7.196",
+   "ref": "Sun Dec 13 16:32:42 2026",
+   "stratum": 2,
+   "offset_ms": 0.807379,
+   "online": 4,
+   "offline": 0
+  },
+  {
+   "t": "2026-12-13T16:39:21.977553+00:00",
+   "selecionada": "200.160.7.196",
+   "ref": "Sun Dec 13 16:32:42 2026",
+   "stratum": 2,
+   "offset_ms": 0.806274,
+   "online": 4,
+   "offline": 0
+  },
+  {
+   "t": "2026-12-13T16:39:24.823665+00:00",
+   "selecionada": "200.160.7.196",
+   "ref": "Sun Dec 13 16:32:42 2026",
+   "stratum": 2,
+   "offset_ms": 0.805116,
+   "online": 4,
+   "offline": 0
+  },
+  {
+   "t": "2026-12-13T16:39:27.972780+00:00",
+   "selecionada": "200.160.7.196",
+   "ref": "Sun Dec 13 16:32:42 2026",
+   "stratum": 2,
+   "offset_ms": 0.803881,
+   "online": 4,
+   "offline": 0
+  },
+  {
+   "t": "2026-12-13T16:39:30.948199+00:00",
+   "selecionada": "200.160.7.196",
+   "ref": "Sun Dec 13 16:32:42 2026",
+   "stratum": 2,
+   "offset_ms": 0.8027569999999999,
+   "online": 4,
+   "offline": 0
+  },
+  {
+   "t": "2026-12-13T16:39:34.040508+00:00",
+   "selecionada": "200.160.7.196",
+   "ref": "Sun Dec 13 16:32:42 2026",
+   "stratum": 2,
+   "offset_ms": 0.8015859999999999,
+   "online": 4,
+   "offline": 0
+  },
+  {
+   "t": "2026-12-13T16:39:36.900550+00:00",
+   "selecionada": "200.160.7.196",
+   "ref": "Sun Dec 13 16:32:42 2026",
+   "stratum": 2,
+   "offset_ms": 0.800432,
+   "online": 4,
+   "offline": 0
+  },
+  {
+   "t": "2026-12-13T16:39:39.759158+00:00",
+   "selecionada": "200.160.7.196",
+   "ref": "Sun Dec 13 16:32:42 2026",
+   "stratum": 2,
+   "offset_ms": 0.7993520000000001,
+   "online": 4,
+   "offline": 0
+  },
+  {
+   "t": "2026-12-13T16:39:42.184364+00:00",
+   "selecionada": "200.160.7.196",
+   "ref": "Sun Dec 13 16:32:42 2026",
+   "stratum": 2,
+   "offset_ms": 0.798337,
+   "online": 4,
+   "offline": 0
+  },
+  {
+   "t": "2026-12-13T16:39:44.512567+00:00",
+   "selecionada": "200.160.7.196",
+   "ref": "Sun Dec 13 16:32:42 2026",
+   "stratum": 2,
+   "offset_ms": 0.797369,
+   "online": 4,
+   "offline": 0
+  },
+  {
+   "t": "2026-12-13T16:39:46.968233+00:00",
+   "selecionada": "200.160.7.196",
+   "ref": "Sun Dec 13 16:32:42 2026",
+   "stratum": 2,
+   "offset_ms": 0.796427,
+   "online": 4,
+   "offline": 0
+  },
+  {
+   "t": "2026-12-13T16:39:50.263449+00:00",
+   "selecionada": "200.160.7.196",
+   "ref": "Sun Dec 13 16:32:42 2026",
+   "stratum": 2,
+   "offset_ms": 0.7953180000000001,
+   "online": 4,
+   "offline": 0
+  },
+  {
+   "t": "2026-12-13T16:39:52.530755+00:00",
+   "selecionada": "200.160.7.196",
+   "ref": "Sun Dec 13 16:32:42 2026",
+   "stratum": 2,
+   "offset_ms": 0.7942210000000001,
+   "online": 4,
+   "offline": 0
+  },
+  {
+   "t": "2026-12-13T16:39:54.769864+00:00",
+   "selecionada": "200.160.7.196",
+   "ref": "Sun Dec 13 16:32:42 2026",
+   "stratum": 2,
+   "offset_ms": 0.79334,
+   "online": 4,
+   "offline": 0
+  },
+  {
+   "t": "2026-12-13T16:39:56.943843+00:00",
+   "selecionada": "200.160.7.196",
+   "ref": "Sun Dec 13 16:32:42 2026",
+   "stratum": 2,
+   "offset_ms": 0.792473,
+   "online": 4,
+   "offline": 0
+  },
+  {
+   "t": "2026-12-13T16:39:59.343739+00:00",
+   "selecionada": "200.160.7.196",
+   "ref": "Sun Dec 13 16:32:42 2026",
+   "stratum": 2,
+   "offset_ms": 0.791579,
+   "online": 4,
+   "offline": 0
+  },
+  {
+   "t": "2026-12-13T16:40:01.538984+00:00",
+   "selecionada": "200.160.7.196",
+   "ref": "Sun Dec 13 16:32:42 2026",
+   "stratum": 2,
+   "offset_ms": 0.790673,
+   "online": 4,
+   "offline": 0
+  },
+  {
+   "t": "2026-12-13T16:40:03.883466+00:00",
+   "selecionada": "200.160.7.196",
+   "ref": "Sun Dec 13 16:32:42 2026",
+   "stratum": 2,
+   "offset_ms": 0.78978,
+   "online": 4,
+   "offline": 0
+  },
+  {
+   "t": "2026-12-13T16:40:06.092900+00:00",
+   "selecionada": "200.160.7.196",
+   "ref": "Sun Dec 13 16:32:42 2026",
+   "stratum": 2,
+   "offset_ms": 0.788879,
+   "online": 4,
+   "offline": 0
+  },
+  {
+   "t": "2026-12-13T16:40:08.315202+00:00",
+   "selecionada": "200.160.7.196",
+   "ref": "Sun Dec 13 16:32:42 2026",
+   "stratum": 2,
+   "offset_ms": 0.788009,
+   "online": 4,
+   "offline": 0
+  },
+  {
+   "t": "2026-12-13T16:40:10.970706+00:00",
+   "selecionada": "200.160.7.196",
+   "ref": "Sun Dec 13 16:32:42 2026",
+   "stratum": 2,
+   "offset_ms": 0.787007,
+   "online": 4,
+   "offline": 0
+  },
+  {
+   "t": "2026-12-13T16:40:13.183082+00:00",
+   "selecionada": "200.160.7.196",
+   "ref": "Sun Dec 13 16:32:42 2026",
+   "stratum": 2,
+   "offset_ms": 0.7860980000000001,
+   "online": 4,
+   "offline": 0
+  },
+  {
+   "t": "2026-12-13T16:40:15.365176+00:00",
+   "selecionada": "200.160.7.196",
+   "ref": "Sun Dec 13 16:32:42 2026",
+   "stratum": 2,
+   "offset_ms": 0.785254,
+   "online": 4,
+   "offline": 0
+  },
+  {
+   "t": "2026-12-13T16:40:17.755800+00:00",
+   "selecionada": "200.160.7.196",
+   "ref": "Sun Dec 13 16:32:42 2026",
+   "stratum": 2,
+   "offset_ms": 0.784359,
+   "online": 4,
+   "offline": 0
+  },
+  {
+   "t": "2026-12-13T16:40:20.012734+00:00",
+   "selecionada": "200.160.7.196",
+   "ref": "Sun Dec 13 16:32:42 2026",
+   "stratum": 2,
+   "offset_ms": 0.7834530000000001,
+   "online": 4,
+   "offline": 0
+  },
+  {
+   "t": "2026-12-13T16:40:22.387798+00:00",
+   "selecionada": "200.160.7.196",
+   "ref": "Sun Dec 13 16:32:42 2026",
+   "stratum": 2,
+   "offset_ms": 0.782521,
+   "online": 4,
+   "offline": 0
+  },
+  {
+   "t": "2026-12-13T16:40:24.630153+00:00",
+   "selecionada": "200.160.7.196",
+   "ref": "Sun Dec 13 16:32:42 2026",
+   "stratum": 2,
+   "offset_ms": 0.781631,
+   "online": 4,
+   "offline": 0
+  },
+  {
+   "t": "2026-12-13T16:40:26.787089+00:00",
+   "selecionada": "200.160.7.196",
+   "ref": "Sun Dec 13 16:32:42 2026",
+   "stratum": 2,
+   "offset_ms": 0.780767,
+   "online": 4,
+   "offline": 0
+  },
+  {
+   "t": "2026-12-13T16:40:28.931210+00:00",
+   "selecionada": "200.160.7.196",
+   "ref": "Sun Dec 13 16:32:42 2026",
+   "stratum": 2,
+   "offset_ms": 0.779933,
+   "online": 4,
+   "offline": 0
+  },
+  {
+   "t": "2026-12-13T16:40:31.117874+00:00",
+   "selecionada": "200.160.7.196",
+   "ref": "Sun Dec 13 16:32:42 2026",
+   "stratum": 2,
+   "offset_ms": 0.779077,
+   "online": 4,
+   "offline": 0
+  },
+  {
+   "t": "2026-12-13T16:40:33.610986+00:00",
+   "selecionada": "200.160.7.196",
+   "ref": "Sun Dec 13 16:32:42 2026",
+   "stratum": 2,
+   "offset_ms": 0.778161,
+   "online": 4,
+   "offline": 0
+  },
+  {
+   "t": "2026-12-13T16:40:35.858379+00:00",
+   "selecionada": "200.160.7.196",
+   "ref": "Sun Dec 13 16:32:42 2026",
+   "stratum": 2,
+   "offset_ms": 0.777226,
+   "online": 4,
+   "offline": 0
+  },
+  {
+   "t": "2026-12-13T16:40:38.402009+00:00",
+   "selecionada": "200.160.7.196",
+   "ref": "Sun Dec 13 16:32:42 2026",
+   "stratum": 2,
+   "offset_ms": 0.776314,
+   "online": 4,
+   "offline": 0
+  },
+  {
+   "t": "2026-12-13T16:40:40.775777+00:00",
+   "selecionada": "200.160.7.196",
+   "ref": "Sun Dec 13 16:32:42 2026",
+   "stratum": 2,
+   "offset_ms": 0.775321,
+   "online": 4,
+   "offline": 0
+  },
+  {
+   "t": "2026-12-13T16:40:42.911954+00:00",
+   "selecionada": "200.160.7.196",
+   "ref": "Sun Dec 13 16:32:42 2026",
+   "stratum": 2,
+   "offset_ms": 0.7744530000000001,
+   "online": 4,
+   "offline": 0
+  },
+  {
+   "t": "2026-12-13T16:40:45.092318+00:00",
+   "selecionada": "200.160.7.196",
+   "ref": "Sun Dec 13 16:32:42 2026",
+   "stratum": 2,
+   "offset_ms": 0.773607,
+   "online": 4,
+   "offline": 0
+  }
+ ],
+ "recuperacao_s": null,
+ "saida": "enviadas=6000 respondidas=6000 perda=0.00% taxa_real=50.0/s rtt_p50=5.464ms rtt_p95=17.887ms rtt_max=159.851ms\namostras=90 desvio_abs_medio_ms=0.1078 desvio_abs_max_ms=0.1403\nResultados em resultados-ntp/20261213T163846Z-B-carga-50 (anexe também a captura de 'chronyc serverstats' do painel/Debian antes e depois).\n"
+}
