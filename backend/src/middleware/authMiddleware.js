@@ -1,35 +1,38 @@
 const jwt = require('jsonwebtoken');
 const { jwtSecret } = require('../config/env');
-const db = require('../database/init');
+const { readSession } = require('../services/sessionService');
 const { publicUser, allowed, PERMISSIONS } = require('../services/permissions');
 
 const JWT_SECRET = jwtSecret;
 
-const verifyToken = (req, res, next) => {
+const verifyToken = async (req, res, next) => {
   const authHeader = req.headers['authorization'];
-  const token = authHeader && authHeader.split(' ')[1];
+  const token = /^Bearer ([^\s]+)$/i.exec(authHeader || '')?.[1];
 
   if (!token) {
     res.locals.auditReason = 'Token ausente.';
-    return res.status(401).json({ error: 'Acesso negado. Token não fornecido.' });
+    return res.status(401).json({ code: 'SESSION_INVALID', error: 'Acesso negado. Token não fornecido.' });
   }
 
   let claims;
   try {
-    claims = jwt.verify(token, JWT_SECRET);
+    claims = jwt.verify(token, JWT_SECRET, { algorithms: ['HS256'] });
   } catch (err) {
     res.locals.auditReason = err.name === 'TokenExpiredError' ? 'Token expirado.' : 'Token inválido.';
-    return res.status(403).json({ error: 'Token inválido ou expirado.' });
+    return res.status(401).json({ code: 'SESSION_INVALID', error: 'Token inválido ou expirado.' });
   }
-  db.get('SELECT id, name, username, role, permissions_json FROM users WHERE id = ?', [claims.id ?? null], (error, row) => {
-    if (error) return res.status(500).json({ error: 'Falha ao verificar a sessão.' });
+  try {
+    const row = await readSession(claims, req.headers['x-session-activity'] === '1');
     if (!row) {
-      res.locals.auditReason = 'Conta da sessão não encontrada.';
-      return res.status(401).json({ error: 'A conta da sessão não está disponível.' });
+      res.locals.auditReason = 'Sessão revogada ou expirada.';
+      return res.status(401).json({ code: 'SESSION_INVALID', error: res.locals.auditReason });
     }
     req.user = publicUser(row);
+    req.sessionId = claims.jti;
     return next();
-  });
+  } catch {
+    return res.status(500).json({ error: 'Falha ao verificar a sessão.' });
+  }
 };
 
 const checkRole = (allowedRoles) => {

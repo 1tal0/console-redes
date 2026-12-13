@@ -1,18 +1,28 @@
 const db = require('../database/init');
 const bcrypt = require('bcryptjs');
-const jwt = require('jsonwebtoken');
-const { JWT_SECRET } = require('../middleware/authMiddleware');
+const { reserveLogin, issueSession, revokeSession, LOGIN_WINDOW } = require('../services/sessionService');
 const { publicUser } = require('../services/permissions');
 
-const login = (req, res) => {
+const login = async (req, res) => {
   const { username, password } = req.body || {};
   if (typeof username === 'string' && username.length <= 128 && !/[\u0000-\u001f\u007f]/.test(username)) {
     res.locals.auditAttemptedUsername = username || null;
   }
 
-  if (typeof username !== 'string' || !username || typeof password !== 'string' || !password) {
+  if (typeof username !== 'string' || !username || username.length > 128 || typeof password !== 'string' || !password || password.length > 1024) {
     res.locals.auditReason = 'Credenciais ausentes ou em formato inválido.';
     return res.status(400).json({ error: 'Utilizador e palavra-passe são obrigatórios.' });
+  }
+
+  const source = req.ip || req.socket.remoteAddress;
+  try {
+    if (!await reserveLogin(source)) {
+      res.set('Retry-After', String(LOGIN_WINDOW));
+      res.locals.auditReason = 'Limite de tentativas de login atingido.';
+      return res.status(429).json({ error: 'Limite de tentativas de login. Tente novamente mais tarde.' });
+    }
+  } catch {
+    return res.status(503).json({ error: 'Não foi possível verificar o limite de login.' });
   }
 
   db.get('SELECT * FROM users WHERE username = ?', [username], async (err, user) => {
@@ -31,15 +41,16 @@ const login = (req, res) => {
       return res.status(401).json({ error: 'Utilizador ou palavra-passe incorretos.' });
     }
 
-    // Gerar Token JWT com dados do utilizador e perfil
-    const token = jwt.sign(
-      { id: user.id, name: user.name, username: user.username, role: user.role },
-      JWT_SECRET,
-      { expiresIn: '8h' }
-    );
+    let token;
+    try {
+      token = await issueSession(user, source);
+      if (!token) return res.status(401).json({ error: 'Credenciais incorretas.' });
+    } catch {
+      return res.status(503).json({ error: 'Não foi possível iniciar a sessão.' });
+    }
 
     req.user = publicUser(user);
-    return res.json({
+    return res.set('Cache-Control', 'no-store').json({
       message: 'Login realizado com sucesso',
       token,
       user: req.user
@@ -51,6 +62,13 @@ const me = (req, res) => {
   return res.set('Cache-Control', 'no-store').json({ user: req.user });
 };
 
-const logout = (req, res) => res.status(204).end();
+const logout = async (req, res) => {
+  try {
+    await revokeSession(req.sessionId);
+    return res.status(204).end();
+  } catch {
+    return res.status(503).json({ error: 'Não foi possível encerrar a sessão.' });
+  }
+};
 
 module.exports = { login, logout, me };

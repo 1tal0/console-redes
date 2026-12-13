@@ -1,13 +1,19 @@
 require('dotenv').config();
 
+function required(name) {
+  const value = process.env[name];
+  if (!value || !value.trim()) throw new Error(`Configure ${name} no ambiente privado do backend.`);
+  return value;
+}
+
 module.exports = {
   port: process.env.PORT || 3000,
-  jwtSecret: process.env.JWT_SECRET || 'secret_key_console_n2_ifce',
+  jwtSecret: required('JWT_SECRET'),
   ftp: {
     host: process.env.FTP_HOST || '192.168.100.10',
     port: Number(process.env.FTP_PORT || 21),
-    user: process.env.FTP_USER || 'ftpuser',
-    password: process.env.FTP_PASS || 'ftp',
+    user: required('FTP_USER'),
+    password: required('FTP_PASS'),
     secure: false
   }
 };

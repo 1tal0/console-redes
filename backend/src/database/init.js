@@ -1,14 +1,14 @@
 require('../config/env');
 const sqlite3 = require('sqlite3').verbose();
 const path = require('path');
-const bcrypt = require('bcryptjs');
+const { createSessionSchema } = require('./sessionSchema');
 const { createAuditSchema } = require('./auditSchema');
 const { createConfigSchema } = require('./configSchema');
 
 const dbPath = path.resolve(__dirname, 'database.sqlite');
 const db = new sqlite3.Database(dbPath);
 
-db.serialize(async () => {
+db.serialize(() => {
   createAuditSchema(db);
   createConfigSchema(db);
   db.run(`CREATE TABLE IF NOT EXISTS ntp_config_versions (
@@ -76,24 +76,10 @@ db.serialize(async () => {
     if (error && !error.message.includes('duplicate column name: permissions_json')) throw error;
   });
 
-  // Gerar Hashes das Palavras-passe Iniciais
-  const salt = await bcrypt.genSalt(10);
-  const hashAdmin = await bcrypt.hash('admin123', salt);
-  const hashOperador = await bcrypt.hash('operador123', salt);
-  const hashLeitor = await bcrypt.hash('leitor123', salt);
-
-  // Inserir Utilizadores Padrão (caso a tabela esteja vazia)
-  const stmt = db.prepare(`
-    INSERT OR IGNORE INTO users (name, username, password, role)
-    VALUES (?, ?, ?, ?)
-  `);
-
-  stmt.run('Administrador do Sistema', 'admin', hashAdmin, 'admin');
-  stmt.run('Operador de Serviços', 'operador', hashOperador, 'operador');
-  stmt.run('Leitor de Métricas', 'leitor', hashLeitor, 'leitor');
-  stmt.finalize();
-
-  console.log('Banco de Dados SQLite e perfis (admin, operador, leitor) inicializados!');
+  db.run("ALTER TABLE users ADD COLUMN mailboxes_json TEXT NOT NULL DEFAULT '[]'", (error) => {
+    if (error && !error.message.includes('duplicate column name: mailboxes_json')) throw error;
+  });
+  createSessionSchema(db);
 });
 
 module.exports = db;

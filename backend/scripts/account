@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+set -eu
+set +x
+if [[ $# != 2 || ! -t 0 ]]; then
+  printf 'Uso no terminal local: bash scripts/account create-admin|rotate USUÁRIO\n' >&2
+  exit 2
+fi
+IFS= read -rs -p 'Nova senha: ' password
+printf '\n' >&2
+IFS= read -rs -p 'Repita a senha: ' confirmation
+printf '\n' >&2
+if [[ -z "$password" || "$password" != "$confirmation" ]]; then
+  printf 'As senhas devem coincidir.\n' >&2
+  exit 1
+fi
+printf '%s' "$password" | node "$(dirname "$0")/account.js" "$@"
