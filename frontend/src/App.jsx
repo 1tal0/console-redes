@@ -63,7 +63,8 @@ const PAGES = [
   { path: '/dns', label: 'DNS (BIND 9)', icon: Globe, View: DnsView },
   { path: '/dhcp', label: 'DHCP (Kea)', icon: Router, View: DhcpView },
   { path: '/ntp', label: 'Sincronização NTP', icon: ClockArrowUp, View: NtpView },
-  { path: '/laboratorio', label: 'Laboratório', icon: FlaskConical, View: LabView, allowed: isAdmin }
+  { path: '/laboratorio', label: 'Laboratório', icon: FlaskConical, View: LabView, allowed: (_user, can) => can('lab.read'),
+    props: (user, can) => ({ userId: user.id }) }
 ];
 
 function isAdmin(user) {
