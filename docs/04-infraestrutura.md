@@ -1,0 +1,87 @@
+# Infraestrutura e máquinas virtuais (seção 9.2, p.11)
+
+Dados coletados no host em 13/12/2026 com `VBoxManage showvminfo/showmediuminfo` e `Get-CimInstance` (somente leitura).
+
+## Host físico
+| Item | Valor |
+|---|---|
+| Sistema | Windows 11 Pro 10.0.26300 |
+| CPU | Intel Core i5-1235U — 10 núcleos, 12 threads (vCPU ≠ núcleo físico) |
+| Memória | 16 069 MiB (≈ 2,5 GiB livres com Debian e Ubuntu ligados) |
+| Disco | C: ≈ 137 GB livres |
+| Hipervisor | Oracle VirtualBox 7.2.16r174877 |
+| Agente | `vdi-agent` (Node.js 22) em 192.168.56.1:4443, tarefa agendada `ConsoleN2-vdi-agent` |
+
+## VMs
+| VM | SO | vCPU | RAM | Disco (capacidade / ocupado) | Adaptadores (modo · rede · MAC) |
+|---|---|---|---|---|---|
+| Debian-Server | Debian 13 trixie | 1 | 2048 MiB | 20 GiB / 15 GiB, VDI dinâmico | 1 NAT · 08:00:27:A4:FD:6C; 2 Rede interna `lab` · **08:00:27:7D:1E:AD** (enp0s8); 3 Host-only · 08:00:27:1F:3A:CB |
+| Ubuntu | Ubuntu 25.04 | 2 | 4096 MiB | 25 GiB / 18 GiB | 1 Rede interna `lab` · **08:00:27:22:87:5B** (enp0s3); 2 NAT · 08:00:27:89:03:9C |
+| BASE-LINUX-v1 | Debian 13 trixie + XFCE + xrdp | 1 | 2048 MiB | 10,4 GiB / 7,6 GiB | 1 `lab` · 08:00:27:A1:BE:6A; 2 NAT (clones recebem MACs novos) |
+| LAB-* (clones) | da base | perfil | perfil | clone completo do snapshot `v1.0.0` | 1 `lab` (MAC gerado), 2 NAT (MAC gerado) |
+
+## Endereçamento
+| Rede | Sub-rede | Endereços | DHCP |
+|---|---|---|---|
+| Interna `lab` (serviços) | 192.168.100.0/24, **sem gateway** | .10 Debian (estático); .20 Ubuntu (reserva Kea); .100–.150 faixa dinâmica (clones) | Kea só em enp0s8 |
+| Host-only (administração) | 192.168.56.0/24 | .1 host (agente); .10 Debian | VirtualBox: **desabilitado** |
+| NAT | por VM (10.0.x.0/24) | rota padrão do Ubuntu/clones para atualizações | VirtualBox NAT |
+
+DNS: 192.168.100.10 (BIND), zona `empresa.test` e reversa `100.168.192.in-addr.arpa`; registros `site`, `mail`,
+`console`, `ns1` → .10, MX `mail.empresa.test`. Domínio de roteamento `~empresa.test` no perfil do Ubuntu.
+
+## Topologia, fluxos e portas
+
+```mermaid
+flowchart LR
+  subgraph HOST["Host físico Windows 11 (VirtualBox 7.2.16)"]
+    AG["vdi-agent\nHTTPS 192.168.56.1:4443"]
+    VB[(VBoxManage)]
+    AG --> VB
+  end
+  subgraph LAB["Rede interna lab 192.168.100.0/24"]
+    DEB["Debian 192.168.100.10\nConsole HTTPS :3443 · API · SQLite\nBIND :53 · Kea :67 · Chrony :123\nApache :80 · vsftpd :21 · Postfix :25\nDovecot :143 · OpenSSH :22"]
+    UBU["Ubuntu 192.168.100.20\nFirefox · cliente RDP · chrony"]
+    VM["LAB-* clones .100–.150\nxrdp :3389"]
+  end
+  UBU -- "HTTPS 3443" --> DEB
+  UBU -- "DNS 53, DHCP 67/68, NTP 123, HTTP 80, FTP 21, SMTP 25, IMAP 143" --> DEB
+  UBU -- "RDP 3389" --> VM
+  VM -- "DHCP 67/68, DNS 53" --> DEB
+  DEB -- "HTTPS 4443 (host-only 192.168.56.0/24, token + CA)" --> AG
+  DEB -- "TCP 3389 (sonda de prontidão)" --> VM
+  VB -. "clone / start / stop" .-> VM
+```
+
+| Origem → destino | Porta | Finalidade |
+|---|---|---|
+| Ubuntu → Debian | TCP 3443 | Console e API (HTTPS) |
+| Debian → host | TCP 4443 | Agente (HTTPS, token, origem restrita a .56.10) |
+| Debian → clones | TCP 3389 | Prontidão do desktop |
+| Ubuntu → clones | TCP 3389 | Sessão RDP do usuário |
+| Clientes → Debian | UDP 67/68, UDP/TCP 53, UDP 123 | DHCP, DNS, NTP |
+| Ubuntu → Debian | TCP 80/21/25/143/22 | Serviços da base (sem TLS, isolados na rede `lab`) |
+
+## Dependências entre serviços
+DHCP entrega DNS .10 → resolução `*.empresa.test` → Apache/FTP/correio por nome. Clones dependem de Kea (IP) e do
+agente (ciclo de vida). Chrony do Ubuntu e dos clones aponta para .10. O console depende de SQLite local e,
+para o laboratório, do agente; não depende do SSH nem do Apache.
+
+## Preservado, alterado e acrescentado desde a N1
+- **Preservado:** Apache, vsftpd, Postfix, Dovecot, OpenSSH e o site; Debian estático em .10.
+- **Alterado:** Ubuntu passou de IP estático para DHCP com reserva .20 ([migração](evidencias/prioridade-1/README.md));
+  `/etc/hosts` do Ubuntu sem entradas ativas de `empresa.test`; console servido por Node em HTTPS 3443.
+- **Acrescentado:** BIND 9, Kea, Chrony servidor, adaptador host-only no Debian, base `BASE-LINUX-v1`, agente no host.
+
+## Recriação das VMs
+1. Debian: instalar Debian 13, 1 vCPU/2 GiB/20 GiB; adaptadores NAT, Rede interna `lab`, Host-only; IP estático
+   192.168.100.10/24 em enp0s8 e 192.168.56.10/24 na host-only; instalar os serviços da N1 e seguir
+   [implantação](implantacao.md), [DNS](DNS_BIND9.md), [DHCP](DHCP_KEA.md), [Chrony](NTP_CHRONY.md).
+2. Ubuntu: Ubuntu 25.04, 2 vCPU/4 GiB; adaptador 1 `lab` (MAC 08:00:27:22:87:5B para a reserva), adaptador 2 NAT;
+   perfil NetworkManager `enp0s3` em DHCP com domínio `~empresa.test`; chrony com `server 192.168.100.10 iburst`.
+3. Base: [preparar-base.md](../infra/base-image/preparar-base.md). Discos de VM não são versionados (seção 10).
+
+## Migração do cliente para DHCP e reversão
+Procedimento real executado e evidenciado em [evidencias/prioridade-1/README.md](evidencias/prioridade-1/README.md)
+e no diário [finalizacao-n2.md](finalizacao-n2.md) (PEND-003): perfil `enp0s3` (DHCP) com prioridade 100;
+reversão pelo console da VM: `nmcli con mod enp0s3 connection.autoconnect-priority 0 && nmcli con up netplan-enp0s3 ifname enp0s3`.
