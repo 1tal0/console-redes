@@ -60,6 +60,7 @@ function createAgent({ runVBox, catalog, token, allowedIp, version = '2.0.0', di
   const tokenBuffer = Buffer.from(`Bearer ${token}`);
   const bases = new Map(catalog.images.map(image => [image.id, image]));
   const locks = new Set();
+  const metricsReady = new Set();
   const app = express();
   app.disable('x-powered-by');
   app.use(express.json({ limit: '16kb' }));
@@ -231,8 +232,14 @@ function createAgent({ runVBox, catalog, token, allowedIp, version = '2.0.0', di
   app.get('/api/agent/metrics', handle(async () => {
     const { stdout } = await runVBox(['list', 'runningvms']);
     const vms = [];
-    for (const { name } of parseVmList(stdout).filter(vm => NAME.test(vm.name))) {
+    for (const { name, uuid } of parseVmList(stdout).filter(vm => NAME.test(vm.name))) {
       try {
+        // A coleta precisa ser configurada com a VM já em execução; feita aqui, uma vez por instância.
+        if (!metricsReady.has(uuid)) {
+          await runVBox(['metrics', 'setup', '--period', '5', '--samples', '1', name,
+            'CPU/Load,RAM/Usage,Guest/CPU/Load,Guest/RAM/Usage']);
+          metricsReady.add(uuid);
+        }
         const { stdout: metrics } = await runVBox(['metrics', 'query', name,
           'CPU/Load/User,CPU/Load/Kernel,RAM/Usage/Used,Guest/CPU/Load/User,Guest/RAM/Usage/Total,Guest/RAM/Usage/Free']);
         vms.push({ name, metrics: parseMetrics(metrics) });
