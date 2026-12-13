@@ -19,7 +19,8 @@ mkdir -p "$dir"
 # Desvio do cliente a cada 1 s (chronyc -c tracking: campo 5 = system time offset, s).
 ( end=$((SECONDS + duracao)); echo "utc,ref_id,stratum,system_offset_ms,last_offset_ms,rms_offset_ms,leap" > "$dir/cliente.csv"
   while [ $SECONDS -lt $end ]; do
-    IFS=, read -r ref_hex ref_name stratum _ systime lastoff rms _ _ _ _ _ leap < <(chronyc -c tracking)
+    # chronyc -c tracking: refid,nome,stratum,ref_time,system_time,last_offset,rms,freq,resid_freq,skew,root_delay,root_disp,update_interval,leap
+    IFS=, read -r ref_hex ref_name stratum _ systime lastoff rms _ _ _ _ _ _ leap < <(chronyc -c tracking)
     printf '%s,%s,%s,%.6f,%.6f,%.6f,%s\n' "$(date -u +%FT%T.%3NZ)" "$ref_name" "$stratum" \
       "$(echo "$systime*1000" | bc -l)" "$(echo "$lastoff*1000" | bc -l)" "$(echo "$rms*1000" | bc -l)" "$leap" >> "$dir/cliente.csv"
     sleep 1
