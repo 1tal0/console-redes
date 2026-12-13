@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "images": [
+    {
+      "id": "BASE-LINUX-v1",
+      "version": "1.0.0",
+      "snapshot": "v1.0.0",
+      "sha256": "PREENCHER: sha256 do BASE-LINUX-v1.vdi registrado em infra/base-image/preparar-base.md, passo 6",
+      "os": "Linux (ver preparar-base.md)",
+      "desktop": "xrdp (RDP, TCP 3389)",
+      "firstboot": "lab-firstboot.service",
+      "createdAt": "2026-12-13"
+    }
+  ],
+  "profiles": [
+    { "id": "micro", "label": "Micro (1 vCPU · 1024 MiB)", "cpus": 1, "memoryMb": 1024, "diskGb": 12 },
+    { "id": "standard", "label": "Padrão (1 vCPU · 1536 MiB)", "cpus": 1, "memoryMb": 1536, "diskGb": 12 },
+    { "id": "power", "label": "Power (2 vCPU · 2048 MiB)", "cpus": 2, "memoryMb": 2048, "diskGb": 12 }
+  ]
+}
