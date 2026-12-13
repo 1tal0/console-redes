@@ -63,6 +63,11 @@ export default function NtpView({ userRole, can }) {
   const [older, setOlder] = useState(false);
   const [error, setError] = useState('');
   const [pollError, setPollError] = useState('');
+  // Dados desatualizados após 3 ciclos de 5 s sem coleta válida (seção 4, item 4, p.2).
+  const [lastOkAt, setLastOkAt] = useState(() => Date.now());
+  const [clock, setClock] = useState(() => Date.now());
+  useEffect(() => { const id = window.setInterval(() => setClock(Date.now()), 1000); return () => window.clearInterval(id); }, []);
+  const ntpStale = clock - lastOkAt > 15000;
   const [notice, setNotice] = useState('');
   const [kind, setKind] = useState('server');
   const [host, setHost] = useState('');
@@ -88,6 +93,7 @@ export default function NtpView({ userRole, can }) {
         const { data } = await api.get('/ntp/telemetry', { signal: controller.signal, timeout: 12000 });
         if (controller.signal.aborted) return;
         setLatest(data);
+        setLastOkAt(Date.now());
         setPollError(data.tracking ? '' : 'Tracking indisponível nesta coleta.');
         const now = monotonicTime();
         experiment.current.start ??= now;
@@ -182,6 +188,7 @@ export default function NtpView({ userRole, can }) {
     {working && <p role="status">Executando operação no Debian…</p>}
     {notice && <p role="status" className="text-indigo-300">{notice}</p>}
     {error && <p role="alert" className="text-red-300">{error}</p>}
+    {ntpStale && <p role="status" aria-live="polite" className="text-amber-300">Dados desatualizados: sem telemetria válida há mais de 15 s (3 ciclos). Última coleta: {new Date(lastOkAt).toLocaleTimeString('pt-BR')}. Falta de resposta não significa Chrony parado.</p>}
     {pollError && <p role="alert" className="text-amber-300">{pollError}</p>}
     <dl className="grid gap-2 sm:grid-cols-2 xl:grid-cols-5">
       {[

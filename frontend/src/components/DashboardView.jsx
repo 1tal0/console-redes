@@ -10,11 +10,10 @@ import {
   Filler
 } from 'chart.js';
 import { Line } from 'react-chartjs-2';
-import { Activity, Download, Mail, Server, Upload, UserPlus } from 'lucide-react';
 import api from '../services/api';
 import ServiceCards from './ServiceCards';
 import { formatDateTime, formatTime } from '../utils/formatDate';
-import { useSessionOperations } from '../context/SessionOperationsContext';
+import { startPolling } from '../services/polling';
 
 ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Tooltip, Legend, Filler);
 
@@ -65,25 +64,39 @@ const chartOptions = {
 };
 
 
-const OP_STATUS = {
-  em_andamento: { label: 'Em andamento', className: 'bg-amber-500/20 text-amber-300 border-amber-500/40' },
-  concluido: { label: 'Concluído', className: 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30' },
-  falha: { label: 'Falha', className: 'bg-red-500/20 text-red-400 border-red-500/30' }
+const PERSISTED_STATE = {
+  requested: ['◷ Solicitada', 'text-indigo-300'], running: ['⟳ Em execução', 'text-sky-300'],
+  succeeded: ['● Concluída', 'text-emerald-300'], failed: ['✕ Falha', 'text-rose-300'], unknown: ['? Resultado desconhecido', 'text-amber-300']
 };
 
-function OperationIcon({ modulo, operacao }) {
-  const name = `${modulo} ${operacao}`.toLowerCase();
-  let Icon = Activity;
-  if (name.includes('upload')) Icon = Upload;
-  else if (name.includes('download')) Icon = Download;
-  else if (name.includes('e-mail') || name.includes('smtp')) Icon = Mail;
-  else if (name.includes('ssh') || name.includes('hostname')) Icon = Server;
-  else if (name.includes('usu') || name.includes('utilizador')) Icon = UserPlus;
-  return <Icon className="size-3.5 shrink-0 text-slate-300" />;
+// Histórico persistido no SQLite (tabela operations), não em memória da sessão (seção 6, p.4).
+function RecentOperations() {
+  const [rows, setRows] = useState(null);
+  const [error, setError] = useState('');
+  useEffect(() => startPolling(async signal => (await api.get('/operations', { params: { limit: 10 }, signal, timeout: 4900 })).data.operations,
+    data => { setRows(data); setError(''); },
+    err => setError(err.response?.status === 403 ? 'Seu perfil não consulta operações.' : 'Sem resposta do console.'), () => {}), []);
+  return (
+    <div className="bg-slate-800 rounded-xl border border-slate-700 p-4 md:p-5">
+      <h3 className="text-sm md:text-base font-bold text-slate-200 mb-1">Operações recentes</h3>
+      <p className="text-[11px] text-slate-500 mb-4">Persistidas no banco; acompanhe cada uma pelo identificador.</p>
+      {error ? <p className="text-xs text-slate-400">{error}</p> : !rows ? <p role="status" className="text-xs text-slate-400">Carregando…</p>
+        : rows.length === 0 ? <p className="text-xs text-slate-500">Nenhuma operação registrada.</p> : (
+          <ul className="max-h-64 overflow-y-auto space-y-2">
+            {rows.map(op => (
+              <li key={op.id} className="bg-slate-900/60 border border-slate-700/50 rounded-lg px-3 py-2 text-xs">
+                <span className={PERSISTED_STATE[op.state]?.[1]}>{PERSISTED_STATE[op.state]?.[0]}</span> · <strong>{op.resourceType}/{op.resourceId}</strong> · {op.action} · {op.actor}
+                <div className="font-mono text-[10px] text-slate-500">{formatDateTime(op.requestedAt)} · id {op.id}{op.durationMs != null && ` · ${op.durationMs} ms`}</div>
+                {op.error && <div className="text-rose-300">{op.error}</div>}
+              </li>
+            ))}
+          </ul>
+        )}
+    </div>
+  );
 }
 
 export default function DashboardView() {
-  const { operations } = useSessionOperations();
   const [metrics, setMetrics] = useState(null);
   const [samples, setSamples] = useState([]);
   const [lastSuccessAt, setLastSuccessAt] = useState(null);
@@ -180,7 +193,7 @@ export default function DashboardView() {
       <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3">
         <div className="min-w-0">
           <h2 className="text-lg md:text-xl font-bold text-slate-100 break-words">Observabilidade & Métricas do Sistema</h2>
-          <p className="text-[11px] text-slate-500 font-mono">Debian 192.168.100.10 · polling 5s · amostras da sessão</p>
+          <p className="text-[11px] text-slate-500 font-mono">Fonte: {metrics.source?.host || 'Debian 192.168.100.10'} · {metrics.source?.collector || 'systeminformation'} · polling 5 s · CPU em %, memória em MB, disco em GB, uptime em s</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <a
@@ -241,6 +254,7 @@ export default function DashboardView() {
           <p className="text-2xl md:text-3xl font-extrabold text-emerald-400 mt-2">{metrics.httpTest.latencyMs} ms</p>
           <p className="text-xs text-slate-400 mt-1">Status Code: HTTP {metrics.httpTest.code}</p>
           <p className="text-[11px] text-slate-500 mt-1">Teste: {formatDateTime(httpTestAt)}</p>
+          <p className="text-[11px] text-slate-500 mt-1">Medida: {metrics.httpTest.measured || 'HTTP GET ao Apache a partir do backend'}. Não é a latência do navegador nem de toda a aplicação.</p>
           <a
             href="http://192.168.100.10/"
             target="_blank"
@@ -265,33 +279,7 @@ export default function DashboardView() {
       </div>
 
 
-      <div className="bg-slate-800 rounded-xl border border-slate-700 p-4 md:p-5">
-        <h3 className="text-sm md:text-base font-bold text-slate-200 mb-1">Operações Recentes da Sessão</h3>
-        <p className="text-[11px] text-slate-500 mb-4">Histórico em memória desta sessão (não persistente)</p>
-        {operations.length === 0 ? (
-          <p className="text-xs text-slate-500">Nenhuma operação registada nesta sessão.</p>
-        ) : (
-          <ul className="max-h-64 overflow-y-auto space-y-2">
-            {operations.map((op) => {
-              const st = OP_STATUS[op.status] || OP_STATUS.em_andamento;
-              return (
-                <li key={op.id} className="flex items-start gap-3 bg-slate-900/60 border border-slate-700/50 rounded-lg px-3 py-2">
-                  <div className="mt-0.5"><OperationIcon modulo={op.modulo} operacao={op.operacao} /></div>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-xs font-semibold text-slate-200">{op.operacao}</span>
-                      <span className="text-[10px] uppercase tracking-wide text-slate-500">{op.modulo}</span>
-                      <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${st.className}`}>{st.label}</span>
-                    </div>
-                    <p className="text-[11px] text-slate-400 break-words mt-0.5">{op.detalhe}</p>
-                    <p className="text-[10px] text-slate-500 font-mono mt-0.5">{formatDateTime(op.timestamp)}</p>
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </div>
+      <RecentOperations />
 
       <section className="bg-slate-800 rounded-xl border border-slate-700 p-4 md:p-5">
         <h3 className="text-sm md:text-base font-bold text-slate-200 mb-4">Estado dos 5 Serviços da Infraestrutura</h3>
