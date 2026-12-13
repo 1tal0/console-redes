@@ -9,6 +9,7 @@ import stat
 import subprocess
 import sys
 import tempfile
+import time
 from datetime import datetime, timezone
 
 BACKUPS = Path('/var/backups/console-redes')
@@ -143,7 +144,13 @@ def activate(service, state):
     else:
         action = 'reload'
     command(SYSTEMCTL, action, service, timeout=60)
-    result = service_state(service)
+    # Unidades Type=notify (ex.: ssh no Debian 13) passam por "reloading"/"activating" logo após o
+    # reload; aguarda a estabilização antes de julgar a saúde (corrida observada no teste real).
+    for _ in range(30):
+        result = service_state(service)
+        if result['activeState'] not in ('reloading', 'activating', 'refreshing'):
+            break
+        time.sleep(0.5)
     if result['activeState'] != 'active':
         raise ConfigError(502, 'unhealthy')
     return result
