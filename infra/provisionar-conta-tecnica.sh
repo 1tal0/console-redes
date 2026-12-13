@@ -65,8 +65,10 @@ if [ $MIGRAR -eq 1 ]; then
     fazer install -o "$CONTA" -g "$CONTA" -m 0640 "$BACKUP/database.sqlite" "$DADOS/database.sqlite"
   fi
   fazer cp -a /etc/systemd/system/console-n2.service "$BACKUP/" 2>/dev/null || true
-  fazer rsync -a --delete --exclude node_modules --exclude 'backend/.env' --exclude 'backend/keys' \
-    --exclude 'backend/src/database/database.sqlite*' --exclude 'backend/uploads' "$ORIGEM/" "$OPT/"
+  # Cópia do código sem segredos, banco, uploads nem dependências (tar: não exige rsync instalado).
+  fazer find "$OPT" -mindepth 1 -maxdepth 1 -exec rm -rf {} +
+  fazer bash -c "tar -C '$ORIGEM' --exclude=node_modules --exclude=./backend/.env --exclude=./backend/keys \
+    --exclude='./backend/src/database/database.sqlite*' --exclude=./backend/uploads --exclude=./frontend/dist -cf - . | tar -C '$OPT' -xf -"
   fazer chown -R root:root "$OPT"
   fazer chmod -R go-w "$OPT"
   fazer bash -c "cd '$OPT/backend' && npm ci --omit=dev --no-audit --no-fund"
