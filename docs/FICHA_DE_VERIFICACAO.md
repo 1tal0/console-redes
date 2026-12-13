@@ -1,3 +1,5 @@
+> **Documento histórico da Parte 1.** A versão final está em [05-arquitetura.md](05-arquitetura.md), [testes.md](testes.md) e [03-rastreabilidade.md](03-rastreabilidade.md).
+
 # Ficha de Verificação — Parte 1 (Seções 8.1 e 8.2)
 
 | Campo | Valor |

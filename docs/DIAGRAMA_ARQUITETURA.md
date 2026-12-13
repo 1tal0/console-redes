@@ -1,3 +1,5 @@
+> **Documento histórico da Parte 1.** A versão final está em [05-arquitetura.md](05-arquitetura.md), [testes.md](testes.md) e [03-rastreabilidade.md](03-rastreabilidade.md).
+
 # Diagrama de Arquitetura — Console Integrado N2 (Parte 1)
 
 Documento de apoio ao **item 4 da Seção 8.1** da especificação da Parte 1. Descreve a topologia da rede isolada `lab`, a separação de responsabilidades e os fluxos de dados entre o cliente Ubuntu, a API no Debian e os serviços da N1.

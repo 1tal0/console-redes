@@ -1,3 +1,5 @@
+> **Diário histórico de 9–13/12/2026.** Os identificadores PEND deste diário são anteriores à auditoria final; a situação atual está em [CORRECOES.md](CORRECOES.md).
+
 # Finalização do Console N2
 
 ## Preparação em 9 de dezembro de 2026
