@@ -1,0 +1,366 @@
+// Agente do host físico (seção 8.3.1, item 4, p.8): operações delimitadas sobre o VirtualBox.
+// Nunca recebe comandos de shell: cada rota mapeia para argumentos fixos do VBoxManage (execFile).
+const crypto = require('node:crypto');
+const express = require('express');
+const fs = require('node:fs');
+const os = require('node:os');
+
+const MANAGED_BY = 'console-n2';
+const NAME = /^LAB-[A-Z0-9-]{3,40}$/;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const OPERATION = /^[0-9a-f-]{36}$/i;
+const HOSTNAME = /^lab-[a-z0-9-]{3,40}$/;
+const OWNER = /^[A-Za-z0-9._@-]{1,64}$/;
+const USERNAME = /^[a-z_][a-z0-9_-]{2,31}$/;
+const PASSWORD = /^[A-Za-z0-9]{16,64}$/;
+
+function agentError(status, message) {
+  return Object.assign(new Error(message), { status });
+}
+
+function parseMachineReadable(output) {
+  const props = {};
+  for (const line of output.split(/\r?\n/)) {
+    const index = line.indexOf('=');
+    if (index > 0) props[line.slice(0, index).replace(/^"|"$/g, '')] = line.slice(index + 1).replace(/^"|"$/g, '');
+  }
+  return props;
+}
+
+function parseVmList(output) {
+  return output.split(/\r?\n/).map(line => line.match(/^"(.+)"\s+\{(.+)\}$/)).filter(Boolean)
+    .map(([, name, uuid]) => ({ name, uuid }));
+}
+
+function parseGuestProperties(output) {
+  const props = {};
+  for (const line of output.split(/\r?\n/)) {
+    // VirtualBox 7: "/Lab/Owner = 'aluno' @ 2026-... , flags=" ; 6.x: "Name: /Lab/Owner, value: aluno, ..."
+    let match = line.match(/^(\S+)\s+=\s+'(.*)'(?:\s+@.*)?$/);
+    if (!match) match = line.match(/^Name:\s*([^,]+),\s*value:\s*([^,]*),/);
+    if (match) props[match[1].trim()] = match[2];
+  }
+  return props;
+}
+
+function parseMetrics(output) {
+  const values = {};
+  for (const line of output.split(/\r?\n/)) {
+    const match = line.match(/^(\S+)\s+(\S+\/\S+)\s+(.+)$/);
+    if (!match || match[2] === 'Metric') continue;
+    const number = Number.parseFloat(match[3]);
+    if (Number.isFinite(number)) values[match[2]] = { value: number, unit: match[3].replace(/^[\d.,\s]+/, '').trim() };
+  }
+  return values;
+}
+
+function createAgent({ runVBox, catalog, token, allowedIp, version = '2.0.0', diskPath = 'C:\\', clock = Date }) {
+  if (!token) throw new Error('Configure VDI_AGENT_TOKEN antes de iniciar o agente.');
+  const tokenBuffer = Buffer.from(`Bearer ${token}`);
+  const bases = new Map(catalog.images.map(image => [image.id, image]));
+  const locks = new Set();
+  const app = express();
+  app.disable('x-powered-by');
+  app.use(express.json({ limit: '16kb' }));
+
+  // Amostragem própria da CPU do host a cada 5 s (fonte: os.cpus, Node.js).
+  let cpuSample = { percent: null, sampledAt: null };
+  let previous = os.cpus().map(cpu => cpu.times);
+  const sampler = setInterval(() => {
+    const current = os.cpus().map(cpu => cpu.times);
+    let idle = 0;
+    let total = 0;
+    current.forEach((times, index) => {
+      const before = previous[index] || times;
+      const delta = Object.keys(times).reduce((sum, key) => sum + (times[key] - before[key]), 0);
+      total += delta;
+      idle += times.idle - before.idle;
+    });
+    previous = current;
+    if (total > 0) cpuSample = { percent: Math.round((1 - idle / total) * 1000) / 10, sampledAt: new Date(clock.now()).toISOString() };
+  }, 5000);
+  sampler.unref?.();
+
+  function normalizeIp(ip) {
+    return ip?.startsWith('::ffff:') ? ip.slice(7) : ip || '';
+  }
+
+  // Restrição de origem (rede host-only administrativa) antes de qualquer rota.
+  app.use((req, res, next) => {
+    const ip = normalizeIp(req.socket.remoteAddress);
+    if (allowedIp && ip !== allowedIp && ip !== '127.0.0.1' && ip !== '::1') {
+      return res.status(403).json({ error: 'Origem não autorizada.' });
+    }
+    return next();
+  });
+
+  app.get('/health', (_req, res) => res.json({ status: 'ok', version, time: new Date(clock.now()).toISOString() }));
+
+  // Autenticação por token de serviço, comparado em tempo constante.
+  app.use((req, res, next) => {
+    const received = Buffer.from(req.headers.authorization || '');
+    if (received.length !== tokenBuffer.length || !crypto.timingSafeEqual(received, tokenBuffer)) {
+      return res.status(401).json({ error: 'Token inválido ou ausente.' });
+    }
+    return next();
+  });
+
+  async function vmInfo(name) {
+    try {
+      const { stdout } = await runVBox(['showvminfo', name, '--machinereadable']);
+      return parseMachineReadable(stdout);
+    } catch {
+      return null;
+    }
+  }
+
+  async function guestProps(name) {
+    try {
+      const { stdout } = await runVBox(['guestproperty', 'enumerate', name]);
+      return parseGuestProperties(stdout);
+    } catch {
+      return {};
+    }
+  }
+
+  async function describe(name) {
+    const info = await vmInfo(name);
+    if (!info) return null;
+    const props = await guestProps(name);
+    return {
+      name,
+      uuid: info.UUID || null,
+      state: info.VMState || 'unknown',
+      cpus: Number(info.cpus) || null,
+      memoryMb: Number(info.memory) || null,
+      macAddress1: info.macaddress1 || null,
+      managed: props['/Lab/ManagedBy'] === MANAGED_BY,
+      owner: props['/Lab/Owner'] || null,
+      operationId: props['/Lab/OperationId'] || null,
+      hostname: props['/Lab/Hostname'] || null,
+      imageVersion: props['/Lab/ImageVersion'] || null,
+      firstbootDone: props['/Lab/FirstbootDone'] === '1',
+      guestIp: props['/VirtualBox/GuestInfo/Net/0/V4/IP'] || null,
+      passwordPending: Object.hasOwn(props, '/Lab/Password')
+    };
+  }
+
+  function assertName(name) {
+    if (typeof name !== 'string' || !NAME.test(name)) throw agentError(400, 'Nome de instância inválido (LAB-...).');
+    if (bases.has(name)) throw agentError(403, 'Operação bloqueada na imagem-base.');
+  }
+
+  // Só age em VM do projeto: marcador do console, dono e UUID (ou operação, na limpeza parcial).
+  async function ownedVm(name, { uuid, owner, operationId }) {
+    assertName(name);
+    if (typeof owner !== 'string' || !OWNER.test(owner)) throw agentError(400, 'Proprietário inválido.');
+    if (uuid !== undefined && (typeof uuid !== 'string' || !UUID.test(uuid))) throw agentError(400, 'UUID inválido.');
+    if (operationId !== undefined && (typeof operationId !== 'string' || !OPERATION.test(operationId))) {
+      throw agentError(400, 'Operação inválida.');
+    }
+    if (!uuid && !operationId) throw agentError(400, 'Informe o UUID da instância.');
+    const vm = await describe(name);
+    if (!vm) throw agentError(404, 'Instância não encontrada no VirtualBox.');
+    if (!vm.managed) throw agentError(403, 'VM não pertence ao Console N2.');
+    if (vm.owner !== owner) throw agentError(409, 'Proprietário divergente.');
+    if (uuid && vm.uuid?.toLowerCase() !== uuid.toLowerCase()) throw agentError(409, 'UUID divergente.');
+    if (!uuid && vm.operationId !== operationId) throw agentError(409, 'Operação divergente.');
+    return vm;
+  }
+
+  async function withLock(name, work) {
+    if (locks.has(name)) throw agentError(409, 'Já existe uma operação em andamento nesta instância.');
+    locks.add(name);
+    try {
+      return await work();
+    } finally {
+      locks.delete(name);
+    }
+  }
+
+  const handle = fn => async (req, res) => {
+    try {
+      res.json(await fn(req, res));
+    } catch (error) {
+      const status = error.status || 500;
+      if (status >= 500) console.error(new Date().toISOString(), req.method, req.path, error.message);
+      res.status(status).json({ error: error.status ? error.message : 'Falha ao executar a operação no VirtualBox.' });
+    }
+  };
+
+  app.get('/api/agent/inventory', handle(async () => {
+    const [{ stdout: versionOut }, { stdout: allOut }] = await Promise.all([runVBox(['--version']), runVBox(['list', 'vms'])]);
+    const registered = parseVmList(allOut);
+    const managed = [];
+    const unmanagedLab = [];
+    for (const { name } of registered.filter(vm => NAME.test(vm.name))) {
+      const vm = await describe(name);
+      if (vm?.managed) managed.push(vm); else unmanagedLab.push(name);
+    }
+    const images = [];
+    for (const image of catalog.images) {
+      const info = await vmInfo(image.id);
+      images.push({ id: image.id, version: image.version, registered: Boolean(info), state: info?.VMState || null,
+        snapshot: image.snapshot, snapshotPresent: info ? Object.values(info).includes(image.snapshot) : false });
+    }
+    let freeDiskGb = null;
+    try {
+      const stats = fs.statfsSync(diskPath);
+      freeDiskGb = Number(((stats.bavail * stats.bsize) / 1024 ** 3).toFixed(2));
+    } catch { /* indisponível */ }
+    return {
+      host: {
+        hostname: os.hostname(), platform: os.platform(), cpus: os.cpus().length,
+        totalMemoryMb: Math.round(os.totalmem() / 1048576), freeMemoryMb: Math.round(os.freemem() / 1048576),
+        freeDiskGb, vboxVersion: versionOut.trim(), agentVersion: version,
+        sampledAt: new Date(clock.now()).toISOString()
+      },
+      images, managedVms: managed, unmanagedLabVms: unmanagedLab
+    };
+  }));
+
+  app.get('/api/agent/metrics', handle(async () => {
+    const { stdout } = await runVBox(['list', 'runningvms']);
+    const vms = [];
+    for (const { name } of parseVmList(stdout).filter(vm => NAME.test(vm.name))) {
+      try {
+        const { stdout: metrics } = await runVBox(['metrics', 'query', name,
+          'CPU/Load/User,CPU/Load/Kernel,RAM/Usage/Used,Guest/CPU/Load/User,Guest/RAM/Usage/Total,Guest/RAM/Usage/Free']);
+        vms.push({ name, metrics: parseMetrics(metrics) });
+      } catch {
+        vms.push({ name, metrics: {} });
+      }
+    }
+    return {
+      source: 'vdi-agent no host físico (os.cpus/os.freemem do Node.js; VBoxManage metrics para as VMs)',
+      intervalSeconds: 5,
+      collectedAt: new Date(clock.now()).toISOString(),
+      host: {
+        cpuPercent: cpuSample.percent, cpuSampledAt: cpuSample.sampledAt,
+        totalMemoryMb: Math.round(os.totalmem() / 1048576), freeMemoryMb: Math.round(os.freemem() / 1048576)
+      },
+      vms
+    };
+  }));
+
+  // Etapa 1 (idempotente): clonar a partir do snapshot da base e marcar a VM com a operação.
+  app.post('/api/agent/vms', handle(async req => {
+    const { operationId, instanceName, baseImage, owner } = req.body || {};
+    assertName(instanceName);
+    if (typeof operationId !== 'string' || !OPERATION.test(operationId)) throw agentError(400, 'Operação inválida.');
+    if (typeof owner !== 'string' || !OWNER.test(owner)) throw agentError(400, 'Proprietário inválido.');
+    const image = bases.get(baseImage);
+    if (!image) throw agentError(400, 'Imagem-base fora do catálogo.');
+    return withLock(instanceName, async () => {
+      const existing = await describe(instanceName);
+      if (existing) {
+        if (existing.operationId !== operationId || !existing.managed) throw agentError(409, 'Já existe VM com este nome.');
+        return { ...existing, created: false };
+      }
+      const cloneArgs = ['clonevm', image.id, '--name', instanceName, '--register', '--mode', 'machine'];
+      if (image.snapshot) cloneArgs.push('--snapshot', image.snapshot);
+      await runVBox(cloneArgs, { timeoutMs: 600000 });
+      try {
+        for (const [key, value] of [['/Lab/ManagedBy', MANAGED_BY], ['/Lab/OperationId', operationId],
+          ['/Lab/Owner', owner], ['/Lab/ImageVersion', image.version]]) {
+          await runVBox(['guestproperty', 'set', instanceName, key, value]);
+        }
+      } catch (error) {
+        // Clone criado por esta chamada sem marcador: remove somente ele.
+        await runVBox(['unregistervm', instanceName, '--delete']).catch(() => {});
+        throw error;
+      }
+      return { ...(await describe(instanceName)), created: true };
+    });
+  }));
+
+  // Etapa 2 (idempotente): recursos, MAC próprio e parâmetros de identidade para o primeiro boot.
+  app.post('/api/agent/vms/:name/configure', handle(async req => {
+    const { name } = req.params;
+    const { operationId, owner, cpus, memoryMb, hostname, username, password } = req.body || {};
+    if (!catalog.profiles.some(profile => profile.cpus === cpus && profile.memoryMb === memoryMb)) {
+      throw agentError(400, 'Combinação de CPU/memória fora dos perfis do catálogo.');
+    }
+    if (typeof hostname !== 'string' || !HOSTNAME.test(hostname)) throw agentError(400, 'Hostname inválido.');
+    if (typeof username !== 'string' || !USERNAME.test(username)) throw agentError(400, 'Usuário inválido.');
+    if (typeof password !== 'string' || !PASSWORD.test(password)) throw agentError(400, 'Credencial inválida.');
+    return withLock(name, async () => {
+      const vm = await ownedVm(name, { owner, operationId });
+      if (vm.state !== 'poweroff' && vm.state !== 'aborted') {
+        if (vm.hostname === hostname) return { ...vm, configured: true };
+        throw agentError(409, 'A VM precisa estar desligada para ser configurada.');
+      }
+      await runVBox(['modifyvm', name, '--cpus', String(cpus), '--memory', String(memoryMb),
+        '--macaddress1', 'auto', '--macaddress2', 'auto', '--vrde', 'off']);
+      for (const [key, value] of [['/Lab/Hostname', hostname], ['/Lab/User', username], ['/Lab/Password', password]]) {
+        await runVBox(['guestproperty', 'set', name, key, value]);
+      }
+      await runVBox(['guestproperty', 'delete', name, '/Lab/FirstbootDone']).catch(() => {});
+      return { ...(await describe(name)), configured: true };
+    });
+  }));
+
+  app.post('/api/agent/vms/:name/start', handle(async req => {
+    const { name } = req.params;
+    return withLock(name, async () => {
+      const vm = await ownedVm(name, req.body || {});
+      if (vm.state !== 'running') {
+        await runVBox(['startvm', name, '--type', 'headless'], { timeoutMs: 120000 });
+        await runVBox(['metrics', 'setup', '--period', '5', '--samples', '1', name,
+          'CPU/Load,RAM/Usage,Guest/CPU/Load,Guest/RAM/Usage']).catch(() => {});
+      }
+      return describe(name);
+    });
+  }));
+
+  app.post('/api/agent/vms/:name/stop', handle(async req => {
+    const { name } = req.params;
+    const mode = req.body?.mode === 'poweroff' ? 'poweroff' : 'acpipowerbutton';
+    return withLock(name, async () => {
+      const vm = await ownedVm(name, req.body || {});
+      if (vm.state === 'running') await runVBox(['controlvm', name, mode]);
+      return describe(name);
+    });
+  }));
+
+  app.post('/api/agent/vms/:name/status', handle(async req => {
+    const { name } = req.params;
+    const vm = await ownedVm(name, req.body || {});
+    // A credencial temporária some do convidado quando o primeiro boot confirma o uso.
+    if (vm.firstbootDone && vm.passwordPending) {
+      await runVBox(['guestproperty', 'delete', name, '/Lab/Password']).catch(() => {});
+      vm.passwordPending = false;
+    }
+    return vm;
+  }));
+
+  app.post('/api/agent/vms/:name/delete', handle(async req => {
+    const { name } = req.params;
+    return withLock(name, async () => {
+      const vm = await ownedVm(name, req.body || {});
+      if (vm.state === 'running' || vm.state === 'paused') {
+        await runVBox(['controlvm', name, 'poweroff']).catch(() => {});
+      }
+      await runVBox(['unregistervm', name, '--delete'], { timeoutMs: 180000 });
+      return { name, uuid: vm.uuid, deleted: true };
+    });
+  }));
+
+  // Busca por operação: permite ao backend reconciliar um timeout antes de repetir a clonagem.
+  app.get('/api/agent/operations/:operationId', handle(async req => {
+    const { operationId } = req.params;
+    if (!OPERATION.test(operationId)) throw agentError(400, 'Operação inválida.');
+    const { stdout } = await runVBox(['list', 'vms']);
+    for (const { name } of parseVmList(stdout).filter(vm => NAME.test(vm.name))) {
+      const vm = await describe(name);
+      if (vm?.managed && vm.operationId === operationId) return { found: true, vm, inProgress: locks.has(name) };
+    }
+    return { found: false, inProgress: [...locks].length > 0 && req.query.name ? locks.has(String(req.query.name)) : false };
+  }));
+
+  app.use((_req, res) => res.status(404).json({ error: 'Rota inexistente no agente.' }));
+  app.close = () => clearInterval(sampler);
+  return app;
+}
+
+module.exports = { createAgent, parseGuestProperties, parseMachineReadable, parseMetrics, parseVmList, MANAGED_BY };
