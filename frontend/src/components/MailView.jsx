@@ -8,7 +8,7 @@ import { useSessionOperations } from '../context/SessionOperationsContext';
 // Formata datas; evita exibir 1970 quando a mensagem não tem data
 const formatDate = (date) => formatDateTime(date);
 
-export default function MailView({ canSend, canReadMail, userRole }) {
+export default function MailView({ canSend, canReadMail, userRole, mailboxes }) {
   const [showConfig, setShowConfig] = useState(!canReadMail);
   const configOnly = showConfig || !canReadMail;
 
@@ -25,7 +25,7 @@ export default function MailView({ canSend, canReadMail, userRole }) {
           ))}
         </div>
       )}
-      {canReadMail && <div hidden={configOnly}><MailClient canSend={canSend} /></div>}
+      {canReadMail && <div hidden={configOnly}><MailClient key={mailboxes.join(',')} canSend={canSend} mailboxes={mailboxes} /></div>}
       {configOnly && (
         <div className="space-y-4">
           <ServiceConfigPanel serviceName="postfix" userRole={userRole} />
@@ -36,11 +36,11 @@ export default function MailView({ canSend, canReadMail, userRole }) {
   );
 }
 
-function MailClient({ canSend }) {
+function MailClient({ canSend, mailboxes }) {
   const { startOperation, finishOperation } = useSessionOperations();
   // Estado da Sessão do Cliente de E-mail
   const [session, setSession] = useState(null); // { account, password }
-  const [loginEmail, setLoginEmail] = useState('aluno@empresa.test');
+  const [loginEmail, setLoginEmail] = useState(mailboxes[0] || '');
   const [loginPassword, setLoginPassword] = useState('');
   const [loginError, setLoginError] = useState('');
   const [authenticating, setAuthenticating] = useState(false);
@@ -218,14 +218,15 @@ function MailClient({ canSend }) {
 
         <form onSubmit={handleLogin} className="space-y-4">
           <div>
-            <label className="block text-xs font-semibold uppercase text-slate-300 mb-1">Endereço de E-mail</label>
+            <label htmlFor="mail-account" className="block text-xs font-semibold uppercase text-slate-300 mb-1">Endereço de E-mail</label>
             <select
+              id="mail-account" required disabled={!mailboxes.length}
               value={loginEmail}
               onChange={(e) => setLoginEmail(e.target.value)}
               className="w-full min-h-11 bg-slate-900 border border-slate-700 rounded p-2.5 text-base sm:text-xs text-slate-100 focus:outline-none focus:border-indigo-500 focus-visible:ring-2 focus-visible:ring-indigo-400"
             >
-              <option value="aluno@empresa.test">aluno@empresa.test</option>
-              <option value="suporte@empresa.test">suporte@empresa.test</option>
+              {!mailboxes.length && <option value="">Nenhuma caixa atribuída</option>}
+              {mailboxes.map(address => <option key={address} value={address}>{address}</option>)}
             </select>
           </div>
 
@@ -243,7 +244,7 @@ function MailClient({ canSend }) {
 
           <button
             type="submit"
-            disabled={authenticating}
+            disabled={authenticating || !mailboxes.length}
             className="w-full min-h-11 bg-indigo-600 hover:bg-indigo-500 text-white font-medium py-2.5 rounded text-xs transition disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
           >
             {authenticating ? 'A autenticar no Dovecot...' : 'Acessar'}

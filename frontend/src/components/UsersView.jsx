@@ -14,6 +14,7 @@ const emptyForm = {
   username: '',
   role: 'leitor',
   password: '',
+  mailboxes: [],
   permissions: []
 };
 
@@ -26,6 +27,7 @@ export default function UsersView() {
   const [editingUser, setEditingUser] = useState(null);
   const [form, setForm] = useState(emptyForm);
   const [saving, setSaving] = useState(false);
+  const [mailboxOptions, setMailboxOptions] = useState([]);
   const [permissionGroups, setPermissionGroups] = useState([]);
 
   const loggedUser = JSON.parse(localStorage.getItem('console_n2_user') || 'null');
@@ -41,6 +43,7 @@ export default function UsersView() {
     try {
       const res = await api.get('/users');
       setUsers(res.data.users || []);
+      setMailboxOptions(res.data.mailboxOptions || []);
       setPermissionGroups(res.data.permissionGroups || []);
       setError('');
     } catch (err) {
@@ -72,6 +75,7 @@ export default function UsersView() {
       username: user.username,
       role: user.role,
       password: '',
+      mailboxes: user.mailboxes || [],
       permissions: user.permissions || []
     });
     setShowModal(true);
@@ -112,7 +116,7 @@ export default function UsersView() {
     try {
       const permissions = form.role === 'operador' ? form.permissions : [];
       if (editingUser) {
-        const payload = { name: form.name, role: form.role, permissions };
+        const payload = { name: form.name, role: form.role, permissions, mailboxes: form.mailboxes };
         if (form.password.trim() !== '') {
           payload.password = form.password;
         }
@@ -320,6 +324,21 @@ export default function UsersView() {
                   <p className="text-[11px] text-amber-400 mt-1">Você não pode alterar o seu próprio papel.</p>
                 )}
               </div>
+
+              <fieldset className="rounded border border-slate-700 p-3" disabled={saving}>
+                <legend className="px-1 text-sm font-semibold">Caixas de correio atribuídas</legend>
+                {mailboxOptions.map(address => (
+                  <label key={address} className="flex items-center gap-2 py-1 text-xs">
+                    <input type="checkbox" checked={form.mailboxes.includes(address)}
+                      onChange={event => {
+                        const checked = event.target.checked;
+                        setForm(previous => ({ ...previous, mailboxes: checked
+                          ? [...previous.mailboxes, address] : previous.mailboxes.filter(item => item !== address) }));
+                      }} />
+                    {address}
+                  </label>
+                ))}
+              </fieldset>
 
               {form.role === 'operador' && (
                 <fieldset className="rounded border border-slate-700 p-3 space-y-3" disabled={saving}>

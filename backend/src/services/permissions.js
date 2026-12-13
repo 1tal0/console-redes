@@ -1,3 +1,4 @@
+const { parseMailboxes } = require('./mailboxAccess');
 const { SERVICES } = require('./serviceControlService');
 
 const SERVICE_ACTIONS = [['start', 'Iniciar'], ['stop', 'Parar'], ['restart', 'Reiniciar']];
@@ -14,6 +15,18 @@ const PERMISSION_GROUPS = [
     { id: 'ssh.read', label: 'Consultar o servidor' },
     { id: 'ssh.hostname', label: 'Alterar e restaurar o hostname', requires: 'ssh.read' }
   ] },
+  { label: 'Chrony do Debian', options: [
+    { id: 'ntp.makestep', label: 'Ajustar relógio' },
+    { id: 'ntp.burst', label: 'Acelerar amostras' },
+    { id: 'ntp.simulate_offline', label: 'Simular indisponibilidade' },
+    { id: 'ntp.recover_online', label: 'Recuperar sincronização' }
+  ] },
+  { label: 'Laboratório do host atribuído', options: [
+    { id: 'lab.read', label: 'Consultar as próprias instâncias' },
+    { id: 'lab.provision', label: 'Solicitar instância própria', requires: 'lab.read' },
+    { id: 'lab.power', label: 'Controlar energia da própria instância', requires: 'lab.read' },
+    { id: 'lab.delete', label: 'Encerrar a própria instância', requires: 'lab.read' }
+  ] },
   { label: 'Logs do Servidor', options: [{ id: 'logs.read', label: 'Consultar logs' }] },
   ...SERVICES.map(service => ({
     label: service,
@@ -21,7 +34,7 @@ const PERMISSION_GROUPS = [
   }))
 ];
 const PERMISSIONS = new Map(PERMISSION_GROUPS.flatMap(group => group.options).map(option => [option.id, option]));
-const READER_PERMISSIONS = ['ftp.read', 'mail.read', 'ssh.read'];
+const READER_PERMISSIONS = ['ftp.read', 'mail.read', 'ssh.read', 'logs.read'];
 
 function validatePermissions(value, role) {
   if (!Array.isArray(value) || value.length > PERMISSIONS.size || value.some(id => !PERMISSIONS.has(id))) return false;
@@ -42,8 +55,8 @@ function storedPermissions(value) {
 }
 
 function publicUser(row) {
-  const { permissions_json, password, ...user } = row;
-  return { ...user, permissions: user.role === 'operador' ? storedPermissions(permissions_json) : [] };
+  const { permissions_json, mailboxes_json, password, ...user } = row;
+  return { ...user, mailboxes: parseMailboxes(mailboxes_json), permissions: user.role === 'operador' ? storedPermissions(permissions_json) : [] };
 }
 
 function allowed(user, permission) {
