@@ -27,11 +27,12 @@ const dhcpRoutes = require('./routes/dhcpRoutes');
 const ntpRoutes = require('./routes/ntpRoutes');
 const labRoutes = require('./routes/labRoutes');
 const { auditRequest } = require('./middleware/auditMiddleware');
+const { correlation } = require('./middleware/correlation');
 
 const app = express();
 
 app.use(cors());
-app.use('/api', auditRequest);
+app.use('/api', correlation, auditRequest);
 app.use(express.json());
 
 // Rotas da API

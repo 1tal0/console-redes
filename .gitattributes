@@ -2,3 +2,7 @@ infra/console-redes-config text eol=lf
 infra/console-redes-dns text eol=lf
 infra/console-redes-dhcp text eol=lf
 infra/console-redes-ntp text eol=lf
+*.sh text eol=lf
+*.service text eol=lf
+infra/base-image/lab-firstboot.sh text eol=lf
+backend/scripts/account text eol=lf

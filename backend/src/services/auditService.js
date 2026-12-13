@@ -8,12 +8,14 @@ function recordAuditEvent(event) {
   db.serialize(() => db.run(
     `INSERT INTO audit_events (
       occurred_at, actor_id, actor_username, actor_role, attempted_username,
-      module, action, resource, outcome, reason, method, http_status, duration_ms, source_ip
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      module, action, resource, outcome, reason, method, http_status, duration_ms, source_ip,
+      correlation_id, diff_json
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       event.occurredAt, event.actor?.id, event.actor?.username, event.actor?.role, event.attemptedUsername,
       event.module, event.action, event.resource, event.outcome, event.reason,
-      event.method, event.httpStatus, event.durationMs, event.sourceIp
+      event.method, event.httpStatus, event.durationMs ?? 0, event.sourceIp,
+      event.correlationId, event.diff
     ].map(value => value ?? null),
     (error) => {
       if (error) console.error('Falha ao persistir evento de auditoria:', error.code);
@@ -21,12 +23,16 @@ function recordAuditEvent(event) {
   ));
 }
 
-function listAuditEvents({ actorId, module, outcome, username, before, from, to }) {
+function listAuditEvents({ actorId, module, outcome, username, before, from, to, correlationId }) {
   const conditions = [];
   const values = [];
   if (actorId !== undefined) {
     conditions.push('actor_id = ?');
     values.push(actorId);
+  }
+  if (correlationId) {
+    conditions.push('correlation_id = ?');
+    values.push(correlationId);
   }
   if (module) {
     conditions.push('module = ?');
