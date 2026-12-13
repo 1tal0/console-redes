@@ -1,0 +1,29 @@
+# Segredos e dados locais — nunca versionar
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.pfx
+*.p12
+*.csr
+*.sqlite
+*.sqlite-*
+*.db
+# Estado e logs de execução
+backend/src/data/
+backend/src/logs/
+backend/uploads/
+vdi-agent/logs/
+vdi-agent/data/
+# Discos e definições de VM
+*.vdi
+*.vmdk
+*.vhd
+*.vbox
+*.vbox-prev
+*.iso
+# Dependências e builds
+node_modules/
+dist/
+.monkeycode/
