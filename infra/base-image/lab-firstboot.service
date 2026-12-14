@@ -2,7 +2,7 @@
 Description=Laboratório Console N2 — identidade de primeira inicialização
 After=network-online.target vboxadd-service.service
 Wants=network-online.target
-Before=xrdp.service
+Before=xrdp.service xrdp-sesman.service ssh.service
 
 [Service]
 Type=oneshot

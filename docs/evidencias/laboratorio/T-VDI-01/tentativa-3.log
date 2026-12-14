@@ -1,0 +1,50 @@
+# Tentativa 3 (operador1, micro, base v1.1.0) — saída do vdi_run.py (a sessão SSH caiu aos ~60 s; a instância seguiu no console)
+solicitação 202 LAB-OPERADOR1-754F37
+   0.6s REQUESTED etapa=reserved ip=None rdp=False cpu=50.7 livre=1882 
+   8.0s CREATING etapa=cloning ip=None rdp=False cpu=72.5 livre=1682 
+  42.7s STARTING etapa=starting ip=None rdp=False cpu=56 livre=2337 
+  59.5s STARTING etapa=probing ip=None rdp=False cpu=63.6 livre=2216 
+Read from remote host 192.168.56.10: Connection reset by peer
+client_loop: send disconnect: Connection reset by peer
+Connection to 192.168.100.20 closed by remote host.
+client_loop: send disconnect: Broken pipe
+
+[exited with code 255]
+
+# Observador no host (guest properties da instância, a cada 15 s; horário UTC-3)
+21:12:42 clone ainda não em execução
+21:12:57 clone ainda não em execução
+21:13:13 /Lab/Hostname = 'lab-operador1-754f37'
+21:13:28 /Lab/Hostname = 'lab-operador1-754f37'
+21:13:43 /Lab/Hostname = 'lab-operador1-754f37'
+21:13:58 /Lab/Hostname = 'lab-operador1-754f37'
+21:14:14 /Lab/Hostname = 'lab-operador1-754f37'
+21:14:29 /Lab/Hostname = 'lab-operador1-754f37' | /VirtualBox/GuestAdd/Version = '7.2.16' | /VirtualBox/GuestAdd/VersionExt = '7.2.16'
+21:14:44 /Lab/Hostname = 'lab-operador1-754f37' | /VirtualBox/GuestAdd/Version = '7.2.16' | /VirtualBox/GuestAdd/VersionExt = '7.2.16' | /VirtualBox/GuestInfo/Net/0/V4/IP = '192.168.100.103'
+21:14:59 /Lab/Hostname = 'lab-operador1-754f37' | /VirtualBox/GuestAdd/Version = '7.2.16' | /VirtualBox/GuestAdd/VersionExt = '7.2.16' | /VirtualBox/GuestInfo/Net/0/V4/IP = '192.168.100.103'
+21:15:15 /Lab/Hostname = 'lab-operador1-754f37' | /VirtualBox/GuestAdd/Version = '7.2.16' | /VirtualBox/GuestAdd/VersionExt = '7.2.16' | /VirtualBox/GuestInfo/Net/0/V4/IP = '192.168.100.103'
+21:15:30 /Lab/Hostname = 'lab-operador1-754f37' | /VirtualBox/GuestAdd/Version = '7.2.16' | /VirtualBox/GuestAdd/VersionExt = '7.2.16' | /VirtualBox/GuestInfo/Net/0/V4/IP = '192.168.100.103'
+21:15:45 /Lab/Hostname = 'lab-operador1-754f37' | /VirtualBox/GuestAdd/Version = '7.2.16' | /VirtualBox/GuestAdd/VersionExt = '7.2.16' | /VirtualBox/GuestInfo/Net/0/V4/IP = '192.168.100.103'
+21:16:00 /Lab/Hostname = 'lab-operador1-754f37' | /VirtualBox/GuestAdd/Version = '7.2.16' | /VirtualBox/GuestAdd/VersionExt = '7.2.16' | /VirtualBox/GuestInfo/Net/0/V4/IP = '192.168.100.103'
+21:16:15 /Lab/Hostname = 'lab-operador1-754f37' | /VirtualBox/GuestAdd/Version = '7.2.16' | /VirtualBox/GuestAdd/VersionExt = '7.2.16' | /VirtualBox/GuestInfo/Net/0/V4/IP = '192.168.100.103'
+21:16:31 /Lab/Hostname = 'lab-operador1-754f37' | /VirtualBox/GuestAdd/Version = '7.2.16' | /VirtualBox/GuestAdd/VersionExt = '7.2.16' | /VirtualBox/GuestInfo/Net/0/V4/IP = '192.168.100.103'
+21:16:46 /Lab/Hostname = 'lab-operador1-754f37' | /VirtualBox/GuestAdd/Version = '7.2.16' | /VirtualBox/GuestAdd/VersionExt = '7.2.16' | /VirtualBox/GuestInfo/Net/0/V4/IP = '192.168.100.103'
+21:17:01 /Lab/Hostname = 'lab-operador1-754f37' | /VirtualBox/GuestAdd/Version = '7.2.16' | /VirtualBox/GuestAdd/VersionExt = '7.2.16' | /VirtualBox/GuestInfo/Net/0/V4/IP = '192.168.100.103'
+21:17:16 /Lab/Hostname = 'lab-operador1-754f37' | /VirtualBox/GuestAdd/Version = '7.2.16' | /VirtualBox/GuestAdd/VersionExt = '7.2.16' | /VirtualBox/GuestInfo/Net/0/V4/IP = '192.168.100.103'
+21:17:32 /Lab/Hostname = 'lab-operador1-754f37' | /VirtualBox/GuestAdd/Version = '7.2.16' | /VirtualBox/GuestAdd/VersionExt = '7.2.16' | /VirtualBox/GuestInfo/Net/0/V4/IP = '192.168.100.103'
+21:17:47 /Lab/Hostname = 'lab-operador1-754f37' | /VirtualBox/GuestAdd/Version = '7.2.16' | /VirtualBox/GuestAdd/VersionExt = '7.2.16' | /VirtualBox/GuestInfo/Net/0/V4/IP = '192.168.100.103'
+21:18:02 /Lab/Hostname = 'lab-operador1-754f37' | /VirtualBox/GuestAdd/Version = '7.2.16' | /VirtualBox/GuestAdd/VersionExt = '7.2.16' | /VirtualBox/GuestInfo/Net/0/V4/IP = '192.168.100.103'
+21:18:17 /Lab/Hostname = 'lab-operador1-754f37' | /VirtualBox/GuestAdd/Version = '7.2.16' | /VirtualBox/GuestAdd/VersionExt = '7.2.16' | /VirtualBox/GuestInfo/Net/0/V4/IP = '192.168.100.103'
+21:18:33 /Lab/Hostname = 'lab-operador1-754f37' | /VirtualBox/GuestAdd/Version = '7.2.16' | /VirtualBox/GuestAdd/VersionExt = '7.2.16' | /VirtualBox/GuestInfo/Net/0/V4/IP = '192.168.100.103'
+21:18:48 /Lab/Hostname = 'lab-operador1-754f37' | /VirtualBox/GuestAdd/Version = '7.2.16' | /VirtualBox/GuestAdd/VersionExt = '7.2.16' | /VirtualBox/GuestInfo/Net/0/V4/IP = '192.168.100.103'
+21:19:03 /Lab/Hostname = 'lab-operador1-754f37' | /VirtualBox/GuestAdd/Version = '7.2.16' | /VirtualBox/GuestAdd/VersionExt = '7.2.16' | /VirtualBox/GuestInfo/Net/0/V4/IP = '192.168.100.103'
+21:19:18 /Lab/Hostname = 'lab-operador1-754f37' | /VirtualBox/GuestAdd/Version = '7.2.16' | /VirtualBox/GuestAdd/VersionExt = '7.2.16' | /VirtualBox/GuestInfo/Net/0/V4/IP = '192.168.100.103'
+21:19:34 /Lab/Hostname = 'lab-operador1-754f37' | /VirtualBox/GuestAdd/Version = '7.2.16' | /VirtualBox/GuestAdd/VersionExt = '7.2.16' | /VirtualBox/GuestInfo/Net/0/V4/IP = '192.168.100.103'
+21:19:49 /Lab/Hostname = 'lab-operador1-754f37' | /VirtualBox/GuestAdd/Version = '7.2.16' | /VirtualBox/GuestAdd/VersionExt = '7.2.16' | /VirtualBox/GuestInfo/Net/0/V4/IP = '192.168.100.103'
+21:20:04 /Lab/Hostname = 'lab-operador1-754f37' | /VirtualBox/GuestAdd/Version = '7.2.16' | /VirtualBox/GuestAdd/VersionExt = '7.2.16' | /VirtualBox/GuestInfo/Net/0/V4/IP = '192.168.100.103'
+21:20:19 /Lab/Hostname = 'lab-operador1-754f37' | /VirtualBox/GuestAdd/Version = '7.2.16' | /VirtualBox/GuestAdd/VersionExt = '7.2.16' | /VirtualBox/GuestInfo/Net/0/V4/IP = '192.168.100.103'
+21:20:35 /Lab/Hostname = 'lab-operador1-754f37' | /VirtualBox/GuestAdd/Version = '7.2.16' | /VirtualBox/GuestAdd/VersionExt = '7.2.16' | /VirtualBox/GuestInfo/Net/0/V4/IP = '192.168.100.103'
+21:20:50 /Lab/Hostname = 'lab-operador1-754f37' | /VirtualBox/GuestAdd/Version = '7.2.16' | /VirtualBox/GuestAdd/VersionExt = '7.2.16' | /VirtualBox/GuestInfo/Net/0/V4/IP = '192.168.100.103'
+21:21:05 /Lab/Hostname = 'lab-operador1-754f37' | /VirtualBox/GuestAdd/Version = '7.2.16' | /VirtualBox/GuestAdd/VersionExt = '7.2.16' | /VirtualBox/GuestInfo/Net/0/V4/IP = '192.168.100.103'
+21:21:20 /Lab/Hostname = 'lab-operador1-754f37' | /VirtualBox/GuestAdd/Version = '7.2.16' | /VirtualBox/GuestAdd/VersionExt = '7.2.16' | /VirtualBox/GuestInfo/Net/0/V4/IP = '192.168.100.103'
+

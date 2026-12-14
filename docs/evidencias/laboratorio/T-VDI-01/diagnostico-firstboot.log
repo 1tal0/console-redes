@@ -1,0 +1,29 @@
+# Clone de diagnóstico DIAG-FIRSTBOOT-1 (fora do console), snapshot v1.1.0, iniciado 00:25:29 UTC
+# Coluna de tempo com deslocamento de fuso (relativa); amostras a cada ~21 s. Portas testadas a partir do Debian.
+-75583s ip= senhaPendente=1 firstbootDone=0 
+-75563s ip= senhaPendente=1 firstbootDone=0 
+-75542s ip=192.168.100.104 senhaPendente=0 firstbootDone=0 3389:fechada 22:fechada 
+-75519s ip=192.168.100.104 senhaPendente=0 firstbootDone=0 3389:fechada 22:fechada 
+-75498s ip=192.168.100.104 senhaPendente=0 firstbootDone=0 3389:fechada 22:fechada 
+-75477s ip=192.168.100.104 senhaPendente=0 firstbootDone=0 3389:fechada 22:fechada 
+-75456s ip=192.168.100.104 senhaPendente=0 firstbootDone=0 3389:fechada 22:fechada 
+-75434s ip=192.168.100.104 senhaPendente=0 firstbootDone=0 3389:fechada 22:fechada 
+-75413s ip=192.168.100.104 senhaPendente=0 firstbootDone=0 3389:fechada 22:fechada 
+-75393s ip=192.168.100.104 senhaPendente=0 firstbootDone=0 3389:fechada 22:fechada 
+-75371s ip=192.168.100.104 senhaPendente=0 firstbootDone=0 3389:fechada 22:fechada 
+-75350s ip=192.168.100.104 senhaPendente=0 firstbootDone=0 3389:fechada 22:fechada 
+-75329s ip=192.168.100.104 senhaPendente=0 firstbootDone=0 3389:fechada 22:fechada 
+-75308s ip=192.168.100.104 senhaPendente=0 firstbootDone=0 3389:fechada 22:fechada 
+-75287s ip=192.168.100.104 senhaPendente=0 firstbootDone=0 3389:fechada 22:fechada 
+-75266s ip=192.168.100.104 senhaPendente=0 firstbootDone=0 3389:fechada 22:fechada 
+-75245s ip=192.168.100.104 senhaPendente=0 firstbootDone=0 3389:aberta 22:fechada 
+-75224s ip= senhaPendente=0 firstbootDone=0 
+-75203s ip= senhaPendente=0 firstbootDone=0 
+-75183s ip= senhaPendente=0 firstbootDone=0 
+-75162s ip= senhaPendente=0 firstbootDone=0 
+-75141s ip= senhaPendente=0 firstbootDone=0 
+-75121s ip= senhaPendente=0 firstbootDone=0 
+-75100s ip= senhaPendente=0 firstbootDone=0 
+-75080s ip= senhaPendente=0 firstbootDone=0 
+-75059s ip= senhaPendente=0 firstbootDone=0 
+-75039s ip= senhaPendente=0 firstbootDone=0 

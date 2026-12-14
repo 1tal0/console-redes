@@ -36,7 +36,7 @@ Legenda: **Corrigido** = código/documento entregue e verificado por teste autom
 | NV-01 | Corrigido | 57e8687 | `operations.test.js` (regressão) | 1ª falha: bug do script (`actorId`); 2ª: logs via `sudo` sem `-n` → logs sem sudo; reexecutar `verify.sh` |
 | NV-02 | Validado no ambiente | 3de43e6 | [DNS/DHCP real](evidencias/dns-dhcp/README.md) | BIND/Kea reais conferidos em 13/12; documentação corrigida (recursão restrita, não `recursion no`) |
 | NV-03 | Validado no ambiente | 29be560 | [segurança](evidencias/seguranca/README.md#nv-03--revogação-das-credenciais-expostas-no-histórico-ubuntu-1626-utc) | Console 401 e FTP 530 com as credenciais do histórico (13/12) |
-| NV-04 | Pendente (usuário) | 06e49e8 | `preparar-base.md` passo 2 | xrdp + Guest Additions na base |
+| NV-04 | Parcial — base v1.1.0 preparada; falta v1.2.0 | 06e49e8, este commit | [base v1.1.0](evidencias/laboratorio/base-v1.1.0/README.md); [T-VDI-01](evidencias/laboratorio/T-VDI-01/README.md) | GA 7.2.16 + xrdp + firstboot instalados; impasse do firstboot comprovado e corrigido no repositório (`test_lab_firstboot.py`); reinstalar na base exige o sudo da conta de manutenção |
 | NV-05 | Validado no ambiente | 1715b0c | [segurança](evidencias/seguranca/README.md#nv-05--privilégios-efetivos-1627-utc) | `id`/`sudo -l` da conta `console-n2` (13/12) |
 | NV-06 | Validado no ambiente — repetir na versão final | 0e68e4d | [segurança](evidencias/seguranca/README.md#nv-06--código-implantado--repositório) | `diff -rq` idêntico em 8e07a58 e em 7b12d52; repetir após o último commit |
 | NV-07 | Parcial — correio pendente | 3de43e6 | [T-BASE](evidencias/base/README.md) | FTP, site, travessia, configurações, serviços e restrição por caixa aprovados; SMTP/IMAP/Enviados exigem as senhas das caixas |

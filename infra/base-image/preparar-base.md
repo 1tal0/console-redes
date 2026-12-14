@@ -28,8 +28,12 @@ sudo apt update
 sudo apt install -y xrdp xfce4 xfce4-goodies dbus-x11 openssh-server build-essential dkms linux-headers-$(uname -r)
 # Guest Additions (VBoxControl/guest properties). No Debian, use o ISO oficial do VirtualBox 7.2.16:
 #   host: Dispositivos → Inserir imagem de CD dos Adicionais para Convidado
-sudo mount /dev/sr0 /mnt && sudo sh /mnt/VBoxLinuxAdditions.run; sudo umount /mnt
-VBoxControl --nologo guestproperty enumerate | head -3   # deve listar propriedades
+#   (equivalente pelo host: VBoxManage storageattach BASE-LINUX-v1 --storagectl IDE --port 0 --device 0
+#    --type dvddrive --medium "C:\Program Files\Oracle\VirtualBox\VBoxGuestAdditions.iso")
+sudo mount -o ro /dev/sr0 /mnt && sudo sh /mnt/VBoxLinuxAdditions.run; sudo umount /mnt
+# No kernel 6.12 a compilação do módulo vboxvideo falha (o kernel já traz o seu); o restante deve terminar com
+# "kernel modules and services 7.2.16 ... reloaded".
+sudo VBoxControl --nologo guestproperty enumerate | head -3   # deve listar propriedades (exige root)
 echo xfce4-session | sudo tee /etc/skel/.xsession
 sudo systemctl enable --now xrdp
 sudo adduser xrdp ssl-cert 2>/dev/null || true
@@ -45,6 +49,13 @@ sudo systemctl daemon-reload && sudo systemctl enable lab-firstboot.service
 ```
 
 Verifique: `systemctl is-enabled xrdp lab-firstboot` → `enabled`; `ss -lnt | grep 3389` → escuta.
+
+> **Atenção (v1.1.0 → v1.2.0).** A versão do `lab-firstboot` gravada no snapshot `v1.1.0` executava
+> `systemctl restart xrdp` dentro de uma unidade oneshot ordenada `Before=xrdp.service`. O comando espera o fim
+> da própria unidade (impasse até `TimeoutStartSec=300`), e `/Lab/FirstbootDone` nunca é gravado, então o console
+> desiste após 600 s. Corrigido no repositório (restart `--no-block`, `Before=` também para `ssh`, certificado
+> TLS do xrdp regenerado por clone; teste `tests/unit/test_lab_firstboot.py`). Para aplicar numa base existente,
+> reinstale só os dois arquivos (comandos acima), execute a limpeza do passo 3 e crie um novo snapshot (seção 6).
 
 ## 3. Limpeza de dados pessoais e segredos (dentro da base)
 

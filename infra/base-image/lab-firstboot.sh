@@ -31,9 +31,10 @@ rm -f /etc/machine-id /var/lib/dbus/machine-id
 systemd-machine-id-setup
 mkdir -p /var/lib/dbus && ln -sf /etc/machine-id /var/lib/dbus/machine-id
 
-# 2. Chaves de host SSH próprias (nenhuma chave da base é preservada).
+# 2. Chaves de host SSH e certificado TLS do xrdp próprios (nenhuma chave da base é preservada).
 rm -f /etc/ssh/ssh_host_*
 ssh-keygen -A
+if command -v make-ssl-cert >/dev/null; then make-ssl-cert generate-default-snakeoil --force-overwrite; fi
 
 # 3. Hostname da instância.
 hostnamectl set-hostname "$HOSTNAME_NEW"
@@ -53,7 +54,9 @@ unset PASS_NEW
 # 5. Remove a credencial do canal host→convidado e sinaliza a conclusão.
 vbox guestproperty delete /Lab/Password || true
 touch "$MARK"
-systemctl restart ssh 2>/dev/null || true
-systemctl restart xrdp
+# ssh e xrdp são ordenados depois desta unidade (Before= em lab-firstboot.service) e já sobem com a identidade
+# nova. Um "systemctl restart" bloqueante aqui esperaria o fim desta própria unidade oneshot (impasse até o
+# TimeoutStartSec); por isso apenas enfileira, sem esperar.
+systemctl --no-block restart ssh.service xrdp.service || true
 vbox guestproperty set /Lab/FirstbootDone 1
 echo "identidade aplicada: $HOSTNAME_NEW / $USER_NEW"
