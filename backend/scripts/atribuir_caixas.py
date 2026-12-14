@@ -12,6 +12,10 @@ CAIXAS = {"aluno@empresa.test", "suporte@empresa.test"}
 ALVOS = {"admin": "admin", "operador": "operador"}
 
 
+class ErroDeAtribuicao(Exception):
+    """Diagnóstico próprio que pode ser apresentado ao operador."""
+
+
 class SemRedirecionamento(request.HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         return None
@@ -45,12 +49,12 @@ def main():
     def targets():
         result = api("GET", "users")
         if not CAIXAS.issubset(result.get("mailboxOptions", [])):
-            raise ValueError("O catálogo da API ainda não oferece as duas caixas.")
+            raise ErroDeAtribuicao("O catálogo da API ainda não oferece as duas caixas.")
         rows = {row["username"]: row for row in result["users"] if row["username"] in ALVOS}
         for username, role in ALVOS.items():
             row = rows.get(username)
             if not row or row.get("role") != role or not isinstance(row.get("mailboxes"), list):
-                raise ValueError("Conta ou perfil incompatível: " + username)
+                raise ErroDeAtribuicao("Conta ou perfil incompatível: " + username)
         return rows
 
     if args.sessao_stdin:
@@ -58,7 +62,7 @@ def main():
             cli.error("Use um pipe privado para a sessão ou faça login interativo.")
         token = sys.stdin.readline().strip()
         if not token:
-            raise ValueError("Sessão vazia.")
+            raise ErroDeAtribuicao("Sessão vazia.")
     else:
         if not sys.stdin.isatty():
             cli.error("O login requer terminal interativo.")
@@ -67,7 +71,7 @@ def main():
 
     try:
         if api("GET", "auth/me")["user"]["role"] != "admin":
-            raise ValueError("A operação requer uma sessão administrativa.")
+            raise ErroDeAtribuicao("A operação requer uma sessão administrativa.")
         rows = targets()  # valida os dois alvos antes da primeira escrita
         if not args.verificar:
             for username, row in rows.items():
@@ -78,7 +82,7 @@ def main():
                         "mailboxes": sorted(before | CAIXAS)})
         for username, row in targets().items():
             if rows[username]["id"] != row["id"] or not CAIXAS.issubset(row["mailboxes"]):
-                raise ValueError("Atribuição ainda pendente: " + username)
+                raise ErroDeAtribuicao("Atribuição ainda pendente: " + username)
             print(username + " — " + ", ".join(sorted(row["mailboxes"])))
     finally:
         if not args.sessao_stdin:
@@ -90,6 +94,8 @@ if __name__ == "__main__":
         main()
     except error.HTTPError as exc:
         sys.exit("A API recusou a operação (HTTP " + str(exc.code) + "). Confira a sessão e o estado pelo modo --verificar.")
-    except (error.URLError, OSError, ValueError, KeyError) as exc:
-        sys.exit("Falha na atribuição: " + str(exc))
+    except ErroDeAtribuicao as exc:
+        sys.exit(str(exc))
+    except (error.URLError, OSError, ValueError, KeyError):
+        sys.exit("Falha de conexão, sessão ou resposta da API. Confira a origem HTTPS, o certificado e a sessão.")
 
