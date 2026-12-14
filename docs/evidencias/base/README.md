@@ -34,6 +34,21 @@ Auditoria: os 16 pedidos aparecem como `negado`, com motivo (“Caixa de correio
 ausente: mail.read/mail.send.”), caixa como recurso, IP 192.168.100.20 e `correlation_id` (eventos 19939–19961).
 Atribuições vigentes: `aluno@` e `suporte@` só para `admin` e `operador`, conforme decidido pelo desenvolvedor.
 
-**Não executado:** envio SMTP, leitura IMAP e cópia em Enviados (passos 5–7). Exigem as senhas PAM das caixas
-`aluno@`/`suporte@`, enviadas a cada pedido no cabeçalho `X-Mail-Password`, e essas senhas não estavam disponíveis.
+## Passos 5–7 — correio pelo console (14/12/2026, 16:42–16:46 UTC−3) — **aprovados**
+Ubuntu, Firefox, console HTTPS como `admin` (com `aluno@` e `suporte@` atribuídas). As senhas PAM das caixas foram
+digitadas só no formulário do console e aparecem mascaradas nas capturas.
+
+| Passo | Ação | Obtido | Captura |
+|---|---|---|---|
+| 5 | Entrar em `aluno@`; Escrever → `suporte@empresa.test`, assunto **“T-BASE NV07 20261214T1643 console”** | Envio aceito (auditoria: *Enviar mensagem*, `aluno@`, HTTP 200, 6346 ms); o Thunderbird do Ubuntu notificou a chegada em `suporte@` | `correio-01-composicao.png`, `correio-02-entrega-smtp.png` |
+| 7 | Enviados (Sent) de `aluno@` | Cópia presente, 14/12/2026 16:42:58 (IMAP APPEND) | `correio-03-enviados-aluno.png` |
+| 6 | Sair da caixa; entrar em `suporte@`; INBOX | Mensagem no topo, não lida, de `aluno@`, 16:42:58; ao abrir, o corpo completo foi exibido e a mensagem foi marcada como lida (o contador do Thunderbird caiu de 6 para 5) | `correio-04-inbox-suporte.png`, `correio-05-leitura.png` |
+| — | Trilha de auditoria, módulo Correio | *Enviar mensagem* (`aluno@`), *Listar mensagens* (`aluno@`, `suporte@`), *Ler mensagem* (`suporte@`), todos com sucesso, origem 192.168.100.20 | `correio-06-auditoria.png` |
+
+O passo 8 (recusa sem a caixa atribuída) foi aprovado acima, em 13/12. A trilha também mostra recusas reais de
+13/12 para `n2-recuperacao` (admin sem caixas): “Caixa de correio não atribuída”
+(`correio-07-auditoria-recusas.png`). Isso explica por que as caixas não apareciam para essa conta: o seletor
+mostra apenas as caixas atribuídas ao usuário logado, e não há defeito.
+
+Observação: a mensagem de teste ficou nas caixas `aluno@` (Enviados) e `suporte@` (INBOX).
 Arquivos de teste deixados no diretório FTP: `teste-tbase-20261213132822.txt`.
