@@ -85,9 +85,31 @@ Resultados da exclusão: `fim-micro-4.json` e `fim-power-1.json`, com métricas,
 Depois das duas instâncias, o SHA-256 do disco do snapshot v1.2.0 continuou `DB9CDACE…E939`: a base não foi alterada.
 
 **Limitações:**
-- Nenhuma sessão gráfica RDP foi aberta por um cliente: o Ubuntu estava travado. A autenticação foi verificada
-  por SSH, com o mesmo usuário e senha do RDP, e o xrdp estava ativo na 3389.
+- ~~Nenhuma sessão gráfica RDP foi aberta por um cliente~~: superada pela tentativa 6, abaixo.
 - O console gravou `imageVersion: 1.0.0` porque o backend no Debian ainda usa o catálogo antigo. O clone vem do
   snapshot lido pelo agente (`v1.2.0`). Implantar o catálogo novo no Debian corrige o registro.
 - O certificado do xrdp é gerado antes da troca de hostname e por isso mantém `CN=BASE-LINUX-v1…`. A chave é única
   por clone; o CN é cosmético e fica para a próxima versão da base.
+
+## Tentativa 6 — sessão RDP real a partir do Ubuntu (14/12/2026, 16:35–16:52 UTC) — **aprovada**
+Instância `LAB-OPERADOR1-28B4C7` (micro, base v1.2.0), pedida pelo Ubuntu (`vdi_run.py`).
+
+| Verificação | Obtido |
+|---|---|
+| Disponibilidade | `AVAILABLE`, IP .101; `readySeconds=933`, dos quais ≈ 11,5 min o pedido esperou o agente, que estava fora (ver abaixo). Clonagem → disponível: ≈ 3,5 min, com o host a ≈ 90 % de CPU |
+| Certificado RDP | impressão SHA-256 lida no clone (`/etc/xrdp/cert.pem`, `43311748…742d`) e fixada no cliente (`/cert:fingerprint`) |
+| Cliente | `xfreerdp3` 3.33.1 no Ubuntu, `/u:operador1`, senha do console lida por stdin (`/from-stdin:force`), `-gfx /bpp:24` |
+| Sessão | xrdp criou `Xorg :10`, `xrdp-chansrv` e a sessão XFCE do `operador1` ([`rdp-01-desktop-xfce.png`](rdp-01-desktop-xfce.png)) |
+| Tarefa no desktop | terminal aberto **dentro da sessão gráfica**: `hostname`, `id`, `nproc`=1, 967 MiB, arquivo `~/Desktop/tarefa-rdp.txt` criado e exibido no desktop; saída com status 0 ([`rdp-02-tarefa-no-desktop.png`](rdp-02-tarefa-no-desktop.png)) |
+| Encerramento | cliente fechado; exclusão pelo console (202); nenhuma VM `LAB-*` no host |
+
+Observações:
+- `+auth-only` do FreeRDP não serve contra o xrdp: devolve o mesmo status para a senha certa e uma errada, porque o
+  xrdp autentica dentro da sessão, sem NLA.
+- Com o pipeline gráfico GFX padrão, a janela ficou preta, embora a sessão estivesse ativa no clone. Com `-gfx`, o
+  desktop apareceu.
+- **Agente fora:** o host foi religado às 13:00 (UTC−3) e a tarefa `ConsoleN2-vdi-agent` terminou com `0xC000013A`
+  logo após o logon, como em 13/12. Causa provável: o `powershell.exe` da tarefa ganhava uma janela do terminal
+  padrão do Windows 11, e fechá-la mata o agente. A tarefa passou a usar `conhost.exe --headless`
+  (`vdi-agent/instalar-tarefa.ps1`). O pedido ficou em `reservada` sem falhar e seguiu sozinho quando o agente
+  voltou.
