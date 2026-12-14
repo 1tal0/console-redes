@@ -66,3 +66,21 @@ Remoção:
   (`authorized_keys` com 0 chaves), e recarregou o sshd. A chave passou a ser recusada
   (`Permission denied`), e as cópias locais da chave e da lista de senhas de teste foram apagadas.
   Ver [nv-06.txt](../implantacao/nv-06.txt).
+
+## Novo acesso SSH temporário (14/12/2026, 16:52–16:56 UTC−3) — **expira em 21/12/2026 23:59**
+Pedido pelo desenvolvedor para continuar com ajustes até a apresentação.
+
+| Item | Debian (192.168.56.10) | Ubuntu (192.168.100.20) |
+|---|---|---|
+| Chave | `claude-temporario-console-n2`, ED25519, `SHA256:CTWrr8F4h6GiGlkMCzgPJ5zbvQ/NNBHOuCY7BmcKCUY` | mesma chave |
+| Restrições no `authorized_keys` | `from="192.168.56.1"`, `expiry-time="202612212359"` | `from="192.168.100.10"` (só via Debian), `expiry-time="202612212359"` |
+| sshd | `/etc/ssh/sshd_config.d/zz-claude-temporario.conf` = `AllowUsers italo@192.168.56.1` (sshd -t ok, reload) | sem alteração |
+| Instalação | digitada no console gráfico do Debian (sessão aberta pelo desenvolvedor) | via Debian, com a senha do usuário e a chave de host do Ubuntu fixada (`SHA256:np0bqHj2…lwDY`) |
+
+- **Sem sudo permanente.** Nenhuma regra `NOPASSWD` foi criada; o `sudo` pede a senha do `italo`.
+- **Chave privada** só no host, em `%LOCALAPPDATA%\ConsoleN2\claude-ssh\`, com ACL restrita ao usuário.
+- **Remoção** (antes da expiração, se desejado):
+  - Debian: `sudo rm /etc/ssh/sshd_config.d/zz-claude-temporario.conf && sudo systemctl reload ssh`, mais
+    `sed -i '/claude-temporario-console-n2/d' ~/.ssh/authorized_keys`;
+  - Ubuntu: o mesmo `sed`;
+  - host: apagar a pasta `claude-ssh`.
