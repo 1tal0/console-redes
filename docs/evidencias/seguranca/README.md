@@ -61,5 +61,8 @@ Remoção:
 - **sudo temporário:** removido pelo desenvolvedor em 13/12, 20:39 (UTC−3).
 - **Ubuntu:** chave removida em 14/12 (≈ 13:55, UTC−3; `authorized_keys` ficou com 0 chaves), com a lista de senhas
   das contas de teste (`~/.n2-testes/contas-teste.txt`). Nova tentativa com a chave: `Permission denied (publickey,password)`.
-- **Debian:** `zz-claude-temporario.conf` e a chave são removidos pelo passo 6 de `/home/italo/n2-atualizar.sh`
-  (executado como root pelo desenvolvedor), depois da atualização do código e da verificação NV-06.
+- **Debian:** em 14/12, 16:31 (UTC−3), o passo 6 de `/home/italo/n2-atualizar.sh` (root, com a senha de sudo
+  fornecida pelo desenvolvedor) removeu `zz-claude-temporario.conf` (só restou `00-n1.conf`) e a chave
+  (`authorized_keys` com 0 chaves), e recarregou o sshd. A chave passou a ser recusada
+  (`Permission denied`), e as cópias locais da chave e da lista de senhas de teste foram apagadas.
+  Ver [nv-06.txt](../implantacao/nv-06.txt).

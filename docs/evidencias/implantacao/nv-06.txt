@@ -1,0 +1,21 @@
+# NV-06 e atualização do código implantado — Debian, 14/12/2026 16:30 (UTC−3), root via sudo
+# Script: /home/italo/n2-atualizar.sh (log em /root/n2-atualizar-20261214163038.log). Não usou --migrar,
+# que copiaria o banco antigo do checkout (backend/src/database/database.sqlite) sobre o banco em produção.
+== 1. Conferências
+commit: b9661c717c700f0f9f06aa688bba58b3f981f72a
+== 2. Backup em /root/console-n2-pre-b9661c7-20261214163038
+ok                                   (PRAGMA integrity_check do banco copiado)
+database.sqlite 4296704 bytes; opt-console-n2.tar 256901120 bytes
+== 3. Sincronização do código (sem banco, segredos, uploads, dependências e build)
+== 4. Saúde
+active
+{"status":"online","server":"Debian 13","timestamp":"2026-12-14T19:31:18.365Z"}
+"version": "1.2.0"
+"snapshot": "v1.2.0"
+== 5. NV-06  (diff -rq, excluindo node_modules, dist, .env, keys, database.sqlite*, uploads)
+código igual
+== 6. Remoção do acesso SSH temporário
+sshd recarregado
+00-n1.conf                           (único arquivo restante em /etc/ssh/sshd_config.d)
+chaves restantes em authorized_keys: 0
+# Conferência a partir do host: ssh com a chave temporária → "Permission denied (publickey,password)".

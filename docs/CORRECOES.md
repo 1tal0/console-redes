@@ -38,7 +38,7 @@ Legenda: **Corrigido** = código/documento entregue e verificado por teste autom
 | NV-03 | Validado no ambiente | 29be560 | [segurança](evidencias/seguranca/README.md#nv-03--revogação-das-credenciais-expostas-no-histórico-ubuntu-1626-utc) | Console 401 e FTP 530 com as credenciais do histórico (13/12) |
 | NV-04 | Validado no ambiente | 06e49e8, 81cf149 | [base](evidencias/laboratorio/base-v1.1.0/README.md); [T-VDI-01](evidencias/laboratorio/T-VDI-01/README.md) | Base v1.2.0 com xrdp, Guest Additions 7.2.16 e firstboot corrigido; clones prontos com RDP ativo |
 | NV-05 | Validado no ambiente | 1715b0c | [segurança](evidencias/seguranca/README.md#nv-05--privilégios-efetivos-1627-utc) | `id`/`sudo -l` da conta `console-n2` (13/12) |
-| NV-06 | Validado no ambiente — repetir na versão final | 0e68e4d | [segurança](evidencias/seguranca/README.md#nv-06--código-implantado--repositório) | `diff -rq` idêntico em 8e07a58 e em 7b12d52; repetir após o último commit |
+| NV-06 | Validado no ambiente | 0e68e4d | [nv-06.txt](evidencias/implantacao/nv-06.txt) | `/opt/console-n2` atualizado para b9661c7 com backup; diff “código igual”; catálogo v1.2.0 ativo (14/12) |
 | NV-07 | Parcial — correio pendente | 3de43e6 | [T-BASE](evidencias/base/README.md) | FTP, site, travessia, configurações, serviços e restrição por caixa aprovados; SMTP/IMAP/Enviados exigem as senhas das caixas |
 | NV-08 | Validado no ambiente | d19c7ed, 3de43e6 | [segurança](evidencias/seguranca/README.md#nv-08--agente-autenticado-1552-utc) | 401 sem token/token errado, falha TLS sem CA, 403 de origem não autorizada (13/12) |
 
