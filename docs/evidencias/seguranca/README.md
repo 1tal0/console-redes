@@ -54,4 +54,12 @@ com origem; NTP com regras de clientes; laboratório com agente disponível. A f
 
 ## Mudança temporária no sshd (acesso para os testes)
 `/etc/ssh/sshd_config.d/zz-claude-temporario.conf` com `AllowUsers italo@192.168.56.1` (o `AllowUsers` do servidor não
-incluía o `italo`). Removido ao final dos testes junto com a chave e o sudo temporários.
+incluía o `italo`) e a chave `claude-temporario-console-n2` (restrita por `from=` e `expiry-time=202612201800`)
+no `authorized_keys` do `italo` no Debian e no Ubuntu.
+
+Remoção:
+- **sudo temporário:** removido pelo desenvolvedor em 13/12, 20:39 (UTC−3).
+- **Ubuntu:** chave removida em 14/12 (≈ 13:55, UTC−3; `authorized_keys` ficou com 0 chaves), com a lista de senhas
+  das contas de teste (`~/.n2-testes/contas-teste.txt`). Nova tentativa com a chave: `Permission denied (publickey,password)`.
+- **Debian:** `zz-claude-temporario.conf` e a chave são removidos pelo passo 6 de `/home/italo/n2-atualizar.sh`
+  (executado como root pelo desenvolvedor), depois da atualização do código e da verificação NV-06.
