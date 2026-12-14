@@ -1,0 +1,7 @@
+solicitação 202 LAB-OPERADOR1-7D84BD
+   0.2s REQUESTED etapa=reserved ip=None rdp=False cpu=28.9 livre=2656 
+   5.7s CREATING etapa=cloning ip=None rdp=False cpu=46.9 livre=2626 
+  28.7s STARTING etapa=starting ip=None rdp=False cpu=53.9 livre=2967 
+  39.2s STARTING etapa=probing ip=None rdp=False cpu=45.2 livre=2894 
+ 108.6s AVAILABLE etapa=None ip=192.168.100.105 rdp=True cpu=49.8 livre=2357 
+FINAL AVAILABLE pronto_em_s= 103 uuid= 82366f29-b268-4293-8590-5493bf9f40e2

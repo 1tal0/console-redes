@@ -1,4 +1,4 @@
-# T-VDI-01 — tentativas reais de 13/12/2026 (resultado: **não concluído** — base v1.1.0 preparada, defeito no `lab-firstboot` corrigido no repositório; falta gravar a base v1.2.0)
+# T-VDI-01 — tentativas reais de 13–14/12/2026 (resultado: **aprovado na base v1.2.0** — micro em 103 s e power em 89 s)
 
 - **Versão implantada:** Debian `85a544b`→`8e07a58` (backend em `/opt/console-n2`, conta `console-n2`); agente 2.0.0 no host.
 - **Ambiente:** Ubuntu 25.04 (cliente, usuário `italo`) → console HTTPS 192.168.100.10:3443; host Windows 11 + VirtualBox 7.2.16.
@@ -62,3 +62,32 @@ O clone de diagnóstico foi excluído (`unregistervm --delete`).
 certificado TLS do xrdp regenerado por clone. O teste `tests/unit/test_lab_firstboot.py` falha na versão
 anterior e passa na nova. **Pendente:** instalar os dois arquivos corrigidos na base, que exige o `sudo` da conta de
 manutenção dentro da VM; executar a limpeza; criar o snapshot `v1.2.0`; atualizar o catálogo e repetir a tentativa.
+
+## Tentativas 4 e 5 — base v1.2.0 (14/12/2026, 00:47–00:53 UTC) — **aprovadas**
+Executadas a partir do Debian, porque o Ubuntu estava sem resposta (load average ≈ 40). Foi usado o mesmo
+`vdi_run.py`, com HTTPS validado pela CA interna (`SSL_CERT_FILE`) e pelo nome `console.empresa.test`, mapeado para
+192.168.100.10. As credenciais de teste ficaram num diretório 0700 no Debian, removido ao final.
+
+| | micro (`vdi-micro-4.json`, `micro-4.out`) | power (`vdi-power-1.json`, `power-1.out`) |
+|---|---|---|
+| Etapas (s) | reservada 0,2 → clonagem 5,7 → iniciando 28,7 → verificando 39,2 → **disponível 108,6** | 0,2 → 5,7 → 28,0 → 38,5 → **92,1** |
+| `readySeconds` (console) | **103** | **89** |
+| Mesmo `requestId` repetido | 200 `replay=true`, sem nova clonagem | idem |
+| Login do proprietário com a credencial do console | `operador1` OK (uid 1001, sem sudo) | OK |
+| Hostname / machine-id | `lab-operador1-7d84bd` / `ee7e0469…` | `lab-operador1-178857` / `b65d1e2d…` |
+| Chave de host SSH (ED25519) | `SHA256:+VpfMx09…` | `SHA256:7uF7x+PS…` |
+| Certificado xrdp (SHA-256) | `AF:2D:D0:CA…`, gerado no boot do clone | `4C:B3:F7:BA…`, gerado no boot do clone |
+| `lab-firstboot` | `Result=success`; xrdp e ssh `active` | `Result=success`; `nproc`=2, 1973 MiB |
+| Medido na VM (`/api/lab/metrics`) | 14–19 % CPU, 185–236 MiB usados; processo 683–766 MiB no host | 3–15 % CPU, 205–247 MiB; processo 744–801 MiB |
+| Exclusão pelo console | 202; VM e disco removidos | 202; removidos |
+
+Resultados da exclusão: `fim-micro-4.json` e `fim-power-1.json`, com métricas, transições e resposta.
+Depois das duas instâncias, o SHA-256 do disco do snapshot v1.2.0 continuou `DB9CDACE…E939`: a base não foi alterada.
+
+**Limitações:**
+- Nenhuma sessão gráfica RDP foi aberta por um cliente: o Ubuntu estava travado. A autenticação foi verificada
+  por SSH, com o mesmo usuário e senha do RDP, e o xrdp estava ativo na 3389.
+- O console gravou `imageVersion: 1.0.0` porque o backend no Debian ainda usa o catálogo antigo. O clone vem do
+  snapshot lido pelo agente (`v1.2.0`). Implantar o catálogo novo no Debian corrige o registro.
+- O certificado do xrdp é gerado antes da troca de hostname e por isso mantém `CN=BASE-LINUX-v1…`. A chave é única
+  por clone; o CN é cosmético e fica para a próxima versão da base.

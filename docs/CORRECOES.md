@@ -9,7 +9,7 @@ Legenda: **Corrigido** = código/documento entregue e verificado por teste autom
 | PEND-001 | Corrigido | 18adf9c…27effef | `git status` limpo; [reprodução limpa](evidencias/implantacao/reproducao-limpa.md) | Agente, sessões, HTTPS e evidências versionados; main em sincronia com o remoto |
 | PEND-002 | Corrigido — validar no ambiente | 50577af, b7f6f70 | [fumaça real do agente](evidencias/laboratorio/smoke-agente-inventario.md) | Tarefa agendada e roteiro T-VDI-01 prontos; ciclo real depende da base preparada |
 | PEND-003 | Corrigido e validado no ambiente | 4ce9cdc | [T-VDI-03 real](evidencias/laboratorio/T-VDI-03/README.md) | Queda do agente + reinício do backend durante a clonagem → `unknown`, reconciliado por `operationId`, 1 VM no host (13/12) |
-| PEND-004 | Corrigido — validar no ambiente | 1c844b0, 06e49e8 | `lab.test.js` (identidade distinta, simulada) | Primeiro boot com hostname/machine-id/chaves/conta; snapshot + SHA-256 + ACL em `preparar-base.md` (execução manual) |
+| PEND-004 | Corrigido e validado no ambiente | 1c844b0, 06e49e8, 81cf149 | [base v1.1.0/v1.2.0](evidencias/laboratorio/base-v1.1.0/README.md); [T-VDI-01](evidencias/laboratorio/T-VDI-01/README.md) | Dois clones com hostname, machine-id, chave SSH e certificado xrdp distintos; base inalterada (SHA-256 igual após as instâncias) |
 | PEND-005 | Corrigido | 4ce9cdc, 1c844b0 | `lab.test.js` T-VDI-04, T-SEG | `requirePermission('lab.*')`, proprietário = usuário autenticado, agente confere UUID/dono/marcador |
 | PEND-006 | Corrigido e validado no ambiente | 4ce9cdc | `lab.test.js` T-VDI-02; [T-VDI-02/04 real](evidencias/laboratorio/T-VDI-02-04/README.md) | Cota 1/1, capacidade 2 VMs/3072 MiB e `requestId` idempotente comprovados no ambiente (13/12) |
 | PEND-007 | Corrigido | 4ce9cdc, 8f8f1cd | `lab.test.js` (sequência de transições) | 9 estados, `lab_transitions`, atribuído × medido (`/api/lab/metrics`) |
@@ -23,7 +23,7 @@ Legenda: **Corrigido** = código/documento entregue e verificado por teste autom
 | PEND-015 | Corrigido | 0091e9e | inspeção | Resumo/Operações/Configurações/Logs para os 5 serviços (padrão ARIA de abas) |
 | PEND-016 | Corrigido e validado no ambiente | 3568b59, 7b12d52 | [T-BASE](evidencias/base/README.md) | 1ª tentativa revelou leitura transitória após `reload` (corrigido em 7b12d52); 2ª aprovada com nova conexão SSH |
 | PEND-017 | Corrigido e validado no ambiente | a48bd30, 6a11312, 4cf22ca, 4771c77 | [experimento](ntp/experimento.md); [evidências](evidencias/ntp-carga/README.md) | Cenários A–E executados em 13/12/2026; H1 rejeitada parcialmente (p95 de 7–18 ms > 5 ms) |
-| PEND-018 | Pendente (usuário) | 4cf22ca | [modelo de medições](evidencias/laboratorio/medicoes.md) | Depende de T-VDI-01 real |
+| PEND-018 | Medido no ambiente | 4cf22ca, 8fa1590 | [medições](evidencias/laboratorio/medicoes.md) | micro 103 s, power 89 s; CPU/RAM do host e da VM; sessão gráfica RDP por cliente não executada (Ubuntu sem resposta) |
 | PEND-019 | Corrigido | 4ce9cdc, 0e68e4d | [política](laboratorio/politica-dados.md) | Descartável, aviso antes da validade, exclusão controlada, logout não apaga |
 | PEND-020 | Corrigido | este commit | [README](../README.md) | Hash da tag a registrar quando criada |
 | PEND-021 | Corrigido | c8b9280 | [00](00-visao.md)–[03](03-rastreabilidade.md) | — |
@@ -36,7 +36,7 @@ Legenda: **Corrigido** = código/documento entregue e verificado por teste autom
 | NV-01 | Corrigido | 57e8687 | `operations.test.js` (regressão) | 1ª falha: bug do script (`actorId`); 2ª: logs via `sudo` sem `-n` → logs sem sudo; reexecutar `verify.sh` |
 | NV-02 | Validado no ambiente | 3de43e6 | [DNS/DHCP real](evidencias/dns-dhcp/README.md) | BIND/Kea reais conferidos em 13/12; documentação corrigida (recursão restrita, não `recursion no`) |
 | NV-03 | Validado no ambiente | 29be560 | [segurança](evidencias/seguranca/README.md#nv-03--revogação-das-credenciais-expostas-no-histórico-ubuntu-1626-utc) | Console 401 e FTP 530 com as credenciais do histórico (13/12) |
-| NV-04 | Parcial — base v1.1.0 preparada; falta v1.2.0 | 06e49e8, este commit | [base v1.1.0](evidencias/laboratorio/base-v1.1.0/README.md); [T-VDI-01](evidencias/laboratorio/T-VDI-01/README.md) | GA 7.2.16 + xrdp + firstboot instalados; impasse do firstboot comprovado e corrigido no repositório (`test_lab_firstboot.py`); reinstalar na base exige o sudo da conta de manutenção |
+| NV-04 | Validado no ambiente | 06e49e8, 81cf149 | [base](evidencias/laboratorio/base-v1.1.0/README.md); [T-VDI-01](evidencias/laboratorio/T-VDI-01/README.md) | Base v1.2.0 com xrdp, Guest Additions 7.2.16 e firstboot corrigido; clones prontos com RDP ativo |
 | NV-05 | Validado no ambiente | 1715b0c | [segurança](evidencias/seguranca/README.md#nv-05--privilégios-efetivos-1627-utc) | `id`/`sudo -l` da conta `console-n2` (13/12) |
 | NV-06 | Validado no ambiente — repetir na versão final | 0e68e4d | [segurança](evidencias/seguranca/README.md#nv-06--código-implantado--repositório) | `diff -rq` idêntico em 8e07a58 e em 7b12d52; repetir após o último commit |
 | NV-07 | Parcial — correio pendente | 3de43e6 | [T-BASE](evidencias/base/README.md) | FTP, site, travessia, configurações, serviços e restrição por caixa aprovados; SMTP/IMAP/Enviados exigem as senhas das caixas |

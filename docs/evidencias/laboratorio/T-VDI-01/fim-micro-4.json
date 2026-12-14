@@ -1,0 +1,116 @@
+{
+ "instancia": {
+  "name": "LAB-OPERADOR1-7D84BD",
+  "state": "AVAILABLE",
+  "ready_seconds": null,
+  "ip": "192.168.100.105",
+  "image_version": null,
+  "profile_id": null,
+  "cpus": null,
+  "memory_mb": null
+ },
+ "metricas": {
+  "source": "vdi-agent no host físico (os.cpus/os.freemem do Node.js; VBoxManage metrics para as VMs)",
+  "intervalSeconds": 5,
+  "collectedAt": "2026-12-14T00:50:42.820Z",
+  "error": null,
+  "host": null,
+  "instances": [
+   {
+    "id": "d830b58a-bfe6-41be-9d91-b77e4dc485d8",
+    "name": "LAB-OPERADOR1-7D84BD",
+    "assigned": {
+     "vcpu": 1,
+     "ramMb": 1024
+    },
+    "measured": {
+     "hostCpuPercent": 1.13,
+     "processRamMb": 766,
+     "guestCpuPercent": 14,
+     "guestRamUsedMb": 236
+    }
+   }
+  ]
+ },
+ "transicoes": {
+  "transitions": [
+   {
+    "from_state": null,
+    "to_state": "REQUESTED",
+    "at": "2026-12-14T00:47:58.292Z",
+    "correlation_id": "9da22a6e-d5a4-4082-8024-969f2ae793e4",
+    "actor": "operador1",
+    "reason": "Perfil micro"
+   },
+   {
+    "from_state": "REQUESTED",
+    "to_state": "CREATING",
+    "at": "2026-12-14T00:47:58.899Z",
+    "correlation_id": "9da22a6e-d5a4-4082-8024-969f2ae793e4",
+    "actor": "SYSTEM",
+    "reason": "Clonagem iniciada."
+   },
+   {
+    "from_state": "CREATING",
+    "to_state": "STARTING",
+    "at": "2026-12-14T00:48:25.127Z",
+    "correlation_id": "9da22a6e-d5a4-4082-8024-969f2ae793e4",
+    "actor": "SYSTEM",
+    "reason": "Inicialização headless solicitada."
+   },
+   {
+    "from_state": "STARTING",
+    "to_state": "AVAILABLE",
+    "at": "2026-12-14T00:49:41.517Z",
+    "correlation_id": "9da22a6e-d5a4-4082-8024-969f2ae793e4",
+    "actor": "SYSTEM",
+    "reason": "RDP pronto em 192.168.100.105:3389."
+   }
+  ]
+ },
+ "exclusao": [
+  202,
+  {
+   "id": "d830b58a-bfe6-41be-9d91-b77e4dc485d8",
+   "name": "LAB-OPERADOR1-7D84BD",
+   "uuid": "82366f29-b268-4293-8590-5493bf9f40e2",
+   "ownerId": 173,
+   "owner": "operador1",
+   "requestedBy": "operador1",
+   "image": "BASE-LINUX-v1",
+   "imageVersion": "1.0.0",
+   "profileId": "micro",
+   "assigned": {
+    "vcpu": 1,
+    "ramMb": 1024,
+    "diskGb": 11
+   },
+   "state": "AVAILABLE",
+   "stateLabel": "disponível",
+   "hostname": "lab-operador1-7d84bd",
+   "mac": "080027FFE9BA",
+   "ip": "192.168.100.105",
+   "rdpReady": true,
+   "ttlMinutes": 60,
+   "expiresAt": "2026-12-14T01:49:41.517Z",
+   "expiringSoon": false,
+   "readySeconds": 103,
+   "error": null,
+   "waitingReason": null,
+   "agentSeenAt": "2026-12-14T00:50:39.915Z",
+   "createdAt": "2026-12-14T00:47:58.292Z",
+   "availableAt": "2026-12-14T00:49:41.517Z",
+   "deletedAt": null,
+   "closureType": null,
+   "closedBy": null,
+   "task": {
+    "operationId": "c25d4613-da36-437b-8d12-6264bf5cefb6",
+    "type": "delete",
+    "step": "requested",
+    "state": "requested",
+    "error": null
+   }
+  }
+ ],
+ "estado_final": "removida da lista"
+}

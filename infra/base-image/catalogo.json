@@ -3,17 +3,17 @@
   "images": [
     {
       "id": "BASE-LINUX-v1",
-      "version": "1.1.0",
-      "snapshot": "v1.1.0",
-      "sha256": "9101392ACEBAB340348D7BBF75FE0E893F9094A9D618A4E40087DC211B671DC9",
-      "sha256Scope": "disco diferencial congelado pelo snapshot v1.1.0 ({92f64388-9bb6-4242-817a-54fb3f04797b}.vdi)",
+      "version": "1.2.0",
+      "snapshot": "v1.2.0",
+      "sha256": "DB9CDACE8EBDF08C25E623B9430D670CD4D4B1CDA05CC80278EC1BACC46EE939",
+      "sha256Scope": "disco diferencial congelado pelo snapshot v1.2.0 ({793854d1-c4e5-4363-ba33-c7b6bac6f458}.vdi); cadeia: v1.1.0 {92f64388-…} 9101392A…1DC9, v1.0.0 BASE-LINUX-v1.vdi em parentSha256",
       "parentSha256": "ADDFE5A5141905F0CF98E3CE542F22CE6DAA6212BE3FAF5E4A0D0E6AE5BD79E5",
       "os": "Debian 13 (trixie) 64-bit, XFCE",
       "desktop": "xrdp (RDP, TCP 3389)",
       "guestAdditions": "7.2.16 r174877",
       "firstboot": "lab-firstboot.service",
       "createdAt": "2026-12-13",
-      "snapshotUuid": "8a34f2e7-8dd2-4a08-aa13-c12449b3cd55"
+      "snapshotUuid": "b9eda120-4496-4bff-8de4-49f5af5d89e5"
     }
   ],
   "profiles": [

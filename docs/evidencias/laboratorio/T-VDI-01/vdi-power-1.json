@@ -1,0 +1,514 @@
+{
+ "perfil": "power",
+ "proprietario": "operador1",
+ "inicio": "2026-12-14T00:50:56.108957+00:00",
+ "amostras": [
+  {
+   "t": 0.2,
+   "estado": "REQUESTED",
+   "tarefa": {
+    "operationId": "f788bc95-2a7c-4ec9-b411-7bf8c3e271b5",
+    "type": "provision",
+    "step": "reserved",
+    "state": "requested",
+    "error": null
+   },
+   "ip": null,
+   "rdp": false,
+   "espera": null,
+   "erro": null,
+   "host_cpu_pct": 24.1,
+   "host_ram_livre_mb": 3174,
+   "medido_vm": null
+  },
+  {
+   "t": 5.7,
+   "estado": "CREATING",
+   "tarefa": {
+    "operationId": "f788bc95-2a7c-4ec9-b411-7bf8c3e271b5",
+    "type": "provision",
+    "step": "cloning",
+    "state": "running",
+    "error": null
+   },
+   "ip": null,
+   "rdp": false,
+   "espera": null,
+   "erro": null,
+   "host_cpu_pct": 42.7,
+   "host_ram_livre_mb": 2868,
+   "medido_vm": null
+  },
+  {
+   "t": 12.0,
+   "estado": "CREATING",
+   "tarefa": {
+    "operationId": "f788bc95-2a7c-4ec9-b411-7bf8c3e271b5",
+    "type": "provision",
+    "step": "cloning",
+    "state": "running",
+    "error": null
+   },
+   "ip": null,
+   "rdp": false,
+   "espera": null,
+   "erro": null,
+   "host_cpu_pct": 63.2,
+   "host_ram_livre_mb": 2617,
+   "medido_vm": null
+  },
+  {
+   "t": 17.5,
+   "estado": "CREATING",
+   "tarefa": {
+    "operationId": "f788bc95-2a7c-4ec9-b411-7bf8c3e271b5",
+    "type": "provision",
+    "step": "cloning",
+    "state": "running",
+    "error": null
+   },
+   "ip": null,
+   "rdp": false,
+   "espera": null,
+   "erro": null,
+   "host_cpu_pct": 55.5,
+   "host_ram_livre_mb": 2963,
+   "medido_vm": null
+  },
+  {
+   "t": 22.8,
+   "estado": "CREATING",
+   "tarefa": {
+    "operationId": "f788bc95-2a7c-4ec9-b411-7bf8c3e271b5",
+    "type": "provision",
+    "step": "cloning",
+    "state": "running",
+    "error": null
+   },
+   "ip": null,
+   "rdp": false,
+   "espera": null,
+   "erro": null,
+   "host_cpu_pct": 44.1,
+   "host_ram_livre_mb": 2580,
+   "medido_vm": null
+  },
+  {
+   "t": 28.0,
+   "estado": "STARTING",
+   "tarefa": {
+    "operationId": "f788bc95-2a7c-4ec9-b411-7bf8c3e271b5",
+    "type": "provision",
+    "step": "starting",
+    "state": "running",
+    "error": null
+   },
+   "ip": null,
+   "rdp": false,
+   "espera": null,
+   "erro": null,
+   "host_cpu_pct": 48.7,
+   "host_ram_livre_mb": 3035,
+   "medido_vm": {
+    "hostCpuPercent": null,
+    "processRamMb": null,
+    "guestCpuPercent": null,
+    "guestRamUsedMb": null
+   }
+  },
+  {
+   "t": 33.2,
+   "estado": "STARTING",
+   "tarefa": {
+    "operationId": "f788bc95-2a7c-4ec9-b411-7bf8c3e271b5",
+    "type": "provision",
+    "step": "starting",
+    "state": "running",
+    "error": null
+   },
+   "ip": null,
+   "rdp": false,
+   "espera": null,
+   "erro": null,
+   "host_cpu_pct": 33.9,
+   "host_ram_livre_mb": 3097,
+   "medido_vm": {
+    "hostCpuPercent": null,
+    "processRamMb": null,
+    "guestCpuPercent": null,
+    "guestRamUsedMb": null
+   }
+  },
+  {
+   "t": 38.5,
+   "estado": "STARTING",
+   "tarefa": {
+    "operationId": "f788bc95-2a7c-4ec9-b411-7bf8c3e271b5",
+    "type": "provision",
+    "step": "probing",
+    "state": "running",
+    "error": null
+   },
+   "ip": null,
+   "rdp": false,
+   "espera": null,
+   "erro": null,
+   "host_cpu_pct": 37.9,
+   "host_ram_livre_mb": 3247,
+   "medido_vm": {
+    "hostCpuPercent": null,
+    "processRamMb": null,
+    "guestCpuPercent": null,
+    "guestRamUsedMb": null
+   }
+  },
+  {
+   "t": 43.9,
+   "estado": "STARTING",
+   "tarefa": {
+    "operationId": "f788bc95-2a7c-4ec9-b411-7bf8c3e271b5",
+    "type": "provision",
+    "step": "probing",
+    "state": "running",
+    "error": null
+   },
+   "ip": null,
+   "rdp": false,
+   "espera": null,
+   "erro": null,
+   "host_cpu_pct": 36.3,
+   "host_ram_livre_mb": 3276,
+   "medido_vm": {
+    "hostCpuPercent": 5.35,
+    "processRamMb": 95,
+    "guestCpuPercent": null,
+    "guestRamUsedMb": null
+   }
+  },
+  {
+   "t": 49.2,
+   "estado": "STARTING",
+   "tarefa": {
+    "operationId": "f788bc95-2a7c-4ec9-b411-7bf8c3e271b5",
+    "type": "provision",
+    "step": "probing",
+    "state": "running",
+    "error": null
+   },
+   "ip": null,
+   "rdp": false,
+   "espera": null,
+   "erro": null,
+   "host_cpu_pct": 46.3,
+   "host_ram_livre_mb": 3206,
+   "medido_vm": {
+    "hostCpuPercent": 8.48,
+    "processRamMb": 102,
+    "guestCpuPercent": null,
+    "guestRamUsedMb": null
+   }
+  },
+  {
+   "t": 54.5,
+   "estado": "STARTING",
+   "tarefa": {
+    "operationId": "f788bc95-2a7c-4ec9-b411-7bf8c3e271b5",
+    "type": "provision",
+    "step": "probing",
+    "state": "running",
+    "error": null
+   },
+   "ip": null,
+   "rdp": false,
+   "espera": null,
+   "erro": null,
+   "host_cpu_pct": 39.7,
+   "host_ram_livre_mb": 3078,
+   "medido_vm": {
+    "hostCpuPercent": 9.030000000000001,
+    "processRamMb": 167,
+    "guestCpuPercent": null,
+    "guestRamUsedMb": null
+   }
+  },
+  {
+   "t": 59.8,
+   "estado": "STARTING",
+   "tarefa": {
+    "operationId": "f788bc95-2a7c-4ec9-b411-7bf8c3e271b5",
+    "type": "provision",
+    "step": "probing",
+    "state": "running",
+    "error": null
+   },
+   "ip": null,
+   "rdp": false,
+   "espera": null,
+   "erro": null,
+   "host_cpu_pct": 36.2,
+   "host_ram_livre_mb": 2952,
+   "medido_vm": {
+    "hostCpuPercent": 8.54,
+    "processRamMb": 313,
+    "guestCpuPercent": null,
+    "guestRamUsedMb": null
+   }
+  },
+  {
+   "t": 65.0,
+   "estado": "STARTING",
+   "tarefa": {
+    "operationId": "f788bc95-2a7c-4ec9-b411-7bf8c3e271b5",
+    "type": "provision",
+    "step": "probing",
+    "state": "running",
+    "error": null
+   },
+   "ip": null,
+   "rdp": false,
+   "espera": null,
+   "erro": null,
+   "host_cpu_pct": 45.8,
+   "host_ram_livre_mb": 2930,
+   "medido_vm": {
+    "hostCpuPercent": 11.03,
+    "processRamMb": 442,
+    "guestCpuPercent": null,
+    "guestRamUsedMb": null
+   }
+  },
+  {
+   "t": 70.4,
+   "estado": "STARTING",
+   "tarefa": {
+    "operationId": "f788bc95-2a7c-4ec9-b411-7bf8c3e271b5",
+    "type": "provision",
+    "step": "probing",
+    "state": "running",
+    "error": null
+   },
+   "ip": null,
+   "rdp": false,
+   "espera": null,
+   "erro": null,
+   "host_cpu_pct": 42.9,
+   "host_ram_livre_mb": 2887,
+   "medido_vm": {
+    "hostCpuPercent": 13.22,
+    "processRamMb": 481,
+    "guestCpuPercent": null,
+    "guestRamUsedMb": null
+   }
+  },
+  {
+   "t": 75.7,
+   "estado": "STARTING",
+   "tarefa": {
+    "operationId": "f788bc95-2a7c-4ec9-b411-7bf8c3e271b5",
+    "type": "provision",
+    "step": "probing",
+    "state": "running",
+    "error": null
+   },
+   "ip": null,
+   "rdp": false,
+   "espera": null,
+   "erro": null,
+   "host_cpu_pct": 42.6,
+   "host_ram_livre_mb": 2830,
+   "medido_vm": {
+    "hostCpuPercent": 16.05,
+    "processRamMb": 525,
+    "guestCpuPercent": null,
+    "guestRamUsedMb": null
+   }
+  },
+  {
+   "t": 81.4,
+   "estado": "STARTING",
+   "tarefa": {
+    "operationId": "f788bc95-2a7c-4ec9-b411-7bf8c3e271b5",
+    "type": "provision",
+    "step": "probing",
+    "state": "running",
+    "error": null
+   },
+   "ip": null,
+   "rdp": false,
+   "espera": null,
+   "erro": null,
+   "host_cpu_pct": 53.1,
+   "host_ram_livre_mb": 2724,
+   "medido_vm": {
+    "hostCpuPercent": 15.870000000000001,
+    "processRamMb": 592,
+    "guestCpuPercent": 18,
+    "guestRamUsedMb": 166
+   }
+  },
+  {
+   "t": 86.8,
+   "estado": "STARTING",
+   "tarefa": {
+    "operationId": "f788bc95-2a7c-4ec9-b411-7bf8c3e271b5",
+    "type": "provision",
+    "step": "probing",
+    "state": "running",
+    "error": null
+   },
+   "ip": "192.168.100.106",
+   "rdp": false,
+   "espera": null,
+   "erro": null,
+   "host_cpu_pct": 46.3,
+   "host_ram_livre_mb": 2615,
+   "medido_vm": {
+    "hostCpuPercent": 14.36,
+    "processRamMb": 696,
+    "guestCpuPercent": 13,
+    "guestRamUsedMb": 191
+   }
+  },
+  {
+   "t": 92.1,
+   "estado": "AVAILABLE",
+   "tarefa": null,
+   "ip": "192.168.100.106",
+   "rdp": true,
+   "espera": null,
+   "erro": null,
+   "host_cpu_pct": 44.4,
+   "host_ram_livre_mb": 2538,
+   "medido_vm": {
+    "hostCpuPercent": 12.97,
+    "processRamMb": 744,
+    "guestCpuPercent": 15,
+    "guestRamUsedMb": 205
+   }
+  }
+ ],
+ "solicitacao": {
+  "status": 202,
+  "resposta": {
+   "replay": false,
+   "instance": {
+    "id": "f592b11c-87e3-4820-8dae-be2962da78b1",
+    "name": "LAB-OPERADOR1-178857",
+    "uuid": null,
+    "ownerId": 173,
+    "owner": "operador1",
+    "requestedBy": "operador1",
+    "image": "BASE-LINUX-v1",
+    "imageVersion": "1.0.0",
+    "profileId": "power",
+    "assigned": {
+     "vcpu": 2,
+     "ramMb": 2048,
+     "diskGb": 11
+    },
+    "state": "REQUESTED",
+    "stateLabel": "solicitada",
+    "hostname": "lab-operador1-178857",
+    "mac": null,
+    "ip": null,
+    "rdpReady": false,
+    "ttlMinutes": 60,
+    "expiresAt": null,
+    "expiringSoon": false,
+    "readySeconds": null,
+    "error": null,
+    "waitingReason": null,
+    "agentSeenAt": null,
+    "createdAt": "2026-12-14T00:50:56.148Z",
+    "availableAt": null,
+    "deletedAt": null,
+    "closureType": null,
+    "closedBy": null,
+    "task": {
+     "operationId": "f788bc95-2a7c-4ec9-b411-7bf8c3e271b5",
+     "type": "provision",
+     "step": "reserved",
+     "state": "requested",
+     "error": null
+    }
+   }
+  }
+ },
+ "repeticao_mesmo_requestId": {
+  "status": 200,
+  "replay": true,
+  "mesma_instancia": true
+ },
+ "final": {
+  "id": "f592b11c-87e3-4820-8dae-be2962da78b1",
+  "name": "LAB-OPERADOR1-178857",
+  "uuid": "ee3863c8-6168-43bb-b540-3e595a09f9f5",
+  "ownerId": 173,
+  "owner": "operador1",
+  "requestedBy": "operador1",
+  "image": "BASE-LINUX-v1",
+  "imageVersion": "1.0.0",
+  "profileId": "power",
+  "assigned": {
+   "vcpu": 2,
+   "ramMb": 2048,
+   "diskGb": 11
+  },
+  "state": "AVAILABLE",
+  "stateLabel": "disponível",
+  "hostname": "lab-operador1-178857",
+  "mac": "080027F15838",
+  "ip": "192.168.100.106",
+  "rdpReady": true,
+  "ttlMinutes": 60,
+  "expiresAt": "2026-12-14T01:52:24.788Z",
+  "expiringSoon": false,
+  "readySeconds": 89,
+  "error": null,
+  "waitingReason": null,
+  "agentSeenAt": "2026-12-14T00:52:25.500Z",
+  "createdAt": "2026-12-14T00:50:56.148Z",
+  "availableAt": "2026-12-14T00:52:24.788Z",
+  "deletedAt": null,
+  "closureType": null,
+  "closedBy": null,
+  "task": null
+ },
+ "transicoes": {
+  "transitions": [
+   {
+    "from_state": null,
+    "to_state": "REQUESTED",
+    "at": "2026-12-14T00:50:56.148Z",
+    "correlation_id": "5ea4be91-4974-4ab6-9904-1f64b25a6e52",
+    "actor": "operador1",
+    "reason": "Perfil power"
+   },
+   {
+    "from_state": "REQUESTED",
+    "to_state": "CREATING",
+    "at": "2026-12-14T00:50:56.725Z",
+    "correlation_id": "5ea4be91-4974-4ab6-9904-1f64b25a6e52",
+    "actor": "SYSTEM",
+    "reason": "Clonagem iniciada."
+   },
+   {
+    "from_state": "CREATING",
+    "to_state": "STARTING",
+    "at": "2026-12-14T00:51:22.940Z",
+    "correlation_id": "5ea4be91-4974-4ab6-9904-1f64b25a6e52",
+    "actor": "SYSTEM",
+    "reason": "Inicialização headless solicitada."
+   },
+   {
+    "from_state": "STARTING",
+    "to_state": "AVAILABLE",
+    "at": "2026-12-14T00:52:24.788Z",
+    "correlation_id": "5ea4be91-4974-4ab6-9904-1f64b25a6e52",
+    "actor": "SYSTEM",
+    "reason": "RDP pronto em 192.168.100.106:3389."
+   }
+  ]
+ },
+ "fim": "2026-12-14T00:52:28.523339+00:00"
+}

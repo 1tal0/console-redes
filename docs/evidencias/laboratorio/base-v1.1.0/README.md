@@ -37,3 +37,18 @@ atualizada e o agente reiniciado. O console passou a mostrar `version 1.1.0`, `s
 A conta de manutenção `base-linux` e sua senha continuam na imagem e, portanto, em todos os clones. O roteiro só
 exige remover segredos de terceiros. Para isolamento total entre proprietários, bloquear essa conta no primeiro boot
 (`usermod -L base-linux` no `lab-firstboot`) ou removê-la da base, numa versão futura.
+
+## v1.2.0 — firstboot corrigido (13/12/2026, 21:44–21:47 UTC−3)
+O desenvolvedor ligou a base a partir do v1.1.0 e abriu um shell de root (`sudo su`) com a própria senha. Os passos
+seguintes foram digitados a partir do host, com `HISTFILE` desativado.
+
+| Passo | Resultado | Captura |
+|---|---|---|
+| Arquivos do commit `81cf149` por pasta compartilhada temporária e somente leitura | SHA-256 `6c3934e7…` (sh) e `cd8d44fc…` (service), iguais aos do host e aos instalados | `05-v1.2.0-firstboot-corrigido.png` |
+| `install` root:root 0755/0644, `daemon-reload`, `reenable` | `--no-block` na linha 60, `make-ssl-cert` na linha 37; `Before=xrdp-sesman ssh xrdp …`; 4 serviços `enabled` | idem |
+| Limpeza do passo 3 | 0 chaves de host, `machine-id` com 0 byte, sem `lab-firstboot.done`, pasta desmontada | `06-v1.2.0-limpeza.png` |
+| `poweroff` e `snapshot take v1.2.0` | UUID `b9eda120-4496-4bff-8de4-49f5af5d89e5` | — |
+| SHA-256 do disco diferencial congelado (`{793854d1-…}.vdi`, 96 468 992 bytes) | `DB9CDACE8EBDF08C25E623B9430D670CD4D4B1CDA05CC80278EC1BACC46EE939` | — |
+
+Cadeia de snapshots preservada: `v1.0.0` → `v1.1.0` → `v1.2.0`. O catálogo e a cópia do agente foram atualizados
+para `v1.2.0`, e o agente foi reiniciado.
