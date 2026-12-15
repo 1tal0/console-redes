@@ -38,6 +38,28 @@ O auxiliar `/usr/local/sbin/console-redes-ntp` está em `CN2_HELPERS`. A tela NT
 
 Valide com `sudo visudo -c` e reinicie o backend (`systemctl restart console-n2`). Os backups do arquivo principal ficam em `/var/backups/console-redes/ntp`. A restauração pelo painel recupera o estado anterior à operação selecionada.
 
+## Relógio após suspensão do host (`makestep 1.0 -1`, 15/12/2026)
+As VMs ficam pausadas quando o host físico é suspenso; ao retomar, o relógio do convidado fica atrasado pelo tempo da
+suspensão. Com o padrão `makestep 1.0 3`, o Chrony só corrige por salto nas três primeiras atualizações; depois disso,
+ajusta devagar demais para recuperar horas e marca as fontes como `^x`. Foi o que ocorreu em 15/12/2026: Debian e
+Ubuntu com 13 450 s (3 h 44 min) de atraso, o Debian em `local stratum 10` e o Ubuntu seguindo o Debian.
+
+Correção aplicada, com backup:
+- **Debian:** `/var/backups/console-n2/chrony-20261215160930/chrony.conf`.
+- **Ubuntu:** `/var/backups/chrony-console-n2-20261215161035/chrony.conf`.
+
+Nos dois, a linha `makestep 1.0 3` passou a `makestep 1.0 -1` (salto sempre que o desvio passar de 1 s), com sintaxe
+validada por `chronyd -p` e `systemctl restart chrony`. O journal registrou:
+- Debian: "System clock wrong by 13450.403096 seconds" e "System clock was stepped by 13450.403096 seconds"
+  (22:53:47Z), com nova referência externa `^*`;
+- Ubuntu: salto de 13450.368181 s às 22:54:52Z, com `^* 192.168.100.10`.
+
+Os serviços continuaram ativos. O painel, o site e o DNS foram conferidos do Ubuntu. O Kea recuperou a concessão do Ubuntu, que ficou vencida pelo novo relógio; o NetworkManager renovou sozinho às 22:56:37Z, com o mesmo endereço (reserva .20) e servidor .10.
+
+Consequência para o experimento (seção 8.5): saltos podem ocorrer sempre que o desvio passar de 1 s. Os cenários A–E
+de 13/12 foram medidos com `makestep 1.0 3`, e o maior desvio observado (0,55 ms) ficou muito abaixo de 1 s, então a
+mudança não altera aqueles resultados. Reverter: restaurar o `chrony.conf` do backup e reiniciar o chrony.
+
 ## Conferência do serviço (seção 12.3) — comandos e resultado esperado
 
 Executar no sistema indicado. Os comandos conferem o estado e não substituem a operação pelo console.

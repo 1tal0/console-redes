@@ -152,6 +152,14 @@ Numeração própria desta auditoria (A15-PEND-xxx), independente da tabela acim
   - os relógios do Debian e do Ubuntu estavam atrasados em 3 h 44 min (registrado à parte).
 - **Situação:** concluída.
 
+### Ocorrência de ambiente em 15/12/2026: relógio após suspensão do host
+- **Ocorrência:** depois de uma suspensão do host, o Debian e o Ubuntu ficaram 3 h 44 min atrasados, e o Chrony não
+  saltava (`makestep 1.0 3`).
+- **Correção autorizada pelo desenvolvedor:** `makestep 1.0 -1` nos dois, com backup e salto confirmado no journal.
+  Detalhes em [NTP_CHRONY.md](NTP_CHRONY.md#relógio-após-suspensão-do-host-makestep-10--1-15122026).
+- **Antes da apresentação:** não suspender o host com as VMs ligadas. Se acontecer, conferir `chronyc tracking` no
+  Debian e no Ubuntu.
+
 ## Criação da tag (após as validações reais)
 ```bash
 git status --short                 # vazio
