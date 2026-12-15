@@ -3,7 +3,12 @@
 ## O que é registrado
 Toda requisição à API passa por `correlation` → `auditRequest` (`backend/src/middleware/auditMiddleware.js`):
 login, logout, consultas (inclusive polling), recusas (401/403 → “negado”), exportações (CSV do NTP), alterações
-e operações de serviços, DNS, DHCP, NTP, laboratório, usuários e auditoria. Tarefas assíncronas do laboratório
+e operações de serviços, DNS, DHCP, NTP, laboratório, usuários e auditoria.
+
+**Exceção:** a coleta automática da tela NTP (`GET /api/ntp/telemetry`, a cada ~5 s) só é gravada quando é recusada
+ou falha. A leitura bem-sucedida não entra na trilha, para não esconder as ações administrativas entre centenas de
+eventos. As demais operações NTP continuam sempre registradas: consulta de estado, fontes, regras de clientes, ações
+operacionais, restauração e exportação. Teste: `backend/test/audit-polling.test.js`. Tarefas assíncronas do laboratório
 registram eventos próprios (método `TAREFA`): solicitação, cada transição de estado, conclusão/falha e limpeza.
 
 | Campo | Coluna |

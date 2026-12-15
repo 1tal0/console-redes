@@ -17,7 +17,9 @@ const ROUTES = [
   ['PUT', /^\/lab\/quotas\/([^/]+)$/, 'Laboratório', 'Alterar cota'],
   ['POST', /^\/ntp\/export$/, 'NTP', 'Exportar amostras CSV'],
   ['GET', /^\/ntp$/, 'NTP', 'Consultar estado do Chrony'],
-  ['GET', /^\/ntp\/telemetry$/, 'NTP', 'Coletar telemetria'],
+  // Coleta automática da tela NTP (a cada ~5 s): só recusas e falhas vão para a trilha, para que as ações
+  // administrativas não fiquem soterradas por leituras rotineiras bem-sucedidas.
+  ['GET', /^\/ntp\/telemetry$/, 'NTP', 'Coletar telemetria', { onlyUnsuccessful: true }],
   ['POST', /^\/ntp\/sources$/, 'NTP', 'Adicionar fonte'],
   ['DELETE', /^\/ntp\/sources$/, 'NTP', 'Remover fonte'],
   ['POST', /^\/ntp\/clients$/, 'NTP', 'Adicionar regra de cliente'],
@@ -78,10 +80,11 @@ function decodeSegment(segment) {
 }
 
 function describeRequest(method, path) {
-  for (const [verb, pattern, module, label] of ROUTES) {
+  for (const [verb, pattern, module, label, options = {}] of ROUTES) {
     if (method !== verb && !(method === 'HEAD' && verb === 'GET')) continue;
     const match = pattern.exec(path.toLowerCase());
     if (!match) continue;
+    if (options.onlyUnsuccessful) return { module, action: label, resource: 'chrony.service', onlyUnsuccessful: true };
     if (module === 'Laboratório') {
       return { module, action: label, resource: match[1] ? decodeSegment(path.split('/')[3]) : null };
     }
@@ -118,14 +121,17 @@ function auditRequest(req, res, next) {
   function record(interrupted, status = interrupted && !res.headersSent ? null : res.statusCode) {
     if (recorded) return;
     recorded = true;
+    const outcome = classify(status, interrupted, res.locals.auditPartial);
+    const { onlyUnsuccessful, ...fields } = event;
+    if (onlyUnsuccessful && outcome === 'sucesso') return;
     const actor = req.user;
     recordAuditEvent({
-      ...event,
+      ...fields,
       occurredAt: new Date().toISOString(),
       actor,
       attemptedUsername: actor ? null : res.locals.auditAttemptedUsername,
       resource: res.locals.auditResource ?? event.resource,
-      outcome: classify(status, interrupted, res.locals.auditPartial),
+      outcome,
       reason: interrupted ? 'Conexão encerrada antes de concluir a resposta.' : res.locals.auditReason,
       method: req.method,
       httpStatus: status,

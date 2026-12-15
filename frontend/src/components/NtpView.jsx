@@ -4,9 +4,11 @@ import { Line } from 'react-chartjs-2';
 import { configRequest } from '../services/configRequest';
 import api from '../services/api';
 import { formatDateTime, formatTime } from '../utils/formatDate';
+import { useConfirmAction } from './ConfirmActionDialog';
 
 ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Tooltip, Legend);
 
+const RESTART_CONSEQUENCE = 'O arquivo será validado (chronyd -p) e versionado, e o Chrony será reiniciado no Debian; a sincronização reconverge em alguns minutos.';
 const PANEL = 'space-y-3 rounded-xl border border-slate-700 bg-slate-800 p-4';
 const BUTTON = 'rounded border border-slate-600 px-3 py-2 text-sm hover:bg-slate-700 disabled:opacity-50';
 const INPUT = 'rounded border border-slate-600 bg-slate-900 px-3 py-2 text-sm';
@@ -86,6 +88,7 @@ export default function NtpView({ userRole, can }) {
   const canManage = userRole === 'admin';
   const permittedActions = ACTIONS.filter(([id]) => can(`ntp.${id}`));
   const busy = loading || working || older;
+  const { confirm, dialog } = useConfirmAction();
 
   useEffect(() => {
     const controller = new AbortController();
@@ -140,9 +143,11 @@ export default function NtpView({ userRole, can }) {
     setRefresh(previous => previous + 1);
   }
 
+  // confirmation: { action, target, consequence, danger } — mesmo diálogo de Serviços, VMs e Configurações.
   async function mutate(method, url, body, confirmation) {
     const authorized = url === '/ntp/action' ? can(`ntp.${body.action}`) : canManage;
-    if (!authorized || busy || !window.confirm(confirmation)) return;
+    if (!authorized || busy) return;
+    if (!(await confirm({ server: 'Debian-Server (192.168.100.10) · chrony.service', ...confirmation }))) return;
     setWorking(true);
     setError('');
     setNotice('');
@@ -243,7 +248,7 @@ export default function NtpView({ userRole, can }) {
       </div>
       {permittedActions.length > 0 && <div className="flex flex-wrap gap-2">{permittedActions.map(([id, label, consequence]) =>
         <button type="button" key={id} className={BUTTON} disabled={busy || telemetry?.service !== 'active'}
-          onClick={() => void mutate('post', '/ntp/action', { action: id }, `${label} no Debian? ${consequence}`)}>{label}</button>
+          onClick={() => void mutate('post', '/ntp/action', { action: id }, { action: label, target: id === 'makestep' ? 'Relógio do sistema do Debian' : 'Fontes externas do Chrony no Debian', consequence, danger: id === 'makestep' || id === 'simulate_offline' })}>{label}</button>
       )}</div>}
     </section>
     <section className={PANEL}>
@@ -273,11 +278,11 @@ export default function NtpView({ userRole, can }) {
       {data?.configuration?.sources?.map((source, index) => <div key={`${source.kind}:${source.host}:${index}`} className="flex flex-wrap items-center gap-2 text-sm">
         <code>{source.kind} {source.host}</code>
         {canManage && source.editable && <button type="button" className={BUTTON} disabled={busy} onClick={() =>
-          void mutate('delete', '/ntp/sources', { source: { kind: source.kind, host: source.host } }, `Remover ${source.host} e reiniciar o Chrony no Debian?`)}>Remover</button>}
+          void mutate('delete', '/ntp/sources', { source: { kind: source.kind, host: source.host } }, { action: 'Remover fonte', target: `${source.kind} ${source.host}`, consequence: RESTART_CONSEQUENCE, danger: true })}>Remover</button>}
       </div>)}
       {canManage && data?.configuration?.sources && <form className="flex flex-wrap items-end gap-3" onSubmit={event => {
         event.preventDefault();
-        if (validHost(host, kind)) void mutate('post', '/ntp/sources', { source: { kind, host } }, `Adicionar ${host} e reiniciar o Chrony no Debian?`);
+        if (validHost(host, kind)) void mutate('post', '/ntp/sources', { source: { kind, host } }, { action: 'Adicionar fonte', target: `${kind} ${host}`, consequence: RESTART_CONSEQUENCE });
       }}>
         <label className="grid gap-1 text-xs">Tipo<select className={INPUT} value={kind} onChange={event => setKind(event.target.value)}><option>server</option><option>pool</option></select></label>
         <label className="grid gap-1 text-xs">Servidor ou pool<input className={INPUT} value={host} maxLength={254} onChange={event => setHost(event.target.value)} /></label>
@@ -292,11 +297,11 @@ export default function NtpView({ userRole, can }) {
       {data?.configuration?.clients?.map((rule, index) => <div key={`${rule.directive}:${rule.subnet}:${index}`} className="flex flex-wrap items-center gap-2 text-sm">
         <code>{rule.directive} {rule.subnet}</code>
         {canManage && rule.editable && <button type="button" className={BUTTON} disabled={busy} onClick={() =>
-          void mutate('delete', '/ntp/clients', { client: { directive: rule.directive, subnet: rule.subnet } }, `Remover a regra "${rule.directive} ${rule.subnet}" e reiniciar o Chrony no Debian? Clientes dessa sub-rede podem perder a sincronização.`)}>Remover</button>}
+          void mutate('delete', '/ntp/clients', { client: { directive: rule.directive, subnet: rule.subnet } }, { action: 'Remover regra de cliente', target: `${rule.directive} ${rule.subnet}`, consequence: `${RESTART_CONSEQUENCE} ${rule.directive === 'allow' ? 'Clientes dessa sub-rede podem deixar de receber hora do Debian.' : 'Clientes dessa sub-rede voltarão a ser atendidos se outra regra allow os cobrir.'}`, danger: rule.directive === 'allow' })}>Remover</button>}
       </div>)}
       {canManage && data?.configuration?.clients && <form className="flex flex-wrap items-end gap-3" onSubmit={event => {
         event.preventDefault();
-        if (validSubnet(clientSubnet)) void mutate('post', '/ntp/clients', { client: { directive: clientDirective, subnet: clientSubnet } }, `Adicionar "${clientDirective} ${clientSubnet}" e reiniciar o Chrony no Debian?`);
+        if (validSubnet(clientSubnet)) void mutate('post', '/ntp/clients', { client: { directive: clientDirective, subnet: clientSubnet } }, { action: 'Adicionar regra de cliente', target: `${clientDirective} ${clientSubnet}`, consequence: `${RESTART_CONSEQUENCE} ${clientDirective === 'deny' ? 'Clientes dessa sub-rede deixarão de receber hora do Debian.' : 'Clientes dessa sub-rede passarão a ser atendidos.'}`, danger: clientDirective === 'deny' });
       }}>
         <label className="grid gap-1 text-xs">Diretiva<select className={INPUT} value={clientDirective} onChange={event => setClientDirective(event.target.value)}><option>allow</option><option>deny</option></select></label>
         <label className="grid gap-1 text-xs">Sub-rede (CIDR)<input className={INPUT} value={clientSubnet} maxLength={18} placeholder="192.168.100.0/24" onChange={event => setClientSubnet(event.target.value)} /></label>
@@ -313,9 +318,10 @@ export default function NtpView({ userRole, can }) {
       {data?.history.map(version => <div key={version.id} className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-700 pt-2 text-sm">
         <span>#{version.id} · {OPERATIONS[version.operation]} · {version.created_by} · {formatDateTime(version.created_at.replace(' ', 'T') + 'Z')} · {version.status === 'applied' ? 'Aplicada' : ({ running: 'Em execução', unknown: 'Resultado desconhecido', failed: 'Falhou' })[version.status]}</span>
         {canManage && version.status === 'applied' && <button type="button" className={BUTTON} disabled={busy} onClick={() =>
-          void mutate('post', `/ntp/restore/${version.id}`, null, `Restaurar a configuração anterior à operação #${version.id} e reiniciar o Chrony?`)}>Restaurar estado anterior</button>}
+          void mutate('post', `/ntp/restore/${version.id}`, null, { action: 'Restaurar configuração', target: `Estado anterior à operação #${version.id}`, consequence: RESTART_CONSEQUENCE, danger: true })}>Restaurar estado anterior</button>}
       </div>)}
       {data?.nextBefore && <button type="button" className={BUTTON} disabled={busy} onClick={() => void earlier()}>Carregar versões anteriores</button>}
     </section>
+    {dialog}
   </div>;
 }
