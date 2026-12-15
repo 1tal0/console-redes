@@ -50,6 +50,7 @@ Numeração própria desta auditoria (A15-PEND-xxx), independente da tabela acim
 |---|---|---|---|---|
 | A15-PEND-001 | **Corrigido e validado no ambiente** | 5e8c3d0 | [isolada](evidencias/implantacao/pend-001/README.md); [produção](evidencias/implantacao/pend-001/producao.md) | Produção atualizada para 5e8c3d0 em 15/12 sem perda de dados |
 | A15-PEND-002 | **Corrigido e validado no ambiente** | (este commit) | [pend-002](evidencias/seguranca/pend-002/README.md) | Apache só em 192.168.100.10:80; Samba desativado (autorizado); NAT residual removido; host-only só com SSH |
+| A15-PEND-003 | **Corrigido e validado no ambiente** | 736504e | [servidores](evidencias/console-servidores/README.md) | Página /servidores para os três perfis; GET /api/servers só leitura; implantado e conferido com login real |
 
 ### A15-PEND-001: atualização e reversão seguras (seções 9.4 e 9.5, p.11–12)
 - **Problema corrigido:** a atualização e a reversão documentadas usavam `provisionar-conta-tecnica.sh --aplicar --migrar`,
@@ -109,6 +110,26 @@ Numeração própria desta auditoria (A15-PEND-xxx), independente da tabela acim
 - **Firewall:** não foi necessário; a restrição por endereço de escuta basta, e o SSH não foi restringido.
 - **Limitações:** a persistência não foi testada com reinicialização; o avahi (mDNS, UDP 5353) segue ativo, como
   serviço do sistema fora do escopo, e está documentado.
+- **Situação:** concluída.
+
+### A15-PEND-003: página Servidores (seção 4, item 2, p.2)
+- **Problema corrigido:** o menu não tinha a navegação por servidores; o servidor aparecia só como texto fixo.
+- **Arquivos:**
+  - novos: `frontend/src/components/ServersView.jsx`, `backend/src/routes/serverRoutes.js`,
+    `backend/src/controllers/serverController.js` e `backend/test/servers.test.js`;
+  - alterados: `frontend/src/App.jsx`, `backend/src/app.js`, `backend/src/services/labService.js` (`agentSummary`,
+    `lastOkAt`), `backend/src/middleware/auditMiddleware.js`, `backend/test/audit-polling.test.js`, `docs/07-api.md` e
+    `docs/08-permissoes.md`.
+- **Verificações:**
+  - 15/15 testes do backend e build ok;
+  - implantado com `atualizar-console.sh` sem perda de dados (usuários 10 → 10, instâncias 12 → 12, NV-06 ok);
+  - `/api/servers` com login real: 200 para admin, operador e leitor, com o Debian selecionado e o host do laboratório
+    não selecionável, agente `online` e dados reais;
+  - sem token, ou com o token revogado: 401;
+  - nenhum campo sensível;
+  - auditoria com `correlation_id`, sem as repetições automáticas.
+- **Limitação:** a aparência e o teclado no navegador não foram operados pelo assistente (conferência manual sugerida na
+  evidência).
 - **Situação:** concluída.
 
 ## Criação da tag (após as validações reais)

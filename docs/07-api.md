@@ -31,6 +31,7 @@ sem detalhes internos; operações incluem `operation` quando houver.
 | POST `/auth/logout` · GET `/auth/me` | autenticado | revoga sessão · dados do usuário | — |
 | GET `/health` | — | `{status, server, timestamp}` | — |
 | GET `/metrics` | autenticado | CPU %, memória MiB, disco GB, uptime s, estados, latência HTTP com `source` | 3 s (HTTP) |
+| GET `/servers` | autenticado (três perfis) | só leitura: `managed` (Debian selecionado: nome, IP, rede, SO, kernel, uptime) e `labHost` (não selecionável: endpoint e estado do agente `online`/`since`/`checkedAt`/`lastOkAt`, hostname, VirtualBox); sem mensagem de erro, inventário ou segredos; `Cache-Control: no-store` | — (estado do último ciclo de 5 s) |
 | GET `/services` · GET `/services/:svc` | autenticado | estado (4 estados), unidade, PID, saúde de protocolo, últimas operações | 5 s |
 | POST `/services/:svc/:acao` | `services.<svc>.<acao>` | acao ∈ start/stop/restart; verifica estado antes de concluir | 120 s → 504 desconhecido |
 | GET `/operations` · GET `/operations/:id` | admin (todas), operador (próprias) | acompanhamento por identificador | — |

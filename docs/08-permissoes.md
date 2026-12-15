@@ -8,6 +8,7 @@ refere-se a ele.
 | Ação | Administrador | Operador | Leitor |
 |---|---|---|---|
 | Consultar métricas, estados e saúde | Sim | Sim | Sim |
+| Consultar servidores (página Servidores, só leitura) | Sim | Sim | Sim |
 | Consultar logs | Todos | Com `logs.read` | Apache e FTP |
 | Operar serviços (start/stop/restart) | Sim | Só `services.<svc>.<acao>` atribuídas | Não |
 | Enviar arquivos FTP / mensagens de teste | Sim | `ftp.upload` / `mail.send` + caixas atribuídas | Não |
