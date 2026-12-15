@@ -7,15 +7,16 @@ $node = (Get-Command node.exe -ErrorAction Stop).Source
 $logs = Join-Path $PSScriptRoot 'logs'
 New-Item -ItemType Directory -Force $logs | Out-Null
 Get-ChildItem $logs -Filter 'agent-*.log' | Sort-Object Name -Descending | Select-Object -Skip 14 | Remove-Item -Force
-$log = Join-Path $logs ("agent-{0:yyyyMMdd}.log" -f (Get-Date))
+# Um arquivo por início: o PowerShell da execução anterior (que faz o Out-File do *>>) pode ainda segurar o log
+# por alguns instantes depois de Stop-ScheduledTask; reabrir o mesmo arquivo falhava e o agente não subia.
+$log = Join-Path $logs ("agent-{0:yyyyMMdd-HHmmss}.log" -f (Get-Date))
 # Parar a tarefa agendada encerra o PowerShell, mas não o node filho: encerra instâncias anteriores
 # deste agente (mesmo arquivo de ambiente) para que a nova consiga a porta.
 $ArquivoAmbiente = [IO.Path]::GetFullPath($ArquivoAmbiente)
 $anterior = Get-CimInstance Win32_Process -Filter "Name='node.exe'" |
     Where-Object { $_.CommandLine -and $_.CommandLine.Contains("--env-file=$ArquivoAmbiente") }
 foreach ($p in $anterior) { Stop-Process -Id $p.ProcessId -Force -ErrorAction SilentlyContinue }
-# Espera o término real: o node antigo ainda segura o log diário; reabri-lo antes disso falhava em silêncio
-# (código 0, sem nova tentativa da tarefa) e o agente ficava fora do ar (A15-PEND-005, 15/12/2026).
+# Espera o término real do node antigo, que ainda segura a porta 4443.
 foreach ($p in $anterior) { Wait-Process -Id $p.ProcessId -Timeout 20 -ErrorAction SilentlyContinue }
 Push-Location -LiteralPath $PSScriptRoot
 try {

@@ -23,7 +23,7 @@
 ## Logs operacionais (A15-PEND-004; seções 8.3.1 item 4 e 8.5)
 O agente registra cada operação executada, recusada ou com falha em `logs\operacoes-AAAAMMDD[-N].jsonl` (UTF-8, uma
 linha JSON por registro), no diretório do agente (`%LOCALAPPDATA%\ConsoleN2gent-runtime\logs`, ajustável por
-`AGENT_LOG_DIR`). O `agent-AAAAMMDD.log` continua com a saída do processo (inicializações e erros internos).
+`AGENT_LOG_DIR`). A saída do processo (inicializações e erros internos) vai para `agent-AAAAMMDD-HHmmss.log`, um arquivo por início, com retenção dos 14 mais recentes. Assim, um novo início nunca disputa o arquivo ainda aberto pelo PowerShell da execução anterior.
 
 | Campo | Conteúdo |
 |---|---|

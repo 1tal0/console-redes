@@ -53,6 +53,7 @@ Numeração própria desta auditoria (A15-PEND-xxx), independente da tabela acim
 | A15-PEND-003 | **Corrigido e validado no ambiente** | 736504e | [servidores](evidencias/console-servidores/README.md) | Página /servidores para os três perfis; GET /api/servers só leitura; implantado e conferido com login real |
 | A15-PEND-004 | **Corrigido e validado no ambiente** | bf9fcfc | [pend-004](evidencias/laboratorio/pend-004/README.md) | Log JSONL do agente com rotação; /api/lab/logs com regra de proprietário; aba Logs; ciclo real com VM descartável correlacionado à auditoria |
 | A15-PEND-005 | **Corrigido e validado no ambiente** | 726ad1b | [pend-005](evidencias/laboratorio/pend-005/README.md) | Base v1.3.0 (483A9CE1…4166): DUID gerada por clone antes da rede; dois clones com identidades DHCP distintas, sem o MAC da base, persistentes no reinício |
+| A15-PEND-007 | **Corrigido e validado no ambiente** | (este commit) | [segredos](seguranca/segredos.md) | Caminhos, donos e modos reais; estratégia de sessão; risco do localStorage; link NV-03; R2 (cópias no home removidas) e R3 (token do agente trocado por 32 bytes) resolvidos com autorização |
 
 ### A15-PEND-001: atualização e reversão seguras (seções 9.4 e 9.5, p.11–12)
 - **Problema corrigido:** a atualização e a reversão documentadas usavam `provisionar-conta-tecnica.sh --aplicar --migrar`,
@@ -177,6 +178,33 @@ Numeração própria desta auditoria (A15-PEND-xxx), independente da tabela acim
   - checksums da base inalterados depois dos clones.
 - **Limitação:** a primeira concessão ainda registra o hostname `base-linux-v1` até a renovação seguinte (≈ 5 min); a
   DUID já é própria. A correção (v1.3.1) depende de nova autorização.
+- **Situação:** concluída.
+
+### A15-PEND-007: documentação de segredos e sessões (seções 7.1 e 9.3)
+- **Problema corrigido:** `segredos.md` citava `backend/.env`, `backend/keys/` e `~/.local/share/console-n2/tls`, não
+  descrevia renovação nem revogação da sessão e apontava para `docs/evidencias/seguranca/revogacao.txt`, que não existe.
+- **Conferência:**
+  - Debian, com sudo e só leitura: `/etc/console-n2` com `backend.env`, `tls/` e `ssh/`, todos root:console-n2,
+    arquivos 0640 e diretórios 0750; `/var/lib/console-n2` com console-n2, 0640/0750; nomes das variáveis do
+    `backend.env` e `sudo -l -U console-n2`;
+  - host: ACL de `pki-private` restrita a SISTEMA e ao dono;
+  - código: `sessionService`, `authMiddleware`, `api.js` e os gatilhos `revoke_on_user_change/delete`; nenhum uso de
+    `innerHTML`; sem CSP nem `helmet`.
+- **Documento:** tabelas de segredos com caminho, dono, modo, configuração e rotação para Debian, host e navegador.
+  A seção Estratégia de sessão cobre: Bearer JWT de 8 h com `jti`, `auth_sessions`, inatividade de 30 min renovada só
+  por `X-Session-Activity` com interação real, JWT nunca reemitido, revogação no logout, na troca de senha, nome ou
+  perfil e na exclusão do usuário, e o limite de login. Também registra o risco R1 (XSS e `localStorage`) com as
+  mitigações reais e os riscos residuais (sem CSP, HttpOnly ou vínculo ao cliente; CORS aberto), e o link correto para
+  NV-03.
+- **Riscos encontrados e resolvidos com autorização (15/12, ≈ 20:52–20:55):**
+  - **R2:** cópias idênticas dos segredos de produção no home do `italo` (`backend/.env`, chave SSH, `painel.key`);
+  - **R3:** `VDI_AGENT_TOKEN` com 16 caracteres, abaixo dos 32 bytes recomendados.
+- **Resultado:**
+  - R3: token novo de 64 hex nos dois lados, com backups; novo → 200, antigo → 401;
+  - R2: cópias removidas do home, com o checkout limpo;
+  - de quebra, corrigida a causa real da falha de reinício do agente: log por início no `iniciar.ps1` (o PowerShell
+    anterior segurava o log diário). Três ciclos seguidos de parar e iniciar OK; isso corrige o que eu havia dado como
+    resolvido na A15-PEND-005.
 - **Situação:** concluída.
 
 ## Criação da tag (após as validações reais)

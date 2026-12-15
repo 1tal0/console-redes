@@ -77,3 +77,13 @@
 - **Journal da preparação no clone:** o `journal` do clone contém o boot de preparação da base (a limpeza de
   `journalctl --vacuum` preserva o arquivo ativo). São registros do sistema, sem segredos; o comportamento já existia
   nas versões anteriores.
+
+## Correção posterior (15/12/2026, A15-PEND-007)
+- **O que eu tinha registrado:** que o `iniciar.ps1` estava corrigido ("parar e iniciar em seguida: agente no ar em
+  ≈ 1 s").
+- **O que mostrou ser insuficiente:** na rotação do token, o primeiro início após parar falhou de novo. A causa
+  real, capturada na saída do script, é que o **PowerShell** da execução anterior (que faz o `Out-File` do `*>>`), e
+  não o `node`, ainda segurava `agent-AAAAMMDD.log`.
+- **Correção definitiva:** um log por início (`agent-AAAAMMDD-HHmmss.log`). Validada com três ciclos seguidos de
+  parar e iniciar (0,5 s de intervalo): agente no ar em ≈ 1 s nos três.
+
