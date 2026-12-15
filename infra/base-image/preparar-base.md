@@ -39,16 +39,28 @@ sudo systemctl enable --now xrdp
 sudo adduser xrdp ssl-cert 2>/dev/null || true
 ```
 
-Copie `lab-firstboot.sh` e `lab-firstboot.service` deste diretório para a base (pasta compartilhada temporária
-ou mídia ISO) e instale:
+Copie `lab-firstboot.sh`, `lab-firstboot.service` e `lab-dhcp-identity.service` deste diretório para a base
+(pasta compartilhada temporária, mídia ISO ou `VBoxManage guestcontrol <vm> copyto`) e instale:
 
 ```bash
 sudo install -o root -g root -m 0755 lab-firstboot.sh /usr/local/sbin/lab-firstboot
 sudo install -o root -g root -m 0644 lab-firstboot.service /etc/systemd/system/lab-firstboot.service
-sudo systemctl daemon-reload && sudo systemctl enable lab-firstboot.service
+sudo install -o root -g root -m 0644 lab-dhcp-identity.service /etc/systemd/system/lab-dhcp-identity.service
+sudo systemctl daemon-reload && sudo systemctl enable lab-firstboot.service lab-dhcp-identity.service
+sudo systemd-analyze verify /etc/systemd/system/lab-dhcp-identity.service /etc/systemd/system/lab-firstboot.service
 ```
 
-Verifique: `systemctl is-enabled xrdp lab-firstboot` → `enabled`; `ss -lnt | grep 3389` → escuta.
+Verifique: `systemctl is-enabled xrdp lab-firstboot lab-dhcp-identity` → `enabled`; `ss -lnt | grep 3389` → escuta.
+
+> **Identidade DHCP (v1.2.0 → v1.3.0, A15-PEND-005).** O cliente DHCP da base é o **dhcpcd** 10.1.0
+> (`dhcpcd-base`), iniciado pelo ifupdown (`iface enp0s3 inet dhcp` em `/etc/network/interfaces.d/lab`). Com a
+> opção `duid` do `/etc/dhcpcd.conf`, o client-id é IAID + DUID, e a DUID-LLT fica em `/var/lib/dhcpcd/duid`.
+> A v1.2.0 guardava a DUID da base (`00:01:00:01:32:a8:68:1a:08:00:27:a1:be:6a`, com o MAC da base), e todos os
+> clones a reutilizavam; o `lab-firstboot` rodava depois da rede, e o primeiro pedido saía com o hostname
+> `BASE-LINUX-v1`. A unidade `lab-dhcp-identity.service` (`DefaultDependencies=no`, antes de `network-pre.target`,
+> `networking`, `ifup@enp0s3` e NetworkManager, só no primeiro boot) roda `lab-firstboot --identidade-rede`, que
+> remove a DUID, o `secret` e as concessões herdadas e tenta antecipar o hostname da instância. O dhcpcd gera
+> então uma DUID com o MAC do próprio clone e a reutiliza nos boots seguintes.
 
 > **Atenção (v1.1.0 → v1.2.0).** A versão do `lab-firstboot` gravada no snapshot `v1.1.0` executava
 > `systemctl restart xrdp` dentro de uma unidade oneshot ordenada `Before=xrdp.service`. O comando espera o fim
@@ -60,7 +72,9 @@ Verifique: `systemctl is-enabled xrdp lab-firstboot` → `enabled`; `ss -lnt | g
 ## 3. Limpeza de dados pessoais e segredos (dentro da base)
 
 ```bash
-sudo rm -f /var/lib/lab-firstboot.done /var/log/lab-firstboot.log
+sudo systemctl stop NetworkManager networking; sudo pkill -x dhcpcd   # a rede não regrava a identidade durante a limpeza
+sudo rm -f /var/lib/lab-firstboot.done /var/lib/lab-dhcp-identity.done /var/log/lab-firstboot.log
+sudo rm -f /var/lib/dhcpcd/duid /var/lib/dhcpcd/secret /var/lib/dhcpcd/*.lease /var/lib/dhcpcd/*.lease6   /var/lib/NetworkManager/*.lease /var/lib/NetworkManager/secret_key   # identidade DHCP gerada por clone
 sudo rm -f /etc/ssh/ssh_host_*                 # regeneradas no primeiro boot de cada clone
 sudo truncate -s 0 /etc/machine-id && sudo rm -f /var/lib/dbus/machine-id
 sudo rm -rf /root/.bash_history /home/*/.bash_history /home/*/.cache /home/*/.ssh /tmp/* /var/tmp/*
@@ -105,3 +119,23 @@ Grave o valor em `infra/base-image/catalogo.json` (`images[0].sha256`), com a ve
 Novas versões aplicam-se apenas a instâncias futuras: crie o snapshot `v1.1.0`, atualize o catálogo
 (`version`, `snapshot`, `sha256`) e reinicie o agente. Instâncias existentes não são alteradas;
 para atualizá-las, exclua e solicite novamente (desktop descartável).
+
+### Registro da v1.3.0 (15/12/2026, autorizada pelo desenvolvedor)
+Ordem executada (host = PowerShell da conta dona das VMs; comandos no convidado por `VBoxManage guestcontrol ... run`
+com a conta administrativa da base):
+1. Backup do `.vbox` em `%LOCALAPPDATA%\ConsoleN2ackup-base\pre-v1.3.0-20261215200949`; checksum da v1.2.0
+   conferido (`DB9CDACE…E939`, inalterado).
+2. O estado atual da base, alterado depois da v1.2.0 (boot de 14/12, e a base estava ligada pela interface gráfica),
+   foi guardado no snapshot `estado-pos-v1.2.0-preservado`, que **não** é versão do catálogo. Em seguida: desligamento
+   ACPI, `snapshot restore v1.2.0` e boot headless.
+3. Instalação dos três arquivos (SHA-256 iguais aos do repositório) e `systemctl enable`; `systemd-analyze verify`
+   sem apontamentos.
+4. Limpeza do passo 3, confirmada (sem DUID, `secret`, concessões, marcas, chaves de host; `machine-id` vazio),
+   desligamento ACPI e `snapshot take v1.3.0`, filho de `v1.2.0`.
+5. Checksum do disco congelado pela v1.3.0 (`{4d9e4f01-e7f4-4594-9e37-9b5d75ed3110}.vdi`, pai `793854d1`):
+   `483A9CE110D51D4A9870E518A702A1F47FC0C3F2BD59BD613F0AFFB9FE384166`. A cadeia completa está em
+   `catalogo.json` (`chain`), e nenhum checksum anterior foi alterado.
+6. Catálogo do agente (`%LOCALAPPDATA%\ConsoleN2\catalogo.json`) e do backend atualizados; agente reiniciado.
+
+Árvore de snapshots: `v1.0.0 → v1.1.0 → v1.2.0 → { estado-pos-v1.2.0-preservado, v1.3.0 }`. Clones existentes da
+v1.2.0 não são alterados (desktop descartável): novas instâncias usam a v1.3.0.

@@ -14,10 +14,15 @@ $ArquivoAmbiente = [IO.Path]::GetFullPath($ArquivoAmbiente)
 $anterior = Get-CimInstance Win32_Process -Filter "Name='node.exe'" |
     Where-Object { $_.CommandLine -and $_.CommandLine.Contains("--env-file=$ArquivoAmbiente") }
 foreach ($p in $anterior) { Stop-Process -Id $p.ProcessId -Force -ErrorAction SilentlyContinue }
+# Espera o término real: o node antigo ainda segura o log diário; reabri-lo antes disso falhava em silêncio
+# (código 0, sem nova tentativa da tarefa) e o agente ficava fora do ar (A15-PEND-005, 15/12/2026).
+foreach ($p in $anterior) { Wait-Process -Id $p.ProcessId -Timeout 20 -ErrorAction SilentlyContinue }
 Push-Location -LiteralPath $PSScriptRoot
 try {
     # Em PowerShell 5.1, stderr redirecionado de executável nativo vira erro: não interromper por isso.
     $ErrorActionPreference = 'Continue'
     & $node "--env-file=$ArquivoAmbiente" server.js *>> $log
+    # Sem código do node (falha ao iniciar ou ao abrir o log): sai com erro para a tarefa repetir em 1 min.
+    if ($null -eq $LASTEXITCODE -or $LASTEXITCODE -eq 0) { exit 1 }
     exit $LASTEXITCODE
 } finally { Pop-Location }

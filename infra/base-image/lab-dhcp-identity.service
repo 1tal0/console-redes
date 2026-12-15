@@ -1,0 +1,17 @@
+[Unit]
+Description=Laboratório Console N2 — identidade DHCP própria (antes da rede, só no primeiro boot)
+Documentation=file:///usr/local/sbin/lab-firstboot
+DefaultDependencies=no
+After=local-fs.target
+Before=network-pre.target networking.service ifup@enp0s3.service NetworkManager.service sysinit.target
+Wants=network-pre.target
+ConditionPathExists=!/var/lib/lab-dhcp-identity.done
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/lab-firstboot --identidade-rede
+RemainAfterExit=yes
+TimeoutStartSec=30
+
+[Install]
+WantedBy=sysinit.target

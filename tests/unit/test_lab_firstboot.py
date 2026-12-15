@@ -13,6 +13,7 @@ from pathlib import Path
 BASE = Path(__file__).resolve().parents[2] / 'infra' / 'base-image'
 SCRIPT = (BASE / 'lab-firstboot.sh').read_text(encoding='utf-8')
 UNIT = (BASE / 'lab-firstboot.service').read_text(encoding='utf-8')
+NET_UNIT = (BASE / 'lab-dhcp-identity.service').read_text(encoding='utf-8')
 
 
 def before_units():
@@ -52,6 +53,30 @@ class LabFirstbootTest(unittest.TestCase):
     def test_regenera_chaves_e_certificado(self):
         self.assertIn('ssh-keygen -A', SCRIPT)
         self.assertIn('make-ssl-cert generate-default-snakeoil --force-overwrite', SCRIPT)
+
+    # A15-PEND-005: identidade DHCP própria antes da rede, uma vez por instância.
+    def _net_block(self):
+        start = SCRIPT.index('if [ "${1:-}" = "--identidade-rede" ]; then')
+        return SCRIPT[start:SCRIPT.index('\nfi\n', start)]
+
+    def test_identidade_dhcp_antes_da_rede(self):
+        directives = dict(line.split('=', 1) for line in NET_UNIT.splitlines() if '=' in line and not line.startswith('#'))
+        self.assertEqual(directives['DefaultDependencies'], 'no')
+        before = set(directives['Before'].split())
+        self.assertTrue({'network-pre.target', 'networking.service', 'ifup@enp0s3.service', 'NetworkManager.service'} <= before)
+        self.assertNotIn('network', directives.get('After', ''), 'não pode esperar a rede')
+        self.assertEqual(directives['ConditionPathExists'], '!/var/lib/lab-dhcp-identity.done')
+        self.assertEqual(directives['ExecStart'], '/usr/local/sbin/lab-firstboot --identidade-rede')
+
+    def test_identidade_dhcp_remove_duid_e_marca_uma_vez(self):
+        block = self._net_block()
+        self.assertIn('/var/lib/dhcpcd/duid', block)
+        self.assertIn('/var/lib/dhcpcd/secret', block)
+        self.assertIn('touch "$NET_MARK"', block)
+        self.assertIn('[ -f "$NET_MARK" ] && {', block)
+        self.assertNotIn('sleep', block, 'sem atrasos arbitrários na etapa de rede')
+        self.assertLess(SCRIPT.index('--identidade-rede" ]; then'), SCRIPT.index('for _ in $(seq 1 60)'),
+                        'a etapa de rede termina antes da espera pelas guest properties')
 
     def test_sintaxe_bash(self):
         try:

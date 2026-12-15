@@ -4,12 +4,38 @@
 # Parâmetros chegam do host como guest properties (VirtualBox Guest Additions: VBoxControl).
 set -euo pipefail
 MARK=/var/lib/lab-firstboot.done
+NET_MARK=/var/lib/lab-dhcp-identity.done
 LOG=/var/log/lab-firstboot.log
 exec >>"$LOG" 2>&1
-echo "== $(date -Is) lab-firstboot"
+echo "== $(date -Is) lab-firstboot ${1:-}"
 
 vbox() { VBoxControl --nologo "$@"; }
 get() { vbox guestproperty get "$1" 2>/dev/null | sed -n 's/^Value: //p'; }
+
+# Etapa de rede (lab-dhcp-identity.service, antes de network-pre.target; A15-PEND-005, seções 8.3.1 itens 3 e 6
+# e 12.4). O cliente DHCP da base é o dhcpcd (dhcpcd-base, iniciado pelo ifupdown em enp0s3) com a opção "duid":
+# o client-id é IAID + DUID, e a DUID-LLT fica em /var/lib/dhcpcd/duid. Sem esta etapa, todos os clones enviavam a
+# DUID da base (com o MAC 08:00:27:a1:be:6a). Apagando os identificadores persistidos antes da rede, o dhcpcd gera
+# uma DUID nova com o MAC do próprio clone já no primeiro pedido e a reutiliza nos boots seguintes.
+# Roda uma única vez por instância (marca NET_MARK; a unidade também tem ConditionPathExists=!NET_MARK).
+if [ "${1:-}" = "--identidade-rede" ]; then
+  [ -f "$NET_MARK" ] && { echo "identidade DHCP já aplicada"; exit 0; }
+  rm -f /var/lib/dhcpcd/duid /var/lib/dhcpcd/secret /var/lib/dhcpcd/*.lease /var/lib/dhcpcd/*.lease6     /var/lib/NetworkManager/*.lease /var/lib/NetworkManager/secret_key
+  # Hostname da instância já no primeiro DHCP (opção "hostname" do dhcpcd), se o canal do host estiver pronto.
+  # Uma tentativa limitada, sem laço de espera: a identidade DHCP não depende disto; o hostname definitivo é
+  # aplicado de novo na etapa principal (hostnamectl).
+  HOSTNAME_EARLY=$(timeout 5 VBoxControl --nologo guestproperty get /Lab/Hostname 2>/dev/null | sed -n 's/^Value: //p' || true)
+  if [[ "$HOSTNAME_EARLY" =~ ^lab-[a-z0-9-]{3,40}$ ]]; then
+    hostname "$HOSTNAME_EARLY"
+    echo "$HOSTNAME_EARLY" > /etc/hostname
+    echo "hostname antecipado: $HOSTNAME_EARLY"
+  else
+    echo "hostname antecipado indisponível: será aplicado na etapa principal"
+  fi
+  touch "$NET_MARK"
+  echo "identificadores DHCP herdados removidos: o dhcpcd gera a DUID deste clone"
+  exit 0
+fi
 
 for _ in $(seq 1 60); do vbox guestproperty enumerate >/dev/null 2>&1 && break; sleep 2; done
 
@@ -60,3 +86,5 @@ touch "$MARK"
 systemctl --no-block restart ssh.service xrdp.service || true
 vbox guestproperty set /Lab/FirstbootDone 1
 echo "identidade aplicada: $HOSTNAME_NEW / $USER_NEW"
+DUID_NOW=$(cat /var/lib/dhcpcd/duid 2>/dev/null) || DUID_NOW=ausente
+echo "DUID DHCP deste clone: $DUID_NOW"
