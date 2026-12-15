@@ -52,6 +52,7 @@ Numeração própria desta auditoria (A15-PEND-xxx), independente da tabela acim
 | A15-PEND-002 | **Corrigido e validado no ambiente** | (este commit) | [pend-002](evidencias/seguranca/pend-002/README.md) | Apache só em 192.168.100.10:80; Samba desativado (autorizado); NAT residual removido; host-only só com SSH |
 | A15-PEND-003 | **Corrigido e validado no ambiente** | 736504e | [servidores](evidencias/console-servidores/README.md) | Página /servidores para os três perfis; GET /api/servers só leitura; implantado e conferido com login real |
 | A15-PEND-004 | **Corrigido e validado no ambiente** | bf9fcfc | [pend-004](evidencias/laboratorio/pend-004/README.md) | Log JSONL do agente com rotação; /api/lab/logs com regra de proprietário; aba Logs; ciclo real com VM descartável correlacionado à auditoria |
+| A15-PEND-005 | **Corrigido e validado no ambiente** | 726ad1b | [pend-005](evidencias/laboratorio/pend-005/README.md) | Base v1.3.0 (483A9CE1…4166): DUID gerada por clone antes da rede; dois clones com identidades DHCP distintas, sem o MAC da base, persistentes no reinício |
 
 ### A15-PEND-001: atualização e reversão seguras (seções 9.4 e 9.5, p.11–12)
 - **Problema corrigido:** a atualização e a reversão documentadas usavam `provisionar-conta-tecnica.sh --aplicar --migrar`,
@@ -159,6 +160,24 @@ Numeração própria desta auditoria (A15-PEND-xxx), independente da tabela acim
   Detalhes em [NTP_CHRONY.md](NTP_CHRONY.md#relógio-após-suspensão-do-host-makestep-10--1-15122026).
 - **Antes da apresentação:** não suspender o host com as VMs ligadas. Se acontecer, conferir `chronyc tracking` no
   Debian e no Ubuntu.
+
+### A15-PEND-005: identidade DHCP dos clones (seções 8.3.1 itens 3 e 6 e 12.4)
+- **Causa:** o dhcpcd da base (ifupdown, opção `duid`) guardava em `/var/lib/dhcpcd/duid` uma DUID-LLT com o MAC da base
+  (08:00:27:a1:be:6a), herdada por todos os clones. O `lab-firstboot` rodava depois da rede.
+- **Correção:**
+  - `lab-dhcp-identity.service` (antes de `network-pre`/`networking`/`ifup`/NetworkManager, só no primeiro boot);
+  - `lab-firstboot --identidade-rede` remove DUID, `secret` e concessões herdadas;
+  - limpeza incluída no `preparar-base.md`;
+  - base **v1.3.0** (v1.2.0 preservada), com catálogo e cadeia de checksums;
+  - de quebra, corrigido o `iniciar.ps1` (o agente não voltava depois de parar a tarefa).
+- **Validação real:**
+  - clones A e B com DUIDs distintas, cada uma com o MAC do próprio clone, e nenhuma concessão nova com o MAC da base;
+  - o clone A manteve DUID, machine-id, hostname e IP depois do reinício, sem regenerar a identidade;
+  - DHCP, personalização, credencial do proprietário e xrdp/3389 funcionando;
+  - checksums da base inalterados depois dos clones.
+- **Limitação:** a primeira concessão ainda registra o hostname `base-linux-v1` até a renovação seguinte (≈ 5 min); a
+  DUID já é própria. A correção (v1.3.1) depende de nova autorização.
+- **Situação:** concluída.
 
 ## Criação da tag (após as validações reais)
 ```bash
