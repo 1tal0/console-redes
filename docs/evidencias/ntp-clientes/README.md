@@ -20,3 +20,12 @@ Observações:
 - A regra `/32` prevalece sobre `allow 192.168.100.0/24` porque o Chrony aplica a regra mais específica.
 - O Chrony ignora em silêncio as consultas de clientes negados. Por isso o efeito aparece no cliente (sem
   resposta), e não em `chronyc clients`.
+
+## Ajustes da tela NTP implantados em 15/12/2026, 13:52 (UTC−3), commit `40fc934`
+Implantação: `/home/italo/n2-atualizar.sh`, com backup em `/root/console-n2-pre-40fc934-20261215135006`, build do
+frontend, saúde online e NV-06 “código igual”.
+
+| Ajuste | Verificação no ambiente | Resultado |
+|---|---|---|
+| A coleta automática de telemetria (`GET /api/ntp/telemetry`, ~5 s) só é auditada quando negada ou com falha | Eventos “Coletar telemetria” no SQLite com a tela NTP aberta | **27** entre 13:40 e 13:50 (antes); **0** depois da implantação. A consulta de estado e as ações continuam registradas |
+| Confirmação pelo `ConfirmActionDialog` (servidor, alvo, consequência; Esc cancela; foco inicial em Cancelar; destaque nas ações de risco) | Ação “Simular indisponibilidade” aberta e cancelada com Esc | Diálogo próprio exibido (`6-dialogo-confirmacao.png`); nenhuma ação executada (4 fontes online, sem evento de ação) |
