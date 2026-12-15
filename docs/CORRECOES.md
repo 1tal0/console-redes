@@ -201,7 +201,8 @@ Numeração própria desta auditoria (A15-PEND-xxx), independente da tabela acim
   - **R3:** `VDI_AGENT_TOKEN` com 16 caracteres, abaixo dos 32 bytes recomendados.
 - **Resultado:**
   - R3: token novo de 64 hex nos dois lados, com backups; novo → 200, antigo → 401;
-  - R2: cópias removidas do home, com o checkout limpo;
+  - R2: cópias removidas do home, com o checkout limpo; depois, também o banco antigo do checkout (13/12). Os diretórios
+    `n2-recovery-*` do home (cópias antigas do banco) aguardam decisão;
   - de quebra, corrigida a causa real da falha de reinício do agente: log por início no `iniciar.ps1` (o PowerShell
     anterior segurava o log diário). Três ciclos seguidos de parar e iniciar OK; isso corrige o que eu havia dado como
     resolvido na A15-PEND-005.
