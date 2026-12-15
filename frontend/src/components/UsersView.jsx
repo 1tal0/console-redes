@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import api from '../services/api';
 import { formatDateTime } from '../utils/formatDate';
 import { useSessionOperations } from '../context/SessionOperationsContext';
+import { useConfirmAction } from './ConfirmActionDialog';
 
 const ROLE_STYLES = {
   admin: 'bg-indigo-500/20 text-indigo-400 border-indigo-500/30',
@@ -19,6 +20,7 @@ const emptyForm = {
 };
 
 export default function UsersView() {
+  const { confirm, dialog } = useConfirmAction();
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -140,7 +142,9 @@ export default function UsersView() {
   };
 
   const handleDelete = async (user) => {
-    const confirmed = window.confirm(`Excluir o utilizador "${user.username}"? Esta ação não pode ser desfeita.`);
+    const confirmed = await confirm({ server: 'Console N2 · banco de usuários', action: 'Excluir usuário', danger: true,
+      target: `${user.username} (${user.role})`,
+      consequence: 'A conta será removida e as sessões dela deixarão de valer. Esta ação não pode ser desfeita; a trilha de auditoria preserva os eventos já registrados.' });
     if (!confirmed) return;
 
     setError('');
@@ -399,6 +403,7 @@ export default function UsersView() {
           </div>
         </div>
       )}
+      {dialog}
     </div>
   );
 }

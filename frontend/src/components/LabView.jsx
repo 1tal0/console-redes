@@ -105,12 +105,12 @@ export default function LabView({ userRole, can, userId }) {
 
   const accept = useCallback(result => { setData(result); setError(''); setLastOk(new Date()); }, []);
   useEffect(() => startPolling(
-    async signal => (await api.get('/lab/overview', { signal, timeout: 4900 })).data,
+    async (signal, headers) => (await api.get('/lab/overview', { signal, headers, timeout: 4900 })).data,
     accept, err => setError(errorText(err)), setStale
   ), [accept]);
 
   useEffect(() => startPolling(
-    async signal => (await api.get('/lab/metrics', { signal, timeout: 4900 })).data,
+    async (signal, headers) => (await api.get('/lab/metrics', { signal, headers, timeout: 4900 })).data,
     setMetrics, () => {}, () => {}
   ), []);
 
@@ -121,7 +121,7 @@ export default function LabView({ userRole, can, userId }) {
 
   useEffect(() => {
     if (section !== 'history') return undefined;
-    return startPolling(async signal => (await api.get('/lab/history', { signal, timeout: 4900 })).data.instances,
+    return startPolling(async (signal, headers) => (await api.get('/lab/history', { signal, headers, timeout: 4900 })).data.instances,
       rows => { setHistory(rows); setHistoryError(''); }, err => setHistoryError(errorText(err)), () => {});
   }, [section]);
 

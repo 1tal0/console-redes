@@ -4,6 +4,7 @@ import ServiceConfigPanel from './ServiceConfigPanel';
 import { Mail, Mails, Send, SendHorizontal, CloudSync, Reply, X } from 'lucide-react';
 import { formatDateTime } from '../utils/formatDate';
 import { useSessionOperations } from '../context/SessionOperationsContext';
+import { pushToast } from '../services/notifyBus';
 
 // Formata datas; evita exibir 1970 quando a mensagem não tem data
 const formatDate = (date) => formatDateTime(date);
@@ -62,6 +63,7 @@ function MailClient({ canSend, mailboxes }) {
   const [bodyText, setBodyText] = useState('');
   const [sending, setSending] = useState(false);
   const [statusMessage, setStatusMessage] = useState('');
+  const [composeError, setComposeError] = useState('');
 
   // 1. Login na Conta de E-mail (Dovecot IMAP)
   const handleLogin = async (e) => {
@@ -109,7 +111,7 @@ function MailClient({ canSend, mailboxes }) {
       });
       setMessages(res.data.messages || []);
     } catch (err) {
-      alert(err.response?.data?.error || 'Erro ao carregar mensagens da pasta.');
+      pushToast({ type: 'error', message: err.response?.data?.error || 'Erro ao carregar mensagens da pasta.' });
     } finally {
       setLoading(false);
     }
@@ -153,6 +155,7 @@ function MailClient({ canSend, mailboxes }) {
     setSubject(mail.subject.startsWith('Re:') ? mail.subject : `Re: ${mail.subject}`);
     setBodyText(`\n\n--- Em ${formatDate(mail.date)}, ${mail.from} escreveu:\n${quoted}`);
     setSelectedMail(null);
+    setComposeError('');
     setShowComposeModal(true);
   };
 
@@ -161,6 +164,7 @@ function MailClient({ canSend, mailboxes }) {
     e.preventDefault();
     setSending(true);
     setStatusMessage('');
+    setComposeError('');
 
     const opId = startOperation({
       modulo: 'E-mail',
@@ -192,7 +196,7 @@ function MailClient({ canSend, mailboxes }) {
     } catch (err) {
       const msg = err.response?.data?.error || 'Falha ao enviar e-mail via Postfix.';
       finishOperation(opId, { status: 'falha', detalhe: msg });
-      alert(msg);
+      setComposeError(msg);
     } finally {
       setSending(false);
     }
@@ -266,7 +270,8 @@ function MailClient({ canSend, mailboxes }) {
               setTo('');
               setSubject('');
               setBodyText('');
-              setShowComposeModal(true);
+              setComposeError('');
+    setShowComposeModal(true);
             }}
             className="inline-flex items-center justify-center gap-1.5 whitespace-nowrap min-h-11 md:min-h-0 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold px-4 py-2 rounded transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
           >
@@ -471,6 +476,11 @@ function MailClient({ canSend, mailboxes }) {
             {statusMessage && (
               <div className="p-2 bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs rounded text-center break-words">
                 {statusMessage}
+              </div>
+            )}
+            {composeError && (
+              <div role="alert" className="p-2 bg-red-500/10 border border-red-500/30 text-red-400 text-xs rounded text-center break-words">
+                {composeError}
               </div>
             )}
 

@@ -153,7 +153,7 @@ function FileOperations({ canUpload }) {
       finishOperation(opId, { status: 'concluido', detalhe: filename });
     } catch (err) {
       finishOperation(opId, { status: 'falha', detalhe: `Falha no download de ${filename}` });
-      alert('Erro ao realizar download via console FTP.');
+      setError(err.response?.data?.error || 'Erro ao realizar download via console FTP.');
     }
   };
 
@@ -163,7 +163,7 @@ function FileOperations({ canUpload }) {
       const res = await api.get(`/files/integrity/${encodeURIComponent(filename)}`);
       setIntegrityResult(res.data);
     } catch (err) {
-      alert('Erro ao verificar publicação e integridade.');
+      setError(err.response?.data?.error || 'Erro ao verificar publicação e integridade.');
     }
   };
 

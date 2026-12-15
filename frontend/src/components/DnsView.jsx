@@ -3,6 +3,9 @@ import { useServicePoll } from '../services/useServicePoll';
 import { configRequest } from '../services/configRequest';
 import api from '../services/api';
 import { formatDateTime } from '../utils/formatDate';
+import { useConfirmAction } from './ConfirmActionDialog';
+
+const DNS_CONSEQUENCE = 'O Console fará backup, validará as zonas e recarregará o BIND 9. Registros A da rede interna podem atualizar o PTR associado.';
 
 const FORWARD = 'empresa.test';
 const REVERSE = '100.168.192.in-addr.arpa';
@@ -62,6 +65,7 @@ export default function DnsView({ userRole }) {
   const [querying, setQuerying] = useState(false);
   const [older, setOlder] = useState(false);
   const { data, setData, loading, error: pollError, stale } = useServicePoll('/dns', refresh, textError, true);
+  const { confirm, dialog } = useConfirmAction();
   const admin = userRole === 'admin';
 
   function reload() {
@@ -82,8 +86,10 @@ export default function DnsView({ userRole }) {
     }
   }
 
+  // confirmation: { action, target, danger } — mesmo diálogo de Serviços, VMs, NTP e Configurações.
   async function change(method, body, confirmation, endpoint = '/dns') {
-    if (!admin || working || !window.confirm(`Servidor: ${data.server}\n\n${confirmation}\n\nO Console fará backup, validará as zonas e recarregará o BIND 9. Registros A da rede interna podem atualizar o PTR associado.`)) return;
+    if (!admin || working) return;
+    if (!(await confirm({ server: data.server, consequence: DNS_CONSEQUENCE, ...confirmation }))) return;
     setWorking(true);
     setError('');
     setNotice('');
@@ -127,7 +133,8 @@ export default function DnsView({ userRole }) {
     const { name, type, value, ttl, priority } = form;
     const record = { name, type, value, ttl: Number(ttl), ...(type === 'MX' && { priority: Number(priority) }) };
     const before = original ? `${original.name} ${original.type} ${original.value} → ` : '';
-    void change(original ? 'put' : 'post', { original, record }, `${before}${name} ${type} ${value} (TTL ${ttl}${type === 'MX' ? `, prioridade ${priority}` : ''}).`);
+    void change(original ? 'put' : 'post', { original, record }, { action: original ? 'Alterar registro' : 'Criar registro',
+      target: `${before}${name} ${type} ${value} (TTL ${ttl}${type === 'MX' ? `, prioridade ${priority}` : ''})` });
   }
 
   return (
@@ -173,7 +180,7 @@ export default function DnsView({ userRole }) {
                         setForm({ ...EMPTY, ...record, ttl: String(record.ttl), priority: String(record.priority ?? 10) });
                       }}>Editar</button>
                       <button type="button" className={BUTTON} disabled={busy} onClick={() =>
-                        void change('delete', { original: record }, `Excluir ${record.name} ${record.type} ${record.value}?`)}>Excluir</button>
+                        void change('delete', { original: record }, { action: 'Excluir registro', target: `${record.name} ${record.type} ${record.value}`, danger: true })}>Excluir</button>
                     </div> : '—'}</td>}
                   </tr>;
                 })}</tbody>
@@ -212,7 +219,7 @@ export default function DnsView({ userRole }) {
           {data.history.map(version => <div key={version.id} className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-700 pt-2 text-sm">
             <span>#{version.id} · {OPERATIONS[version.operation]} · {version.created_by} · {formatDateTime(version.created_at.replace(' ', 'T') + 'Z')} · {version.status === 'applied' ? `Serial ${version.forward_serial} / ${version.reverse_serial}` : ({ running: 'Em execução', unknown: 'Resultado desconhecido', failed: 'Falhou' })[version.status]}</span>
             {admin && version.status === 'applied' && <button type="button" className={BUTTON} disabled={busy} onClick={() =>
-              void change('post', { versionId: version.id }, `Restaurar o conteúdo das duas zonas salvo antes da operação #${version.id}?`, '/dns/restore')}>Restaurar estado anterior</button>}
+              void change('post', { versionId: version.id }, { action: 'Restaurar zonas', target: `Conteúdo das duas zonas salvo antes da operação #${version.id}`, danger: true }, '/dns/restore')}>Restaurar estado anterior</button>}
           </div>)}
           {data.nextBefore && <button type="button" className={BUTTON} disabled={busy} onClick={() => void earlier()}>Carregar versões anteriores</button>}
         </section>
@@ -221,6 +228,7 @@ export default function DnsView({ userRole }) {
           <pre className="max-h-64 overflow-auto whitespace-pre-wrap break-words text-xs text-slate-300">{data.logs?.join('\n') || 'Sem logs disponíveis.'}</pre>
         </details>
       </>}
+      {dialog}
     </div>
   );
 }

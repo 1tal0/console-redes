@@ -55,7 +55,7 @@ function ServiceDetail({ name, summary, can, userRole, stale }) {
   const [refresh, setRefresh] = useState(0);
   const { confirm, dialog } = useConfirmAction();
 
-  useEffect(() => startPolling(async signal => (await api.get(`/services/${name}`, { signal, timeout: 4900 })).data,
+  useEffect(() => startPolling(async (signal, headers) => (await api.get(`/services/${name}`, { signal, headers, timeout: 4900 })).data,
     setDetail, () => {}, () => {}), [name, refresh]);
 
   async function run(action, label) {
@@ -161,7 +161,7 @@ export default function ServicesView({ can, userRole }) {
   const [lastOk, setLastOk] = useState(null);
   const [selected, setSelected] = useState('apache2');
   const accept = useCallback(data => { setServices(data.services); setError(''); setLastOk(data.collectedAt); }, []);
-  useEffect(() => startPolling(async signal => (await api.get('/services', { signal, timeout: 4900 })).data,
+  useEffect(() => startPolling(async (signal, headers) => (await api.get('/services', { signal, headers, timeout: 4900 })).data,
     accept, err => setError(err.response?.data?.error || 'Sem resposta do console.'), setStale), [accept]);
 
   return (

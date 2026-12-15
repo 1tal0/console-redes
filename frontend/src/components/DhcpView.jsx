@@ -2,6 +2,9 @@ import React, { useState } from 'react';
 import { useServicePoll } from '../services/useServicePoll';
 import api from '../services/api';
 import { formatDateTime } from '../utils/formatDate';
+import { useConfirmAction } from './ConfirmActionDialog';
+
+const DHCP_CONSEQUENCE = 'O Console fará backup, validará o arquivo e reiniciará o Kea na interface interna. As concessões atuais podem permanecer válidas até a renovação.';
 
 const EMPTY = { 'hw-address': '', 'ip-address': '' };
 const SECTIONS = ['Concessões', 'Reservas estáticas', 'Configuração, logs e histórico'];
@@ -64,6 +67,7 @@ export default function DhcpView({ userRole }) {
   const { data: leases, error: leaseError, stale: leasesStale } = useServicePoll('/dhcp/leases', refresh, failure);
   const admin = userRole === 'admin';
   const busy = loading || working || older;
+  const { confirm, dialog } = useConfirmAction();
   const current = data?.configuration.Dhcp4;
   const subnet = current?.subnet4[0];
   const valid = validMac(form['hw-address']) && validIp(form['ip-address']);
@@ -74,8 +78,10 @@ export default function DhcpView({ userRole }) {
     setRefresh(id => id + 1);
   }
 
-  async function change(method, path, body, description) {
-    if (!admin || busy || !window.confirm(`${description}\n\nO Console fará backup, validará o arquivo e reiniciará o Kea na interface interna. As concessões atuais podem permanecer válidas até a renovação.`)) return;
+  // confirmation: { action, target, danger } — mesmo diálogo de Serviços, VMs, NTP e Configurações.
+  async function change(method, path, body, confirmation) {
+    if (!admin || busy) return;
+    if (!(await confirm({ server: 'Debian-Server (192.168.100.10) · Kea DHCPv4', consequence: DHCP_CONSEQUENCE, ...confirmation }))) return;
     setWorking(true);
     setError('');
     setNotice('');
@@ -158,7 +164,7 @@ export default function DhcpView({ userRole }) {
               {admin && <td className="space-x-2">
                 <button type="button" className={BUTTON} disabled={busy} onClick={() => { setOriginal(row); setForm(row); }}>Editar</button>
                 <button type="button" className={BUTTON} disabled={busy} onClick={() =>
-                  void change('delete', '/dhcp/reservations', { original: row }, `Excluir a reserva ${row['ip-address']}?`)}>Excluir</button>
+                  void change('delete', '/dhcp/reservations', { original: row }, { action: 'Excluir reserva', target: `${row['hw-address']} → ${row['ip-address']}`, danger: true })}>Excluir</button>
               </td>}
             </tr>)}</tbody>
           </table>
@@ -167,7 +173,7 @@ export default function DhcpView({ userRole }) {
         {admin ? <form className="space-y-2 border-t border-slate-700 pt-3" onSubmit={event => {
           event.preventDefault();
           if (valid) void change(original ? 'put' : 'post', '/dhcp/reservations', { original, reservation: form },
-            `${original ? 'Editar' : 'Criar'} reserva para ${form['hw-address']} com IPv4 ${form['ip-address']}?`);
+            { action: original ? 'Editar reserva' : 'Criar reserva', target: `${original ? `${original['hw-address']} → ${original['ip-address']} passa a ` : ''}${form['hw-address']} → ${form['ip-address']}` });
         }}>
           <h4 className="font-semibold">{original ? `Editar reserva ${original['ip-address']}` : 'Nova reserva'}</h4>
           <div className="flex flex-wrap items-end gap-3">
@@ -201,11 +207,12 @@ export default function DhcpView({ userRole }) {
           {data.history.map(version => <div key={version.id} className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-700 pt-2 text-sm">
             <span>#{version.id} · {OPERATIONS[version.operation]} · {version.created_by} · {formatDateTime(version.created_at.replace(' ', 'T') + 'Z')} · {version.status === 'applied' ? 'Aplicada' : 'Falhou'}</span>
             {admin && version.status === 'applied' && <button type="button" disabled={busy} className={BUTTON} onClick={() =>
-              void change('post', `/dhcp/restore/${version.id}`, null, `Restaurar a configuração anterior à operação #${version.id}?`)}>Restaurar estado anterior</button>}
+              void change('post', `/dhcp/restore/${version.id}`, null, { action: 'Restaurar configuração', target: `Estado anterior à operação #${version.id}`, danger: true })}>Restaurar estado anterior</button>}
           </div>)}
           {data.nextBefore && <button type="button" className={BUTTON} disabled={busy} onClick={() => void earlier()}>Carregar versões anteriores</button>}
         </section>
       </>}
+      {dialog}
     </div>
   );
 }

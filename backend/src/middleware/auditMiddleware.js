@@ -2,10 +2,15 @@ const { recordAuditEvent } = require('../services/auditService');
 const { SERVICES } = require('../services/serviceControlService');
 
 const SERVICE_ACTIONS = new Map([['start', 'Iniciar serviço'], ['stop', 'Parar serviço'], ['restart', 'Reiniciar serviço']]);
+// Leituras repetidas pelas telas (startPolling, sessão a cada 15 s, métricas a cada 5 s). A primeira carga e as
+// atualizações pedidas pelo usuário são auditadas normalmente (seção 7.3: ações iniciadas por usuários). As repetições
+// automáticas chegam com X-Console-Polling: 1 e só entram na trilha quando recusadas ou com falha. O cabeçalho só tem
+// efeito nas rotas GET marcadas abaixo; nunca em alterações, exportações, credenciais, logs ou auditoria.
+const POLLING_HEADER = 'x-console-polling';
 const ROUTES = [
-  ['GET', /^\/lab\/overview$/, 'Laboratório', 'Consultar laboratório'],
-  ['GET', /^\/lab\/history$/, 'Laboratório', 'Consultar histórico de VMs'],
-  ['GET', /^\/lab\/metrics$/, 'Laboratório', 'Consultar métricas medidas'],
+  ['GET', /^\/lab\/overview$/, 'Laboratório', 'Consultar laboratório', { quietWhenPolling: true }],
+  ['GET', /^\/lab\/history$/, 'Laboratório', 'Consultar histórico de VMs', { quietWhenPolling: true }],
+  ['GET', /^\/lab\/metrics$/, 'Laboratório', 'Consultar métricas medidas', { quietWhenPolling: true }],
   ['GET', /^\/lab\/tasks\/([^/]+)$/, 'Laboratório', 'Acompanhar tarefa'],
   ['GET', /^\/lab\/instances\/([^/]+)\/transitions$/, 'Laboratório', 'Consultar transições'],
   ['GET', /^\/lab\/instances\/([^/]+)\/connection$/, 'Laboratório', 'Obter dados de conexão'],
@@ -26,13 +31,13 @@ const ROUTES = [
   ['DELETE', /^\/ntp\/clients$/, 'NTP', 'Remover regra de cliente'],
   ['POST', /^\/ntp\/action$/, 'NTP', 'Executar ação operacional'],
   ['POST', /^\/ntp\/restore\/[^/]+$/, 'NTP', 'Restaurar configuração'],
-  ['GET', /^\/dhcp$/, 'DHCP', 'Consultar configuração'],
-  ['GET', /^\/dhcp\/leases$/, 'DHCP', 'Consultar concessões'],
+  ['GET', /^\/dhcp$/, 'DHCP', 'Consultar configuração', { quietWhenPolling: true }],
+  ['GET', /^\/dhcp\/leases$/, 'DHCP', 'Consultar concessões', { quietWhenPolling: true }],
   ['POST', /^\/dhcp\/reservations$/, 'DHCP', 'Criar reserva'],
   ['PUT', /^\/dhcp\/reservations$/, 'DHCP', 'Alterar reserva'],
   ['DELETE', /^\/dhcp\/reservations$/, 'DHCP', 'Excluir reserva'],
   ['POST', /^\/dhcp\/restore\/[^/]+$/, 'DHCP', 'Restaurar configuração'],
-  ['GET', /^\/dns$/, 'DNS', 'Consultar zonas'],
+  ['GET', /^\/dns$/, 'DNS', 'Consultar zonas', { quietWhenPolling: true }],
   ['GET', /^\/dns\/query$/, 'DNS', 'Testar resolução'],
   ['POST', /^\/dns$/, 'DNS', 'Criar registro'],
   ['PUT', /^\/dns$/, 'DNS', 'Alterar registro'],
@@ -40,12 +45,12 @@ const ROUTES = [
   ['POST', /^\/dns\/restore$/, 'DNS', 'Restaurar zonas'],
   ['POST', /^\/auth\/login$/, 'Sessão', 'Entrar'],
   ['POST', /^\/auth\/logout$/, 'Sessão', 'Sair'],
-  ['GET', /^\/auth\/me$/, 'Sessão', 'Consultar sessão'],
-  ['GET', /^\/metrics$/, 'Observabilidade', 'Coletar métricas'],
+  ['GET', /^\/auth\/me$/, 'Sessão', 'Consultar sessão', { quietWhenPolling: true }],
+  ['GET', /^\/metrics$/, 'Observabilidade', 'Coletar métricas', { quietWhenPolling: true }],
   ['POST', /^\/services\/[^/]+\/[^/]+$/, 'Serviços', 'Controlar serviço'],
-  ['GET', /^\/services$/, 'Serviços', 'Consultar estado e saúde dos serviços'],
-  ['GET', /^\/services\/[^/]+$/, 'Serviços', 'Consultar serviço'],
-  ['GET', /^\/operations$/, 'Serviços', 'Consultar operações'],
+  ['GET', /^\/services$/, 'Serviços', 'Consultar estado e saúde dos serviços', { quietWhenPolling: true }],
+  ['GET', /^\/services\/[^/]+$/, 'Serviços', 'Consultar serviço', { quietWhenPolling: true }],
+  ['GET', /^\/operations$/, 'Serviços', 'Consultar operações', { quietWhenPolling: true }],
   ['GET', /^\/operations\/[^/]+$/, 'Serviços', 'Acompanhar operação'],
   ['POST', /^\/operations\/[^/]+\/reconcile$/, 'Serviços', 'Reconciliar operação'],
   ['GET', /^\/configs\/postfix\/queue$/, 'Serviços', 'Consultar fila do Postfix'],
@@ -85,23 +90,28 @@ function describeRequest(method, path) {
     const match = pattern.exec(path.toLowerCase());
     if (!match) continue;
     if (options.onlyUnsuccessful) return { module, action: label, resource: 'chrony.service', onlyUnsuccessful: true };
-    if (module === 'Laboratório') {
-      return { module, action: label, resource: match[1] ? decodeSegment(path.split('/')[3]) : null };
-    }
-    if (module === 'DNS') return { module, action: label, resource: 'empresa.test / 100.168.192.in-addr.arpa' };
-    if (module === 'DHCP') return { module, action: label, resource: 'enp0s8 / 192.168.100.0/24' };
-    if (module === 'NTP') return { module, action: label, resource: 'chrony.service' };
-    if (module === 'Serviços') {
-      const [, scope, service, action] = path.split('/').map(decodeSegment);
-      return {
-        module,
-        action: scope.toLowerCase() === 'services' ? SERVICE_ACTIONS.get(action) || label : label,
-        resource: SERVICES.includes(service) ? service : null
-      };
-    }
-    return { module, action: label, resource: match[1] && `Usuário #${match[1].slice(0, 20)}` };
+    const described = describeMatch(module, label, match, path);
+    return options.quietWhenPolling ? { ...described, quietWhenPolling: true } : described;
   }
   return { module: 'API', action: 'Requisição sem ação catalogada' };
+}
+
+function describeMatch(module, label, match, path) {
+  if (module === 'Laboratório') {
+    return { module, action: label, resource: match[1] ? decodeSegment(path.split('/')[3]) : null };
+  }
+  if (module === 'DNS') return { module, action: label, resource: 'empresa.test / 100.168.192.in-addr.arpa' };
+  if (module === 'DHCP') return { module, action: label, resource: 'enp0s8 / 192.168.100.0/24' };
+  if (module === 'NTP') return { module, action: label, resource: 'chrony.service' };
+  if (module === 'Serviços') {
+    const [, scope, service, action] = path.split('/').map(decodeSegment);
+    return {
+      module,
+      action: scope.toLowerCase() === 'services' ? SERVICE_ACTIONS.get(action) || label : label,
+      resource: SERVICES.includes(service) ? service : null
+    };
+  }
+  return { module, action: label, resource: match[1] && `Usuário #${match[1].slice(0, 20)}` };
 }
 
 function classify(status, interrupted, partial) {
@@ -114,6 +124,7 @@ function classify(status, interrupted, partial) {
 function auditRequest(req, res, next) {
   if (req.method === 'OPTIONS') return next();
   const event = describeRequest(req.method, req.path.replace(/\/$/, ''));
+  const automatic = req.headers?.[POLLING_HEADER] === '1';
   const start = process.hrtime.bigint();
   const sourceIp = req.ip;
 
@@ -122,8 +133,8 @@ function auditRequest(req, res, next) {
     if (recorded) return;
     recorded = true;
     const outcome = classify(status, interrupted, res.locals.auditPartial);
-    const { onlyUnsuccessful, ...fields } = event;
-    if (onlyUnsuccessful && outcome === 'sucesso') return;
+    const { onlyUnsuccessful, quietWhenPolling, ...fields } = event;
+    if (outcome === 'sucesso' && (onlyUnsuccessful || (quietWhenPolling && automatic))) return;
     const actor = req.user;
     recordAuditEvent({
       ...fields,

@@ -16,8 +16,8 @@ export function useServicePoll(path, refresh, describeError, history = false) {
   const [error, setError] = useState('');
   const [stale, setStale] = useState(false);
   useEffect(() => startPolling(
-    async signal => {
-      const { data } = await api.get(path, { signal, timeout: 4900 });
+    async (signal, headers) => {
+      const { data } = await api.get(path, { signal, headers, timeout: 4900 });
       if (data.available === false) throw new Error('Concessões indisponíveis no Kea.');
       return data;
     },

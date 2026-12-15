@@ -5,11 +5,20 @@ Toda requisição à API passa por `correlation` → `auditRequest` (`backend/sr
 login, logout, consultas (inclusive polling), recusas (401/403 → “negado”), exportações (CSV do NTP), alterações
 e operações de serviços, DNS, DHCP, NTP, laboratório, usuários e auditoria.
 
-**Exceção:** a coleta automática da tela NTP (`GET /api/ntp/telemetry`, a cada ~5 s) só é gravada quando é recusada
-ou falha. A leitura bem-sucedida não entra na trilha, para não esconder as ações administrativas entre centenas de
-eventos. As demais operações NTP continuam sempre registradas: consulta de estado, fontes, regras de clientes, ações
-operacionais, restauração e exportação. Teste: `backend/test/audit-polling.test.js`. Tarefas assíncronas do laboratório
-registram eventos próprios (método `TAREFA`): solicitação, cada transição de estado, conclusão/falha e limpeza.
+**Leituras automáticas (seção 7.3: auditar ações *iniciadas por usuários*).** Abrir uma tela ou pedir atualização é
+consulta do usuário e é sempre registrada. As repetições automáticas das telas só entram na trilha quando são
+recusadas (401/403) ou falham:
+
+| Leitura automática | Rotas | Marcação |
+|---|---|---|
+| Ciclo de 5 s das telas (`startPolling`/`useServicePoll`), métricas do Observabilidade | `GET /metrics`, `/operations`, `/services`, `/services/:nome`, `/lab/overview`, `/lab/metrics`, `/lab/history`, `/dhcp`, `/dhcp/leases`, `/dns` | a primeira carga vai sem marcação; as repetições levam `X-Console-Polling: 1` |
+| Verificação da sessão (montagem, a cada 15 s e ao focar a janela) | `GET /auth/me` | sempre `X-Console-Polling: 1` (login e logout são auditados à parte) |
+| Telemetria da tela NTP | `GET /ntp/telemetry` | rota exclusiva do ciclo: o sucesso nunca é gravado |
+
+O cabeçalho só tem efeito nessas rotas GET. Alterações, exportações, auditoria, logs, usuários, acompanhamento de
+operação e dados de conexão das VMs são sempre registrados, com ou sem o cabeçalho. Teste:
+`backend/test/audit-polling.test.js`. Antes da mudança, cerca de 2 000 dos 2 316 eventos de 24 h (14–15/12) eram
+dessas leituras repetidas.
 
 | Campo | Coluna |
 |---|---|

@@ -13,7 +13,7 @@ import { Line } from 'react-chartjs-2';
 import api from '../services/api';
 import ServiceCards from './ServiceCards';
 import { formatDateTime, formatTime } from '../utils/formatDate';
-import { startPolling } from '../services/polling';
+import { POLLING_HEADERS, startPolling } from '../services/polling';
 
 ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Tooltip, Legend, Filler);
 
@@ -73,7 +73,7 @@ const PERSISTED_STATE = {
 function RecentOperations() {
   const [rows, setRows] = useState(null);
   const [error, setError] = useState('');
-  useEffect(() => startPolling(async signal => (await api.get('/operations', { params: { limit: 10 }, signal, timeout: 4900 })).data.operations,
+  useEffect(() => startPolling(async (signal, headers) => (await api.get('/operations', { params: { limit: 10 }, signal, headers, timeout: 4900 })).data.operations,
     data => { setRows(data); setError(''); },
     err => setError(err.response?.status === 403 ? 'Seu perfil não consulta operações.' : 'Sem resposta do console.'), () => {}), []);
   return (
@@ -107,11 +107,12 @@ export default function DashboardView() {
 
   const stale = lastSuccessAt != null && now - lastSuccessAt > STALE_AFTER_MS;
 
-  const fetchMetrics = useCallback(async () => {
+  // automatic=true só nas repetições do intervalo; a primeira carga é consulta do usuário e é auditada.
+  const fetchMetrics = useCallback(async (automatic = false) => {
     const requests = metricsRequests.current;
     const request = ++requests.started;
     try {
-      const res = await api.get('/metrics');
+      const res = await api.get('/metrics', automatic ? { headers: POLLING_HEADERS } : undefined);
       if (request <= requests.applied) return;
       requests.applied = request;
       const data = res.data;
@@ -142,7 +143,7 @@ export default function DashboardView() {
     const requests = metricsRequests.current;
     requests.mounted = true;
     fetchMetrics();
-    const poll = setInterval(fetchMetrics, 5000);
+    const poll = setInterval(() => fetchMetrics(true), 5000);
     const clock = setInterval(() => setNow(Date.now()), 1000);
     return () => {
       requests.mounted = false;

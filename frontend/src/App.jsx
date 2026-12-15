@@ -30,6 +30,7 @@ import DhcpView from './components/DhcpView';
 import NtpView from './components/NtpView';
 import LabView from './components/LabView';
 import api from './services/api';
+import { POLLING_HEADERS } from './services/polling';
 import { SessionOperationsProvider } from './context/SessionOperationsContext';
 import { pushToast, subscribeConnection } from './services/notifyBus';
 
@@ -121,7 +122,8 @@ export default function App() {
       if (!token || refreshing) return;
       refreshing = true;
       try {
-        const { data } = await api.get('/auth/me');
+        // Verificação automática da sessão (montagem, a cada 15 s e ao focar a janela): fora da trilha quando bem-sucedida.
+        const { data } = await api.get('/auth/me', { headers: POLLING_HEADERS });
         if (active && token === localStorage.getItem('console_n2_token')) {
           localStorage.setItem('console_n2_user', JSON.stringify(data.user));
           setUser(data.user);

@@ -17,8 +17,9 @@ test('coleta de telemetria NTP bem-sucedida não polui a auditoria; recusas, fal
   t.mock.method(auditService, 'recordAuditEvent', event => { recorded.push(event); });
   const { auditRequest } = require('../src/middleware/auditMiddleware');
 
-  function run(method, path, status) {
-    const req = { method, path, ip: '192.168.100.20', user: { id: 1, username: 'admin', role: 'admin' } };
+  function run(method, path, status, automatic = false) {
+    const req = { method, path, ip: '192.168.100.20', user: { id: 1, username: 'admin', role: 'admin' },
+      headers: automatic ? { 'x-console-polling': '1' } : {} };
     const res = Object.assign(new EventEmitter(), { locals: {}, statusCode: status, writableFinished: true, headersSent: true });
     auditRequest(req, res, () => {});
     res.emit('finish');
@@ -45,4 +46,25 @@ test('coleta de telemetria NTP bem-sucedida não polui a auditoria; recusas, fal
     ['Remover regra de cliente', 'sucesso'],
     ['Executar ação operacional', 'sucesso']
   ]);
+
+  // Leituras repetidas das telas: a primeira carga (sem cabeçalho) é consulta do usuário e é auditada; a repetição
+  // automática bem-sucedida não; recusas e falhas automáticas continuam registradas.
+  const polled = ['/auth/me', '/metrics', '/operations', '/services', '/services/vsftpd', '/lab/overview', '/lab/metrics',
+    '/lab/history', '/dhcp', '/dhcp/leases', '/dns'];
+  for (const path of polled) {
+    recorded.length = 0;
+    run('GET', path, 200);
+    run('GET', path, 200, true);
+    run('GET', path, 403, true);
+    run('GET', path, 500, true);
+    assert.deepEqual(recorded.map(e => [e.outcome, e.httpStatus]), [['sucesso', 200], ['negado', 403], ['falha', 500]], path);
+    assert.ok(recorded.every(e => !('quietWhenPolling' in e)), path);
+  }
+
+  // O cabeçalho não esconde nada fora da lista: alterações, exportações, auditoria, logs e credenciais de VM.
+  recorded.length = 0;
+  for (const [method, path] of [['POST', '/dns'], ['PUT', '/dhcp/reservations'], ['POST', '/services/vsftpd/restart'],
+    ['POST', '/ntp/export'], ['GET', '/audit'], ['GET', '/logs'], ['GET', '/lab/instances/abc/connection'],
+    ['GET', '/operations/42'], ['GET', '/users']]) run(method, path, 200, true);
+  assert.equal(recorded.length, 9);
 });
