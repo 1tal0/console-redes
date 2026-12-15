@@ -42,6 +42,47 @@ Legenda: **Corrigido** = código/documento entregue e verificado por teste autom
 | NV-07 | Validado no ambiente | 3de43e6 | [T-BASE](evidencias/base/README.md) | FTP, site, travessia, configurações, serviços, restrição por caixa (13/12) e correio pelo console: envio SMTP, recebimento IMAP e cópia em Enviados (14/12) |
 | NV-08 | Validado no ambiente | d19c7ed, 3de43e6 | [segurança](evidencias/seguranca/README.md#nv-08--agente-autenticado-1552-utc) | 401 sem token/token errado, falha TLS sem CA, 403 de origem não autorizada (13/12) |
 
+## Auditoria técnica final de 15/12/2026
+
+Numeração própria desta auditoria (A15-PEND-xxx), independente da tabela acima.
+
+| ID | Situação | Commit | Evidência | Observação |
+|---|---|---|---|---|
+| A15-PEND-001 | **Corrigido e validado em cópia isolada — aplicação em produção pendente** | (não commitado) | [pend-001](evidencias/implantacao/pend-001/README.md) | Ver detalhamento abaixo |
+
+### A15-PEND-001: atualização e reversão seguras (seções 9.4 e 9.5, p.11–12)
+- **Problema corrigido:** a atualização e a reversão documentadas usavam `provisionar-conta-tecnica.sh --aplicar --migrar`,
+  que copiava o banco do checkout sobre `/var/lib/console-n2/database.sqlite`, com risco de perder usuários, sessões,
+  operações, instâncias e auditoria. O procedimento seguro realmente usado (`/home/italo/n2-atualizar.sh`) não estava
+  versionado.
+- **Arquivos:**
+  - novos: `infra/atualizar-console.sh`, `infra/console-n2-banco.sh` e `tests/e2e/pend-001-atualizacao-isolada.sh`;
+  - alterados: `infra/provisionar-conta-tecnica.sh` (o `--migrar` recusa com código 3 quando já existe banco de produção,
+    e só aceita a substituição excepcional com `--substituir-banco-existente --confirmo-perda-de-dados`, backup prévio e
+    validação da origem; segredos existentes nunca são sobrescritos) e `docs/implantacao.md` (instalação, atualização,
+    backup, reversão de código, restauração explícita do banco, compatibilidade do esquema, NV-06 e versões reais);
+  - evidência: `docs/evidencias/implantacao/pend-001/`.
+- **Procedimento atualizado:**
+  - atualização: `git archive` do commit, com build feito antes da parada;
+  - backup `.backup` com `integrity_check` e contagens conferidas;
+  - troca do código sem tocar o banco;
+  - saúde HTTPS, com volta automática apenas do código em caso de falha;
+  - conferência de preservação (contagens e impressões SHA-256 de usuários e eventos);
+  - NV-06 e arquivo `/opt/console-n2/VERSAO`;
+  - remoção do acesso SSH temporário só com opção explícita;
+  - a reversão restaura somente o código; restaurar o banco é um comando separado, com confirmação de perda de dados.
+- **Resultados (cópia isolada no Debian, sem sudo, 15/12/2026):** 32 verificações, 0 falhas.
+  - Atualização: usuários 6 → 6 e auditoria 19 245 → 19 246, com as impressões de usuários e eventos antigos iguais.
+  - `--migrar`: recusado nos quatro casos de recusa; o banco ficou intacto.
+  - Backup: restaurado em ambiente isolado com impressões iguais às do original.
+  - Reversão de código: a versão anterior funciona sobre o banco já migrado.
+- **Limitações restantes:**
+  - falta a execução em produção, que exige commit, `sudo` e o procedimento da evidência;
+  - as instâncias do laboratório não foram exercitadas, porque o banco de origem é anterior a essas tabelas;
+  - a trava do `--migrar` foi testada com `unshare -r`, sem root real.
+- **Situação:** não concluída. Passa a "Validado no ambiente" quando a atualização em produção registrar
+  `verificacao.txt` sem falhas e a simulação do `--migrar` recusar com código 3.
+
 ## Criação da tag (após as validações reais)
 ```bash
 git status --short                 # vazio

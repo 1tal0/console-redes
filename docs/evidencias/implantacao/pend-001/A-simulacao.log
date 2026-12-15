@@ -1,0 +1,19 @@
+
+== 1. Conferências
+origem: /home/italo/cn2-pend001-origem  commit: b8e1fe6840f60eb8a92efc251fb5db3e58febea3  tag: -
+versão implantada atual: sem arquivo VERSAO
+-- banco (serviço ativo, só leitura):
+integridade=ok
+journal_mode=delete
+usuarios=6
+auditoria=19245
+auditoria_max_id=19245
+instancias=0
+
+(simulação) Nada foi alterado. A execução real faria:
+  - preparar /home/italo/cn2-pend001-gGOz0n/opt.novo-<data> com 'git archive b8e1fe6840f60eb8a92efc251fb5db3e58febea3' (sem banco, segredos, uploads ou arquivos não versionados),
+    reaproveitar node_modules, npm ci se o lockfile mudar e build do frontend — com o serviço ainda ativo;
+  - parar console-n2, retratar o banco e gravar backup consistente (.backup + integrity_check) e tar de /home/italo/cn2-pend001-gGOz0n/opt
+    em /home/italo/cn2-pend001-gGOz0n/backups/pre-<commit>-<data>;
+  - trocar o diretório de código, iniciar, testar a saúde e conferir a preservação do banco (o banco não é copiado);
+  - em falha de saúde, voltar automaticamente só o código anterior (o banco nunca é restaurado automaticamente).

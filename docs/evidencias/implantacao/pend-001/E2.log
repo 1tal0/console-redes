@@ -1,0 +1,26 @@
+
+== Restauração do BANCO a partir de /home/italo/cn2-pend001-gGOz0n/backups/pre-b8e1fe6-20261215150358
+-- banco atual:
+integridade=ok
+journal_mode=delete
+usuarios=6
+auditoria=19249
+auditoria_max_id=19249
+instancias=0
+-- backup:
+integridade=ok
+journal_mode=delete
+usuarios=6
+auditoria=19245
+auditoria_max_id=19245
+instancias=0
+Serão descartados 4 eventos de auditoria posteriores ao backup, além de usuários, sessões, versões,
+operações e instâncias gravados depois dele. Um backup do banco atual é feito antes.
+-- banco restaurado:
+integridade=ok
+journal_mode=delete
+usuarios=6
+auditoria=19246
+auditoria_max_id=19246
+instancias=0
+Banco restaurado. O banco substituído está em /home/italo/cn2-pend001-gGOz0n/backups/pre-restauracao-20261215150824/database.sqlite (restaurável pelo mesmo comando).

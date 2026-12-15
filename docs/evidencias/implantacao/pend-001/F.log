@@ -1,0 +1,30 @@
+
+== Reversão SOMENTE do código para o backup /home/italo/cn2-pend001-gGOz0n/backups/pre-b8e1fe6-20261215150358
+versão atual:   commit=b8e1fe6840f60eb8a92efc251fb5db3e58febea3
+versão destino: sem VERSAO (anterior a este script)
+-- banco atual (permanece em uso):
+integridade=ok
+journal_mode=delete
+usuarios=6
+auditoria=19247
+auditoria_max_id=19247
+instancias=0
+integridade=ok
+journal_mode=delete
+usuarios=6
+auditoria=19247
+auditoria_max_id=19247
+instancias=0
+verificação de preservação do banco (2026-12-15T18:09:11Z)
+ok      integridade depois = ok
+ok      usuários: 6 → 6 (iguais)
+ok      impressão dos usuários inalterada
+ok      auditoria: 19247 → 19248 (não diminui)
+ok      MAX(id) da auditoria: 19247 → 19248 (não diminui)
+ok      eventos com id <= 19247: mesma quantidade
+ok      impressão dos eventos com id <= 19247 inalterada
+ok      instâncias do laboratório: 0 → 0 (iguais)
+
+Código revertido. O banco NÃO foi restaurado: as migrações são aditivas (CREATE TABLE/ALTER ADD COLUMN) e a
+versão anterior ignora tabelas e colunas novas. Restaurar o banco é outra operação: --restaurar-banco.
+Para desfazer esta reversão: --reverter-codigo /home/italo/cn2-pend001-gGOz0n/backups/reversao-20261215150831

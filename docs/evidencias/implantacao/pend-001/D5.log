@@ -1,0 +1,53 @@
+ATENÇÃO: substituição excepcional do banco de produção autorizada pelas opções explícitas.
+-- produção:
+integridade=ok
+journal_mode=delete
+usuarios=6
+auditoria=19248
+auditoria_max_id=19248
+instancias=0
+-- origem:
+integridade=ok
+journal_mode=delete
+usuarios=6
+auditoria=19244
+auditoria_max_id=19244
+instancias=0
+==> Conta técnica console-n2 (sistema, sem shell, fora do grupo sudo)
+    (simulação) usermod -aG systemd-journal,adm console-n2
+==> Diretórios: código somente leitura, dados e configuração privados
+    (simulação) install -d -o root -g root -m 0755 /home/italo/cn2-pend001-gGOz0n/opt
+    (simulação) install -d -o console-n2 -g console-n2 -m 0750 /home/italo/cn2-pend001-gGOz0n/dados /home/italo/cn2-pend001-gGOz0n/dados/uploads
+    (simulação) install -d -o root -g console-n2 -m 0750 /home/italo/cn2-pend001-gGOz0n/conf /home/italo/cn2-pend001-gGOz0n/conf/tls /home/italo/cn2-pend001-gGOz0n/conf/ssh
+==> Sudoers mínimo (validado antes de instalar)
+visudo: /etc/sudo.conf is owned by uid 65534, should be 0
+/tmp/tmp.UVQEhgYiu6: parsed OK
+    (simulação) install -d -m 0700 /home/italo/cn2-pend001-gGOz0n/backup-conta
+    (simulação) cp -a /etc/sudoers.d/console-n2 /home/italo/cn2-pend001-gGOz0n/backup-conta/sudoers.console-n2
+    (simulação) install -o root -g root -m 0440 /tmp/tmp.UVQEhgYiu6 /etc/sudoers.d/console-n2
+==> Migração a partir de /home/italo/cn2-pend001-gGOz0n/origem-com-banco (o serviço é parado durante a cópia)
+    (simulação) systemctl stop console-n2
+    (simulação) install -d -m 0700 /home/italo/cn2-pend001-gGOz0n/backup-conta
+    (simulação) banco_backup /home/italo/cn2-pend001-gGOz0n/dados/database.sqlite /home/italo/cn2-pend001-gGOz0n/backup-conta/database-producao-anterior.sqlite
+    (simulação) banco_backup /home/italo/cn2-pend001-gGOz0n/origem-com-banco/backend/src/database/database.sqlite /home/italo/cn2-pend001-gGOz0n/backup-conta/database.sqlite
+    (simulação) install -o console-n2 -g console-n2 -m 0640 /home/italo/cn2-pend001-gGOz0n/backup-conta/database.sqlite /home/italo/cn2-pend001-gGOz0n/dados/database.sqlite
+    (simulação) rm -f /home/italo/cn2-pend001-gGOz0n/dados/database.sqlite-journal /home/italo/cn2-pend001-gGOz0n/dados/database.sqlite-wal /home/italo/cn2-pend001-gGOz0n/dados/database.sqlite-shm
+    (simulação) cp -a /etc/systemd/system/console-n2.service /home/italo/cn2-pend001-gGOz0n/backup-conta/
+    (simulação) find /home/italo/cn2-pend001-gGOz0n/opt -mindepth 1 -maxdepth 1 -exec rm -rf {} +
+    (simulação) bash -c tar -C '/home/italo/cn2-pend001-gGOz0n/origem-com-banco' --exclude=node_modules --exclude=./backend/.env --exclude=./backend/keys     --exclude='./backend/src/database/database.sqlite*' --exclude=./backend/uploads --exclude=./frontend/dist -cf - . | tar -C '/home/italo/cn2-pend001-gGOz0n/opt' -xf -
+    (simulação) chown -R root:root /home/italo/cn2-pend001-gGOz0n/opt
+    (simulação) chmod -R go-w /home/italo/cn2-pend001-gGOz0n/opt
+    (simulação) bash -c cd '/home/italo/cn2-pend001-gGOz0n/opt/backend' && npm ci --omit=dev --no-audit --no-fund
+    (simulação) bash -c cd '/home/italo/cn2-pend001-gGOz0n/opt/frontend' && npm ci --no-audit --no-fund && npm run build
+    (simulação) install -o root -g console-n2 -m 0640 /home/italo/.local/share/console-n2/tls/painel.key /home/italo/cn2-pend001-gGOz0n/conf/tls/painel.key
+    (simulação) install -o root -g console-n2 -m 0640 /home/italo/.local/share/console-n2/tls/painel.crt /home/italo/cn2-pend001-gGOz0n/conf/tls/painel.crt
+    (simulação) install -o root -g console-n2 -m 0640 /home/italo/.local/share/console-n2/tls/ca.crt /home/italo/cn2-pend001-gGOz0n/conf/tls/ca.crt
+==> Ajuste os caminhos em /home/italo/cn2-pend001-gGOz0n/conf/backend.env (CONSOLE_TLS_KEY/CERT em /home/italo/cn2-pend001-gGOz0n/conf/tls, SSH_IDENTITY_FILE em /home/italo/cn2-pend001-gGOz0n/conf/ssh)
+==> Unidade systemd
+    (simulação) install -o root -g root -m 0644 /home/italo/cn2-pend001-origem/infra/console-n2.service /etc/systemd/system/console-n2.service
+    (simulação) systemctl daemon-reload
+==> Verificação (NV-05 / PEND-011)
+    id console-n2:            uid=997(console-n2) gid=984(console-n2) groups=984(console-n2),4(adm),999(systemd-journal)
+    id italo:             uid=1000(italo) gid=1000(italo) groups=1000(italo),27(sudo),100(users),121(_kea),122(bind)
+    /etc/sudoers.d:       console-n2 console-n2-dhcp console-n2-dns console-n2-ntp console-redes n2-hostnamectl README 
+Backup (se houver): /home/italo/cn2-pend001-gGOz0n/backup-conta

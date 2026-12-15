@@ -1,0 +1,57 @@
+
+== 1. Conferências
+origem: /home/italo/cn2-pend001-origem  commit: b8e1fe6840f60eb8a92efc251fb5db3e58febea3  tag: -
+versão implantada atual: sem arquivo VERSAO
+-- banco (serviço ativo, só leitura):
+integridade=ok
+journal_mode=delete
+usuarios=6
+auditoria=19245
+auditoria_max_id=19245
+instancias=0
+log: /home/italo/cn2-pend001-gGOz0n/backups/pre-b8e1fe6-20261215150358/atualizacao.log  commit: b8e1fe6840f60eb8a92efc251fb5db3e58febea3  tag: -
+
+== 2. Preparação do novo código (serviço ainda ativo)
+instalando dependências (npm ci)
+npm WARN deprecated prebuild-install@7.1.3: No longer maintained. Please contact the author of the relevant native addon; alternatives are available.
+
+added 217 packages in 48s
+
+added 87 packages in 18s
+[plugin builtin:vite-reporter] 
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+
+== 3. Parada, retrato e backup do banco e do código
+integridade=ok
+journal_mode=delete
+usuarios=6
+auditoria=19245
+auditoria_max_id=19245
+instancias=0
+backup: /home/italo/cn2-pend001-gGOz0n/backups/pre-b8e1fe6-20261215150358 (banco íntegro, mesmas contagens; código anterior em opt-console-n2.tar)
+
+== 4. Troca do código (o banco permanece onde está)
+
+== 5. Início e saúde
+serviço ativo e /api/health respondeu
+
+== 6. Preservação do banco
+verificação de preservação do banco (2026-12-15T18:06:22Z)
+ok      integridade depois = ok
+ok      usuários: 6 → 6 (iguais)
+ok      impressão dos usuários inalterada
+ok      auditoria: 19245 → 19246 (não diminui)
+ok      MAX(id) da auditoria: 19245 → 19246 (não diminui)
+ok      eventos com id <= 19245: mesma quantidade
+ok      impressão dos eventos com id <= 19245 inalterada
+ok      instâncias do laboratório: 0 → 0 (iguais)
+
+== 7. Código implantado = commit (NV-06)
+NV-06: código implantado igual ao commit b8e1fe6840f60eb8a92efc251fb5db3e58febea3
+
+== Concluído
+versão: b8e1fe6840f60eb8a92efc251fb5db3e58febea3 (tag -); backup: /home/italo/cn2-pend001-gGOz0n/backups/pre-b8e1fe6-20261215150358
+reverter só o código: sudo bash infra/atualizar-console.sh --reverter-codigo /home/italo/cn2-pend001-gGOz0n/backups/pre-b8e1fe6-20261215150358

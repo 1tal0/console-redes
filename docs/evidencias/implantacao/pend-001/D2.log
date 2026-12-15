@@ -1,0 +1,4 @@
+RECUSADO: já existe um banco de produção em /home/italo/cn2-pend001-gGOz0n/dados/database.sqlite.
+  --migrar não substitui banco existente (usuários, sessões, operações, instâncias e auditoria seriam perdidos).
+  Atualização: sudo bash infra/atualizar-console.sh   (docs/implantacao.md, seção 5).
+  Substituição excepcional: --substituir-banco-existente --confirmo-perda-de-dados.

@@ -1,0 +1,68 @@
+PEND-001 — verificação isolada 2026-12-15T18:03:15Z em Debian-Server, usuário italo
+nova versão: b8e1fe6840f60eb8a92efc251fb5db3e58febea3 (/home/italo/cn2-pend001-origem); código atual copiado de /opt/console-n2 (67cb1b7)
+
+== 0. Versão atual (cópia de produção) em execução sobre a cópia do banco
+  [ok]     backend atual responde em 127.0.0.1:13443
+  banco inicial: integridade=ok journal_mode=delete usuarios=6 auditoria=19245 auditoria_max_id=19245 instancias=0 
+
+== A. Simulação não altera nada
+  [ok]     --simular termina com 0 (rc=0)
+  [ok]     --simular não altera o código implantado
+  [ok]     --simular não cria backup
+
+== B. Atualização real (cópia isolada)
+  [ok]     atualização termina com 0 (rc=0)
+  [ok]     backup criado com SHA256SUMS válido
+  [ok]     backup do banco íntegro
+  [ok]     verificação de preservação sem falhas
+  [ok]     NV-06: código igual ao commit
+  [ok]     VERSAO registra o commit
+  [ok]     serviço saudável após a atualização
+  antes:  integridade=ok journal_mode=delete usuarios=6 auditoria=19245 auditoria_max_id=19245 instancias=0 
+  depois: integridade=ok journal_mode=delete usuarios=6 auditoria=19246 auditoria_max_id=19246 instancias=0 
+  | verificação de preservação do banco (2026-12-15T18:06:22Z)
+  | ok      integridade depois = ok
+  | ok      usuários: 6 → 6 (iguais)
+  | ok      impressão dos usuários inalterada
+  | ok      auditoria: 19245 → 19246 (não diminui)
+  | ok      MAX(id) da auditoria: 19245 → 19246 (não diminui)
+  | ok      eventos com id <= 19245: mesma quantidade
+  | ok      impressão dos eventos com id <= 19245 inalterada
+  | ok      instâncias do laboratório: 0 → 0 (iguais)
+
+== C. Segunda atualização (mesmo commit): idempotente e preserva o banco
+  [ok]     segunda atualização termina com 0 (rc=0)
+  [ok]     preservação sem falhas
+
+== D. Trava do --migrar (uid 0 só no namespace: unshare -r; nada do sistema é alterado)
+  [ok]     --migrar (simulação) recusa com banco existente (rc=3, esperado 3)
+  [ok]     --aplicar --migrar recusa antes de qualquer alteração (rc=3)
+  [ok]     só --substituir-banco-existente, sem a confirmação, também recusa (rc=3)
+  [ok]     substituição excepcional recusa banco de origem inválido (rc=3)
+  [ok]     substituição excepcional em simulação: planeja backup da produção antes de copiar
+  [ok]     banco da cópia isolada intacto após os cinco testes do --migrar
+  [ok]     nenhum backup-conta criado pelas recusas
+  | RECUSADO: já existe um banco de produção em /home/italo/cn2-pend001-gGOz0n/dados/database.sqlite.
+  |   --migrar não substitui banco existente (usuários, sessões, operações, instâncias e auditoria seriam perdidos).
+  |   Atualização: sudo bash infra/atualizar-console.sh   (docs/implantacao.md, seção 5).
+
+== E. Restauração explícita do backup B1 (ambiente isolado)
+  [ok]     sem --confirmo-perda-de-dados-posteriores: recusa (rc=1)
+  [ok]     banco não muda na recusa
+  [ok]     restauração confirmada termina com 0 (rc=0)
+  [ok]     banco substituído guardado antes (íntegro)
+  [ok]     banco restaurado íntegro
+  [ok]     usuários restaurados = backup (impressão)
+  [ok]     eventos id <= 19245 restaurados = backup (impressão)
+  [ok]     serviço saudável com o banco restaurado
+  restaurado: integridade=ok journal_mode=delete usuarios=6 auditoria=19247 auditoria_max_id=19247 instancias=0 
+
+== F. Reversão SOMENTE do código para o backup B1 (versão anterior), banco preservado
+  [ok]     reversão termina com 0 (rc=0)
+  [ok]     código voltou ao original de /opt/console-n2
+  [ok]     preservação do banco sem falhas na reversão
+  [ok]     versão anterior roda sobre o banco já migrado (compatibilidade)
+  depois da reversão: integridade=ok journal_mode=delete usuarios=6 auditoria=19249 auditoria_max_id=19249 instancias=0 
+
+RESULTADO: 0 falha(s). Diretório de trabalho: /home/italo/cn2-pend001-gGOz0n
+  inicializações do backend isolado: 6; EADDRINUSE: 0
