@@ -48,8 +48,7 @@
 | F. Reversão só do código | código idêntico ao original de `/opt`; banco preservado; a versão anterior roda sobre o banco já migrado (compatibilidade do esquema) |
 
 ## Limitações desta verificação
-- **Sem execução na produção:** exige `sudo` e o commit desta correção no checkout do Debian. O procedimento está na
-  seção "Aplicação em produção" abaixo.
+- **Produção:** aplicada depois desta verificação; ver [producao.md](producao.md) (instâncias 12 → 12).
 - **Laboratório não exercitado:** o banco de origem é anterior às tabelas do laboratório, então "instâncias" é 0 antes
   e depois. A tabela foi criada pela migração na primeira inicialização. A conferência das instâncias reais acontece na
   execução em produção, que registra as contagens antes e depois.
@@ -58,7 +57,7 @@
 - **Trava do `--migrar` só em `unshare -r`:** foi testada com uid 0 apenas no namespace e caminhos isolados (`CN2_*`).
   Em produção, a simulação `sudo bash infra/provisionar-conta-tecnica.sh --migrar` deve mostrar a mesma recusa (código 3).
 
-## Aplicação em produção (pendente: exige sudo e o commit desta correção)
+## Aplicação em produção: executada em 15/12/2026 ([producao.md](producao.md))
 ```bash
 # Debian / italo — depois do commit e do push autorizados
 cd /home/italo/console-redes && git pull && git status --short          # vazio

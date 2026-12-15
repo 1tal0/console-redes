@@ -48,7 +48,7 @@ Numeração própria desta auditoria (A15-PEND-xxx), independente da tabela acim
 
 | ID | Situação | Commit | Evidência | Observação |
 |---|---|---|---|---|
-| A15-PEND-001 | **Corrigido e validado em cópia isolada — aplicação em produção pendente** | (não commitado) | [pend-001](evidencias/implantacao/pend-001/README.md) | Ver detalhamento abaixo |
+| A15-PEND-001 | **Corrigido e validado no ambiente** | 5e8c3d0 | [isolada](evidencias/implantacao/pend-001/README.md); [produção](evidencias/implantacao/pend-001/producao.md) | Produção atualizada para 5e8c3d0 em 15/12 sem perda de dados |
 
 ### A15-PEND-001: atualização e reversão seguras (seções 9.4 e 9.5, p.11–12)
 - **Problema corrigido:** a atualização e a reversão documentadas usavam `provisionar-conta-tecnica.sh --aplicar --migrar`,
@@ -76,12 +76,18 @@ Numeração própria desta auditoria (A15-PEND-xxx), independente da tabela acim
   - `--migrar`: recusado nos quatro casos de recusa; o banco ficou intacto.
   - Backup: restaurado em ambiente isolado com impressões iguais às do original.
   - Reversão de código: a versão anterior funciona sobre o banco já migrado.
+- **Produção (15/12/2026, 15:18–15:19 UTC−3):**
+  - `--migrar` recusou com rc=3;
+  - a atualização para `5e8c3d0` preservou o banco: usuários 10 → 10 e auditoria 22 934 → 22 935 com impressões
+    iguais, instâncias 12 → 12, integridade ok;
+  - NV-06 "igual ao commit", `VERSAO` gravado e HTTPS 200 no Ubuntu
+    ([evidência](evidencias/implantacao/pend-001/producao.md)).
 - **Limitações restantes:**
-  - falta a execução em produção, que exige commit, `sudo` e o procedimento da evidência;
-  - as instâncias do laboratório não foram exercitadas, porque o banco de origem é anterior a essas tabelas;
-  - a trava do `--migrar` foi testada com `unshare -r`, sem root real.
-- **Situação:** não concluída. Passa a "Validado no ambiente" quando a atualização em produção registrar
-  `verificacao.txt` sem falhas e a simulação do `--migrar` recusar com código 3.
+  - a trava do `--migrar` só foi exercida na recusa (simulação em produção e `unshare -r` na cópia isolada); a
+    substituição excepcional foi exercida só em simulação;
+  - a restauração do banco e a reversão de código foram exercidas na cópia isolada, não em produção (de propósito:
+    não há motivo para restaurar).
+- **Situação:** concluída.
 
 ## Criação da tag (após as validações reais)
 ```bash
