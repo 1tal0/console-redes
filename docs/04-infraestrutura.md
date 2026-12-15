@@ -61,6 +61,38 @@ flowchart LR
 | Ubuntu → clones | TCP 3389 | Sessão RDP do usuário |
 | Clientes → Debian | UDP 67/68, UDP/TCP 53, UDP 123 | DHCP, DNS, NTP |
 | Ubuntu → Debian | TCP 80/21/25/143/22 | Serviços da base (sem TLS, isolados na rede `lab`) |
+| Host → Debian | TCP 22 (192.168.56.10) | SSH administrativo por chave (único serviço do Debian na host-only) |
+
+## Exposição por interface do Debian (PEND-002, conferida em 15/12/2026)
+Fluxos legados sem TLS ficam só na rede interna `lab` (seção 7.1 e observação da p.5). A restrição é feita pelo
+endereço de escuta de cada serviço, sem firewall: depois dela, a host-only só expõe o SSH, e nenhuma regra adicional
+de nftables é necessária (`/etc/nftables.conf` permanece sem regras).
+
+| Serviço | Protocolo/porta | Escuta | Origem autorizada | Justificativa |
+|---|---|---|---|---|
+| Painel e API | TCP 3443 (HTTPS) | 192.168.100.10 | rede `lab` (Ubuntu) | administração, com TLS |
+| Apache (site) | TCP 80 (HTTP, sem TLS) | **192.168.100.10** (`Listen 192.168.100.10:80`) | rede `lab` | site e arquivos publicados pelo FTP; sonda de saúde/latência do backend |
+| vsftpd | TCP 21 (sem TLS) | 192.168.100.10 | rede `lab` | FTP da base (o backend é o cliente) |
+| Postfix | TCP 25 (sem TLS) | 192.168.100.10, 127.0.0.1 | rede `lab` | SMTP da base |
+| Dovecot | TCP 143 (sem TLS) | 192.168.100.10, 127.0.0.1 | rede `lab` | IMAP da base |
+| BIND | UDP/TCP 53 | 192.168.100.10, 127.0.0.1 e endereços IPv6 | `allow-query`/`allow-recursion` = 127.0.0.1 e 192.168.100.0/24 | consultas por IPv6 ou de outras redes recebem REFUSED (conferido) |
+| Kea | UDP 67 | 192.168.100.10 (enp0s8) | rede `lab` | DHCP só na rede interna |
+| Chrony | UDP 123 | 192.168.100.10 | `allow 192.168.100.0/24` | NTP para o Ubuntu e os clones |
+| OpenSSH | TCP 22 | todas | host (192.168.56.1) e rede `lab` | canal administrativo por chave; não restringido para não bloquear o único acesso remoto |
+| avahi-daemon | UDP 5353 (mDNS) | todas | — | serviço padrão do sistema, sem dados do projeto; fora do escopo do console |
+| cupsd, rndc | TCP 631, 953 | 127.0.0.1/::1 | local | não expostos |
+| Samba (smbd/nmbd) | TCP 139/445, UDP 137/138 | **desativado** | — | não usado pelo console (compartilhamento de 17/09, anterior ao projeto); pacotes e `/srv/samba` preservados |
+
+Procedimento reproduzível (Debian / administrador, com o console da VM disponível):
+`sudo bash infra/isolar-servicos-legados.sh --simular` e depois `--aplicar --desativar-samba`. O script grava
+backup em `/var/backups/console-n2/isolamento-<data>/`, troca `Listen 80` por `Listen 192.168.100.10:80`, cria o drop-in
+`/etc/systemd/system/apache2.service.d/console-n2-rede.conf` (After/Wants=`network-online.target`), roda
+`apache2ctl configtest`, reinicia, confere a escuta e o HTTP 200 do site, restaura o arquivo anterior em qualquer
+falha e, com a opção explícita, desativa `smbd`, `nmbd` e `samba-ad-dc`. As instruções de reversão são impressas ao final.
+
+Redirecionamentos NAT do VirtualBox: nenhum. Os residuais de testes antigos (`aceite-api` 127.0.0.1:40301→3000 e
+`aceite-ui` 127.0.0.1:45173→5173 no Debian; `aceite-cliente` 127.0.0.1:40302 no Ubuntu) foram removidos em
+15/12/2026 com `VBoxManage controlvm <vm> natpf<n> delete <regra>`. Os adaptadores NAT e host-only foram mantidos.
 
 ## Dependências entre serviços
 DHCP entrega DNS .10 → resolução `*.empresa.test` → Apache/FTP/correio por nome. Clones dependem de Kea (IP) e do

@@ -66,7 +66,8 @@ Reais: `tests/e2e/`. Plano e resultados: [docs/testes.md](docs/testes.md).
 - Um único host físico; ≈ 2,5 GiB livres com Debian e Ubuntu ligados → **um** desktop ativo por vez; não
   demonstra capacidade para uma turma nem alta disponibilidade.
 - O agente roda como tarefa agendada na sessão do usuário dono das VMs (o VirtualBox é por usuário).
-- Serviços legados sem TLS (FTP, SMTP, IMAP, HTTP do site) ficam restritos à rede interna `lab`.
+- Serviços legados sem TLS (FTP, SMTP, IMAP, HTTP do site) escutam só em 192.168.100.10, na rede interna `lab`; na
+  rede administrativa host-only, o Debian expõe apenas o SSH ([exposição por interface](docs/04-infraestrutura.md#exposição-por-interface-do-debian-pend-002-conferida-em-15122026)).
 - A trilha de auditoria não é inviolável para o administrador do sistema ou do banco.
 - Itens ainda dependentes de execução no ambiente real (T-VDI-01/03/04 reais, medições do laboratório, experimento
   NTP com carga, conta técnica aplicada no Debian, registro do professor anexado) estão listados em

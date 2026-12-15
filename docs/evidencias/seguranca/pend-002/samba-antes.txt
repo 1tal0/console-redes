@@ -1,0 +1,3 @@
+smbd enabled active
+nmbd enabled active
+samba-ad-dc enabled inactive
