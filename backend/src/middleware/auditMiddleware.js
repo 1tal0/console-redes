@@ -47,6 +47,7 @@ const ROUTES = [
   ['POST', /^\/auth\/logout$/, 'Sessão', 'Sair'],
   ['GET', /^\/auth\/me$/, 'Sessão', 'Consultar sessão', { quietWhenPolling: true }],
   ['GET', /^\/metrics$/, 'Observabilidade', 'Coletar métricas', { quietWhenPolling: true }],
+  ['GET', /^\/servers$/, 'Observabilidade', 'Consultar servidores', { quietWhenPolling: true }],
   ['POST', /^\/services\/[^/]+\/[^/]+$/, 'Serviços', 'Controlar serviço'],
   ['GET', /^\/services$/, 'Serviços', 'Consultar estado e saúde dos serviços', { quietWhenPolling: true }],
   ['GET', /^\/services\/[^/]+$/, 'Serviços', 'Consultar serviço', { quietWhenPolling: true }],

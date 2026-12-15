@@ -3,6 +3,7 @@ import {
   Menu,
   X,
   LayoutDashboard,
+  Server,
   Folder,
   Mail,
   Terminal,
@@ -18,6 +19,7 @@ import {
 } from 'lucide-react';
 import LoginView from './components/LoginView';
 import DashboardView from './components/DashboardView';
+import ServersView from './components/ServersView';
 import FtpView from './components/FtpView';
 import MailView from './components/MailView';
 import SshView from './components/SshView';
@@ -38,6 +40,7 @@ const HOME_PATH = '/observabilidade';
 
 const PAGES = [
   { path: HOME_PATH, label: 'Observabilidade', icon: LayoutDashboard, View: DashboardView },
+  { path: '/servidores', label: 'Servidores', icon: Server, View: ServersView },
   {
     path: '/servicos', label: 'Gestão de Serviços', icon: Settings, View: ServicesView,
     allowed: ({ role, permissions = [] }) => role === 'admin' ||

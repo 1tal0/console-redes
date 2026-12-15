@@ -49,7 +49,7 @@ test('coleta de telemetria NTP bem-sucedida não polui a auditoria; recusas, fal
 
   // Leituras repetidas das telas: a primeira carga (sem cabeçalho) é consulta do usuário e é auditada; a repetição
   // automática bem-sucedida não; recusas e falhas automáticas continuam registradas.
-  const polled = ['/auth/me', '/metrics', '/operations', '/services', '/services/vsftpd', '/lab/overview', '/lab/metrics',
+  const polled = ['/auth/me', '/metrics', '/servers', '/operations', '/services', '/services/vsftpd', '/lab/overview', '/lab/metrics',
     '/lab/history', '/dhcp', '/dhcp/leases', '/dns'];
   for (const path of polled) {
     recorded.length = 0;

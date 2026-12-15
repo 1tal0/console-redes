@@ -189,7 +189,7 @@ function createLabService(options = {}) {
   const iso = () => new Date(now()).toISOString();
   const profiles = new Map(catalog.profiles.map(profile => [profile.id, profile]));
   const image = catalog.images[0];
-  let agentStatus = { online: null, error: null, since: null, checkedAt: null, inventory: null };
+  let agentStatus = { online: null, error: null, since: null, checkedAt: null, lastOkAt: null, inventory: null };
   let schema;
   let timer;
   let ticking = false;
@@ -702,7 +702,7 @@ function createLabService(options = {}) {
     try {
       const inventory = await callAgent('/api/agent/inventory', { timeoutMs: 8000 });
       if (agentStatus.online !== true) agentStatus.since = iso();
-      agentStatus = { ...agentStatus, online: true, error: null, checkedAt: iso(), inventory };
+      agentStatus = { ...agentStatus, online: true, error: null, checkedAt: iso(), lastOkAt: iso(), inventory };
       return inventory;
     } catch (error) {
       if (agentStatus.online !== false) agentStatus.since = iso();
@@ -955,7 +955,16 @@ function createLabService(options = {}) {
 
   return {
     ensureSchema, requestInstance, enqueue, tick, start, stop, overview, history, transitions, task, connection,
-    metrics, getQuota, setQuota, config, catalog, _agentStatus: () => agentStatus
+    metrics, getQuota, setQuota, config, catalog, _agentStatus: () => agentStatus,
+    // Resumo para a página Servidores (todos os perfis): sem mensagem de erro, inventário de VMs nem credenciais.
+    agentSummary: () => {
+      const host = agentStatus.inventory?.host || {};
+      return {
+        online: agentStatus.online, since: agentStatus.since, checkedAt: agentStatus.checkedAt, lastOkAt: agentStatus.lastOkAt,
+        hostname: host.hostname || null, platform: host.platform || null, vboxVersion: host.vboxVersion || null,
+        agentVersion: host.agentVersion || null
+      };
+    }
   };
 }
 
