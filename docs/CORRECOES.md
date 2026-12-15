@@ -51,6 +51,7 @@ Numeração própria desta auditoria (A15-PEND-xxx), independente da tabela acim
 | A15-PEND-001 | **Corrigido e validado no ambiente** | 5e8c3d0 | [isolada](evidencias/implantacao/pend-001/README.md); [produção](evidencias/implantacao/pend-001/producao.md) | Produção atualizada para 5e8c3d0 em 15/12 sem perda de dados |
 | A15-PEND-002 | **Corrigido e validado no ambiente** | (este commit) | [pend-002](evidencias/seguranca/pend-002/README.md) | Apache só em 192.168.100.10:80; Samba desativado (autorizado); NAT residual removido; host-only só com SSH |
 | A15-PEND-003 | **Corrigido e validado no ambiente** | 736504e | [servidores](evidencias/console-servidores/README.md) | Página /servidores para os três perfis; GET /api/servers só leitura; implantado e conferido com login real |
+| A15-PEND-004 | **Corrigido e validado no ambiente** | bf9fcfc | [pend-004](evidencias/laboratorio/pend-004/README.md) | Log JSONL do agente com rotação; /api/lab/logs com regra de proprietário; aba Logs; ciclo real com VM descartável correlacionado à auditoria |
 
 ### A15-PEND-001: atualização e reversão seguras (seções 9.4 e 9.5, p.11–12)
 - **Problema corrigido:** a atualização e a reversão documentadas usavam `provisionar-conta-tecnica.sh --aplicar --migrar`,
@@ -130,6 +131,25 @@ Numeração própria desta auditoria (A15-PEND-xxx), independente da tabela acim
   - auditoria com `correlation_id`, sem as repetições automáticas.
 - **Limitação:** a aparência e o teclado no navegador não foram operados pelo assistente (conferência manual sugerida na
   evidência).
+- **Situação:** concluída.
+
+### A15-PEND-004: logs operacionais do laboratório (seções 8.3.1 item 4 e 8.5)
+- **Problema corrigido:** o agente só registrava inicializações e erros 5xx; o módulo Laboratório não tinha log de execução.
+- **Arquivos:**
+  - novos: `vdi-agent/opLog.js`, `frontend/src/components/LabLogsPanel.jsx` e `backend/test/lab-logs.test.js`;
+  - alterados: `vdi-agent/agent.js` (2.1.0), `vdi-agent/server.js`, `vdi-agent/.env.example`, `backend/src/services/labService.js`
+    (contexto nas chamadas e `agentLogs`), `labController.js`, `labRoutes.js`, `auditMiddleware.js`, `LabView.jsx`,
+    `docs/laboratorio/agente.md` e `docs/07-api.md`.
+- **Validação real:**
+  - VM descartável `LAB-UADMIN-A91EC5`: provisionar, desligar, ligar e excluir, com 7 registros de execução
+    correlacionados pelo `operationId` e pela mesma correlação da auditoria;
+  - recusas 403/401 registradas sem segredos;
+  - filtros, paginação e entradas inválidas (400) conferidos pelo painel;
+  - operador e leitor sem `lab.read`: 403; sem token: 401.
+- **Limitações:**
+  - o escopo por proprietário e a rotação foram comprovados só pelo teste automatizado (as contas fictícias não têm
+    `lab.read`, e há um único dia de log real);
+  - os relógios do Debian e do Ubuntu estavam atrasados em 3 h 44 min (registrado à parte).
 - **Situação:** concluída.
 
 ## Criação da tag (após as validações reais)
