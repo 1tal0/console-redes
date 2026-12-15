@@ -1,0 +1,11 @@
+
+Total TX        : 32
+Total RX        : 31
+Total valid RX  : 31
+200 OK
+2026-12-15T16:41:18Z
+^* 192.168.100.10                2   8   360   287  +2300us[+2349us] +/-   15ms
+Remote address  : 192.168.100.10 (C0A8640A)
+Total TX        : 36
+Total RX        : 31
+Total valid RX  : 31

@@ -1,6 +1,6 @@
 # Sincronização de tempo com Chrony
 
-Escopo das seções 8.4 e 8.5. Categoria exclusiva: sincronização de tempo. Registre a opção com o professor e anexe a validação à entrega. O Debian fornece NTP ao Ubuntu no segmento interno. O painel administra o Chrony do Debian e observa os contadores de clientes. A configuração e o tracking do cliente são verificados no próprio Ubuntu.
+Escopo das seções 8.4 e 8.5. Categoria exclusiva: sincronização de tempo (registro em [servico-exclusivo.md](servico-exclusivo.md)). O Debian fornece NTP ao Ubuntu no segmento interno. O painel administra o Chrony do Debian e observa os contadores de clientes. A configuração e o tracking do cliente são verificados no próprio Ubuntu.
 
 ## Implantação
 
@@ -26,16 +26,41 @@ sudo systemctl restart chrony.service
 sudo visudo -f /etc/sudoers.d/console-n2
 ```
 
-No editor do sudoers, acrescente para a conta do backend:
+As permissões do backend vêm de `infra/console-n2.sudoers`, instalado em `/etc/sudoers.d/console-n2` por
+`infra/provisionar-conta-tecnica.sh`. A conta técnica `console-n2` recebe apenas:
 
 ```sudoers
-italo ALL=(root) NOPASSWD: /usr/local/sbin/console-redes-ntp "", \
-    /usr/bin/chronyc -n clients, /usr/bin/chronyc -a makestep, \
-    /usr/bin/chronyc -a burst 4/4, /usr/bin/chronyc -a offline, \
-    /usr/bin/chronyc -a online, /usr/bin/journalctl -u chrony.service -n 30 --no-pager
+Cmnd_Alias CN2_CHRONY = /usr/bin/chronyc -n clients, /usr/bin/chronyc -a makestep, /usr/bin/chronyc -a burst 4/4,                         /usr/bin/chronyc -a offline, /usr/bin/chronyc -a online,                         /usr/bin/journalctl -u chrony.service -n 30 --no-pager
 ```
 
-Valide com `sudo visudo -c` e reinicie o backend. Os backups do arquivo principal ficam em `/var/backups/console-redes/ntp`. A restauração pelo painel recupera o estado anterior à operação selecionada.
+O auxiliar `/usr/local/sbin/console-redes-ntp` está em `CN2_HELPERS`. A tela NTP permite editar fontes
+`server/pool` e regras `allow/deny`, estas restritas a sub-redes contidas em 192.168.100.0/24.
+
+Valide com `sudo visudo -c` e reinicie o backend (`systemctl restart console-n2`). Os backups do arquivo principal ficam em `/var/backups/console-redes/ntp`. A restauração pelo painel recupera o estado anterior à operação selecionada.
+
+## Conferência do serviço (seção 12.3) — comandos e resultado esperado
+
+Executar no sistema indicado. Os comandos conferem o estado e não substituem a operação pelo console.
+
+| Onde | Comando | Resultado esperado |
+|---|---|---|
+| Debian | `systemctl show chrony -p ActiveState -p SubState -p UnitFileState` | `active`, `running`, `enabled` |
+| Debian | `systemctl is-active systemd-timesyncd ntp ntpsec` | todos `inactive`: um só serviço de tempo |
+| Debian | `ss -ulnp \| grep ':123 '` | escuta só em `192.168.100.10:123` (`bindaddress`) |
+| Debian | `grep -nE '^(server\|pool\|allow\|deny\|local\|bindaddress)' /etc/chrony/chrony.conf` | fontes externas, `allow 192.168.100.0/24`, `bindaddress 192.168.100.10` e, no cenário com contingência, `local stratum 10` |
+| Debian | `sudo chronyd -p -f /etc/chrony/chrony.conf >/dev/null && echo ok` | `ok` (configuração válida) |
+| Debian | `chronyc -n tracking` | `Leap status: Normal`; stratum 2–4 com fonte externa; `System time` em frações de ms |
+| Debian | `chronyc -n sources` | uma fonte externa com `^*`, alcance `377` |
+| Debian | `sudo chronyc -n clients` | `192.168.100.20` com consultas crescentes e `Drop` 0 |
+| Debian | `sudo journalctl -u chrony.service -n 30 --no-pager` | `Selected source …`; nenhum erro de configuração |
+| Debian | `sha256sum /usr/local/sbin/console-redes-ntp infra/console-redes-ntp` | hashes iguais (auxiliar implantado = repositório) |
+| Ubuntu | `grep -nE '^(server\|pool\|sourcedir\|confdir)' /etc/chrony/chrony.conf` | só `server 192.168.100.10 iburst prefer`; sem `sourcedir`/`confdir`, para que a seleção seja atribuível ao Debian |
+| Ubuntu | `chronyc -n sources` | `^* 192.168.100.10` |
+| Ubuntu | `chronyc -n tracking` | `Reference ID … (192.168.100.10)`, stratum = Debian + 1, `Leap status: Normal` |
+| Ubuntu | `sudo chronyc -n ntpdata 192.168.100.10` | `Total RX` cresce com `Total TX`. Com uma regra `deny` para o Ubuntu, `TX` cresce e `RX` não ([evidência](evidencias/ntp-clientes/README.md)) |
+
+Conferido no ambiente em 15/12/2026: [gestão de clientes](evidencias/ntp-clientes/README.md),
+[experimento com carga](evidencias/ntp-carga/README.md).
 
 ## Experimento
 

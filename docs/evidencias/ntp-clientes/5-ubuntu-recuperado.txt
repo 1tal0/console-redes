@@ -1,0 +1,11 @@
+
+200 OK
+2026-12-15T16:42:34Z
+^* 192.168.100.10                3   6    17    18   +521us[ +836us] +/-  293ms
+Total TX        : 40
+Total RX        : 35
+Total valid RX  : 35
+Reference ID    : C0A8640A (192.168.100.10)
+Stratum         : 4
+System time     : 0.000001030 seconds slow of NTP time
+Leap status     : Normal

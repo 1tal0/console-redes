@@ -31,8 +31,8 @@ automatizado/manual), **Implementado — validar no ambiente** (código pronto; 
 | RF-VDI-06 | Estados mínimos, transições e reconciliação após reinício (8.3.1 item 8) | M | T-VDI-03 (automatizado + roteiro real) | Implementado — validar (T-VDI-03 real) |
 | RF-VDI-07 | Autorização por proprietário e perfil (8.3, p.7) | M | T-VDI-04 | Implementado |
 | RF-VDI-08 | Medições: prontidão, CPU/RAM/disco do host, perfis distintos (8.3.1 item 10) | M | [medições](evidencias/laboratorio/medicoes.md) | Pendente de execução |
-| RF-NTP-01 | Fontes e clientes, ações, versões, auditoria (8.4 item 6, p.9) | M | Evidências `prioridade-2/ntp-*`, regras allow/deny | Implementado |
-| RF-NTP-02 | Experimento: hipótese, carga controlada, métricas, comparação e limites (8.5, p.10) | M | [experimento](ntp/experimento.md) | Parcial (fase sem carga executada; fase com carga pendente) |
+| RF-NTP-01 | Fontes e clientes, ações, versões, auditoria (8.4 item 6, p.9) | M | Fontes: `finalizacao/etapa-1/chrony-painel.json`; clientes (allow/deny → efeito no Ubuntu): [ntp-clientes](evidencias/ntp-clientes/README.md) | Implementado e validado (15/12) |
+| RF-NTP-02 | Experimento: hipótese, carga controlada, métricas, comparação e limites (8.5, p.10) | M | [experimento](ntp/experimento.md), [ntp-carga](evidencias/ntp-carga/README.md) | Executado (cenários A–E, 13/12); H1 rejeitada parcialmente (RTT p95) |
 
 ## Não funcionais
 

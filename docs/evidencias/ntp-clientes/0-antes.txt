@@ -1,0 +1,6 @@
+
+2026-12-15T16:39:37Z
+^* 192.168.100.10                2   8   377   186  +2300us[+2349us] +/-   15ms
+Reference ID    : C0A8640A (192.168.100.10)
+Stratum         : 3
+Leap status     : Normal

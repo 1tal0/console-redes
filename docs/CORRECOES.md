@@ -22,7 +22,7 @@ Legenda: **Corrigido** = código/documento entregue e verificado por teste autom
 | PEND-014 | Corrigido | 8f8f1cd, 562a8ef, 0091e9e | `service-poll.test.mjs` + inspeção | Laboratório, Serviços e NTP marcam dados desatualizados após 15 s |
 | PEND-015 | Corrigido | 0091e9e | inspeção | Resumo/Operações/Configurações/Logs para os 5 serviços (padrão ARIA de abas) |
 | PEND-016 | Corrigido e validado no ambiente | 3568b59, 7b12d52 | [T-BASE](evidencias/base/README.md) | 1ª tentativa revelou leitura transitória após `reload` (corrigido em 7b12d52); 2ª aprovada com nova conexão SSH |
-| PEND-017 | Corrigido e validado no ambiente | a48bd30, 6a11312, 4cf22ca, 4771c77 | [experimento](ntp/experimento.md); [evidências](evidencias/ntp-carga/README.md) | Cenários A–E executados em 13/12/2026; H1 rejeitada parcialmente (p95 de 7–18 ms > 5 ms) |
+| PEND-017 | Corrigido e validado no ambiente | a48bd30, 6a11312, 4cf22ca, 4771c77 | [experimento](ntp/experimento.md); [carga](evidencias/ntp-carga/README.md); [clientes](evidencias/ntp-clientes/README.md) | Cenários A–E (13/12), H1 rejeitada parcialmente (p95 7–18 ms > 5 ms); allow/deny pelo painel com efeito no Ubuntu (15/12) |
 | PEND-018 | Medido no ambiente | 4cf22ca, 8fa1590 | [medições](evidencias/laboratorio/medicoes.md) | micro 103 s, power 89 s; CPU/RAM do host e da VM; sessão RDP real com tarefa no desktop (14/12) |
 | PEND-019 | Corrigido | 4ce9cdc, 0e68e4d | [política](laboratorio/politica-dados.md) | Descartável, aviso antes da validade, exclusão controlada, logout não apaga |
 | PEND-020 | Corrigido | este commit | [README](../README.md) | Hash da tag a registrar quando criada |
