@@ -98,12 +98,12 @@ function createAgentClient(originUrl, token, { allowHttp = false, pinSha256 = pr
   const pin = pinSha256 ? pinSha256.replace(/:/g, '').toUpperCase() : null;
   const transport = origin.protocol === 'https:' ? require('node:https') : require('node:http');
   const tls = require('node:tls');
-  return function callAgent(endpoint, { method = 'GET', body, timeoutMs = 15000 } = {}) {
+  return function callAgent(endpoint, { method = 'GET', body, timeoutMs = 15000, headers: extra = {} } = {}) {
     return new Promise((resolve, reject) => {
       const payload = body ? JSON.stringify(body) : null;
       const request = transport.request(new URL(endpoint, origin.origin), {
         method,
-        headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        headers: { 'Content-Type': 'application/json', ...extra, ...(token ? { Authorization: `Bearer ${token}` } : {}),
           ...(payload ? { 'Content-Length': Buffer.byteLength(payload) } : {}) },
         ...(origin.protocol === 'https:' ? {
           minVersion: 'TLSv1.2',
@@ -187,6 +187,11 @@ function createLabService(options = {}) {
   const listLeases = options.listLeases || (async () => (await require('./dhcpService').listLeases()).leases || []);
   const now = options.now || (() => Date.now());
   const iso = () => new Date(now()).toISOString();
+  // Contexto só para o log operacional do agente (A15-PEND-004): operação, correlação e motivo da chamada.
+  const ctx = (task, purpose, operationId = task?.operation_id) => ({ headers: {
+    ...(operationId ? { 'X-Lab-Operation-Id': operationId } : {}),
+    ...(task?.correlation_id ? { 'X-Correlation-Id': task.correlation_id } : {}),
+    'X-Lab-Purpose': purpose } });
   const profiles = new Map(catalog.profiles.map(profile => [profile.id, profile]));
   const image = catalog.images[0];
   let agentStatus = { online: null, error: null, since: null, checkedAt: null, lastOkAt: null, inventory: null };
@@ -426,10 +431,10 @@ function createLabService(options = {}) {
   async function failProvision(task, instance, message) {
     let cleanup = 'nenhum recurso parcial no host';
     try {
-      const found = await callAgent(`/api/agent/operations/${task.operation_id}`);
+      const found = await callAgent(`/api/agent/operations/${task.operation_id}`, ctx(task, 'limpeza-parcial'));
       if (found.found) {
         await callAgent(`/api/agent/vms/${encodeURIComponent(found.vm.name)}/delete`, {
-          method: 'POST', timeoutMs: 200000, body: { owner: owner(instance), operationId: task.operation_id }
+          method: 'POST', timeoutMs: 200000, body: { owner: owner(instance), operationId: task.operation_id }, ...ctx(task, 'limpeza-parcial')
         });
         cleanup = `clone parcial ${found.vm.name} removido`;
       }
@@ -476,7 +481,7 @@ function createLabService(options = {}) {
       await transition(instance, 'CREATING', { reason: 'Clonagem iniciada.', correlationId: task.correlation_id });
     }
     if (task.step === 'cloning') {
-      const vm = await callAgent('/api/agent/vms', { method: 'POST', timeoutMs: 620000, body: {
+      const vm = await callAgent('/api/agent/vms', { method: 'POST', timeoutMs: 620000, ...ctx(task, 'provisionar'), body: {
         operationId: task.operation_id, instanceName: instance.name, baseImage: instance.image_id, owner: owner(instance)
       } });
       await run('UPDATE lab_instances SET uuid = ?, mac = ? WHERE id = ?', [vm.uuid, vm.macAddress1, instance.id]);
@@ -484,7 +489,7 @@ function createLabService(options = {}) {
       await setStep(task, 'configuring');
     }
     if (task.step === 'configuring') {
-      const vm = await callAgent(`/api/agent/vms/${encodeURIComponent(instance.name)}/configure`, { method: 'POST', timeoutMs: 60000, body: {
+      const vm = await callAgent(`/api/agent/vms/${encodeURIComponent(instance.name)}/configure`, { method: 'POST', timeoutMs: 60000, ...ctx(task, 'provisionar'), body: {
         operationId: task.operation_id, owner: owner(instance), cpus: instance.vcpu, memoryMb: instance.ram_mb,
         hostname: instance.hostname, username: instance.guest_user, password: decryptSecret(instance.credential_enc)
       } });
@@ -497,7 +502,7 @@ function createLabService(options = {}) {
         await transition(instance, 'STARTING', { reason: 'Inicialização headless solicitada.', correlationId: task.correlation_id });
       }
       await callAgent(`/api/agent/vms/${encodeURIComponent(instance.name)}/start`, { method: 'POST', timeoutMs: 130000,
-        body: { uuid: instance.uuid, owner: owner(instance) } });
+        body: { uuid: instance.uuid, owner: owner(instance) }, ...ctx(task, 'provisionar') });
       await setStep(task, 'probing');
     }
     if (task.step === 'probing') await probeReadiness(task, instance);
@@ -508,7 +513,7 @@ function createLabService(options = {}) {
     let status;
     try {
       status = await callAgent(`/api/agent/vms/${encodeURIComponent(instance.name)}/status`, {
-        method: 'POST', timeoutMs: 15000, body: { uuid: instance.uuid, owner: owner(instance) } });
+        method: 'POST', timeoutMs: 15000, body: { uuid: instance.uuid, owner: owner(instance) }, ...ctx(task, 'prontidao') });
     } catch (error) {
       // Durante o boot a consulta pode falhar de forma transitória: aguarda até o limite de prontidão.
       const elapsed = (now() - Date.parse(task.step_started_at || task.created_at)) / 1000;
@@ -551,12 +556,12 @@ function createLabService(options = {}) {
       await setStep(task, 'starting');
       await transition(instance, 'STARTING', { actor: task.actor_username, reason: 'Início solicitado.', correlationId: task.correlation_id });
       await callAgent(`/api/agent/vms/${encodeURIComponent(instance.name)}/start`, { method: 'POST', timeoutMs: 130000,
-        body: { uuid: instance.uuid, owner: owner(instance) } });
+        body: { uuid: instance.uuid, owner: owner(instance) }, ...ctx(task, 'iniciar') });
       await setStep(task, 'probing');
     }
     if (task.step === 'starting') {
       await callAgent(`/api/agent/vms/${encodeURIComponent(instance.name)}/start`, { method: 'POST', timeoutMs: 130000,
-        body: { uuid: instance.uuid, owner: owner(instance) } });
+        body: { uuid: instance.uuid, owner: owner(instance) }, ...ctx(task, 'iniciar') });
       await setStep(task, 'probing');
     }
     if (task.step === 'probing') await probeReadiness(task, instance);
@@ -566,11 +571,11 @@ function createLabService(options = {}) {
     if (task.step === 'requested') {
       await setStep(task, 'acpi');
       await callAgent(`/api/agent/vms/${encodeURIComponent(instance.name)}/stop`, { method: 'POST', timeoutMs: 30000,
-        body: { uuid: instance.uuid, owner: owner(instance), mode: 'acpi' } });
+        body: { uuid: instance.uuid, owner: owner(instance), mode: 'acpi' }, ...ctx(task, 'desligar') });
     }
     // O ACPI depende do convidado: confirma pelo estado real antes de concluir.
     const status = await callAgent(`/api/agent/vms/${encodeURIComponent(instance.name)}/status`, { method: 'POST', timeoutMs: 15000,
-      body: { uuid: instance.uuid, owner: owner(instance) } });
+      body: { uuid: instance.uuid, owner: owner(instance) }, ...ctx(task, 'desligar') });
     if (['poweroff', 'aborted', 'saved'].includes(status.state)) {
       await setReservation(instance.id, ['reserved', 'committed'], 'released');
       await transition(instance, 'STOPPED', { actor: task.actor_username, reason: 'Desligamento confirmado no VirtualBox.',
@@ -594,7 +599,7 @@ function createLabService(options = {}) {
     let deleted = false;
     try {
       const body = instance.uuid ? { uuid: instance.uuid, owner: owner(instance) } : { owner: owner(instance), operationId: await provisionOperation(instance.id) };
-      await callAgent(`/api/agent/vms/${encodeURIComponent(instance.name)}/delete`, { method: 'POST', timeoutMs: 200000, body });
+      await callAgent(`/api/agent/vms/${encodeURIComponent(instance.name)}/delete`, { method: 'POST', timeoutMs: 200000, body, ...ctx(task, 'excluir') });
       deleted = true;
     } catch (error) {
       if (error.kind === 'http' && error.agentStatus === 404) deleted = true; // já não existe no host
@@ -620,7 +625,7 @@ function createLabService(options = {}) {
       await transition(instance, 'UNKNOWN', { reason: task.error || 'Tarefa interrompida; consultando o host.', correlationId: task.correlation_id });
     }
     if (task.type === 'provision') {
-      const lookup = await callAgent(`/api/agent/operations/${task.operation_id}?name=${encodeURIComponent(instance.name)}`);
+      const lookup = await callAgent(`/api/agent/operations/${task.operation_id}?name=${encodeURIComponent(instance.name)}`, ctx(task, 'reconciliar'));
       if (lookup.inProgress) return;
       if (!lookup.found) {
         if (task.attempts < 2 && STEP_ORDER.indexOf(task.step) <= STEP_ORDER.indexOf('cloning')) {
@@ -640,7 +645,8 @@ function createLabService(options = {}) {
       return;
     }
     if (task.type === 'delete') {
-      const lookup = await callAgent(`/api/agent/operations/${await provisionOperation(instance.id)}`);
+      const provisionOp = await provisionOperation(instance.id);
+      const lookup = await callAgent(`/api/agent/operations/${provisionOp}`, ctx(task, 'reconciliar', provisionOp));
       if (!lookup.found) {
         await updateTask(task, { state: 'running', step: 'deleting' });
         if (instance.state !== 'DELETING') await transition(instance, 'DELETING', { reason: 'Reconciliação.', correlationId: task.correlation_id });
@@ -655,7 +661,7 @@ function createLabService(options = {}) {
     }
     // start/stop: o estado real decide.
     const status = await callAgent(`/api/agent/vms/${encodeURIComponent(instance.name)}/status`, { method: 'POST',
-      body: { uuid: instance.uuid, owner: owner(instance) } });
+      body: { uuid: instance.uuid, owner: owner(instance) }, ...ctx(task, 'reconciliar') });
     if (task.type === 'start') {
       await updateTask(task, { state: 'running', step: status.state === 'running' ? 'probing' : 'starting', step_started_at: iso() });
       if (instance.state !== 'STARTING') await transition(instance, 'STARTING', { reason: 'Reconciliação.', correlationId: task.correlation_id });
@@ -777,7 +783,7 @@ function createLabService(options = {}) {
       if (row && task && row.owner_username === vm.owner && TERMINAL_STATES.includes(row.state)) {
         try {
           await callAgent(`/api/agent/vms/${encodeURIComponent(vm.name)}/delete`, { method: 'POST', timeoutMs: 200000,
-            body: { owner: vm.owner, operationId: vm.operationId } });
+            body: { owner: vm.owner, operationId: vm.operationId }, ...ctx(task, 'limpeza-parcial', vm.operationId) });
           audit({ actor: 'SYSTEM', action: 'Remover recurso parcial de operação encerrada', resource: vm.name,
             reason: `Operação ${vm.operationId}; instância em ${row.state}.`, correlationId: task.correlation_id });
         } catch (error) {
@@ -859,6 +865,83 @@ function createLabService(options = {}) {
       instances: rows.map(row => publicInstance(row, byInstance.get(row.id))),
       collectedAt: iso()
     };
+  }
+
+  // Log operacional do agente (A15-PEND-004), separado da auditoria (ações dos usuários) e do histórico (ciclo de vida).
+  // Administrador: tudo. Operador com lab.read: só registros das próprias instâncias ou operações.
+  const LOG_OUTCOMES = ['sucesso', 'recusado', 'falha'];
+  const LOG_CURSOR = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z#\d{6}$/;
+  async function agentLogs(user, query = {}) {
+    await ensureSchema();
+    if (!allowed(user, 'lab.read')) throw labError(403, 'Permissão insuficiente para consultar o laboratório.');
+    const one = value => (typeof value === 'string' && value !== '' ? value : undefined);
+    const operationId = one(query.operationId)?.toLowerCase();
+    const vm = one(query.vm);
+    const action = one(query.action);
+    const outcome = one(query.outcome);
+    const before = one(query.before);
+    const limit = query.limit === undefined ? 50 : Number(query.limit);
+    if (operationId && !/^[0-9a-f-]{36}$/.test(operationId)) throw labError(400, 'operationId inválido.');
+    if (vm && !/^LAB-[A-Z0-9-]{3,40}$/.test(vm) && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(vm)) {
+      throw labError(400, 'VM inválida (nome LAB-... ou UUID).');
+    }
+    if (action && (action.length > 40 || /[^\p{L} ]/u.test(action))) throw labError(400, 'Operação inválida.');
+    if (outcome && !LOG_OUTCOMES.includes(outcome)) throw labError(400, 'Resultado inválido.');
+    if (before && !LOG_CURSOR.test(before)) throw labError(400, 'Cursor inválido.');
+    if (!Number.isInteger(limit) || limit < 1 || limit > 100) throw labError(400, 'Limite entre 1 e 100.');
+
+    let scope = null;
+    if (!canSeeAll(user)) {
+      const rows = await all('SELECT name, uuid FROM lab_instances WHERE owner_id = ?', [user.id]);
+      const ops = await all(`SELECT t.operation_id FROM lab_tasks t JOIN lab_instances i ON i.id = t.instance_id
+        WHERE i.owner_id = ?`, [user.id]);
+      scope = {
+        names: new Set(rows.map(row => row.name.toLowerCase())),
+        uuids: new Set(rows.filter(row => row.uuid).map(row => row.uuid.toLowerCase())),
+        ops: new Set(ops.map(row => row.operation_id.toLowerCase()))
+      };
+      if (vm && !scope.names.has(vm.toLowerCase()) && !scope.uuids.has(vm.toLowerCase())) {
+        throw labError(403, 'A instância informada não pertence ao usuário.');
+      }
+      if (operationId && !scope.ops.has(operationId)) throw labError(403, 'A operação informada não pertence ao usuário.');
+    }
+    const visible = entry => !scope
+      || (entry.vm && scope.names.has(entry.vm.toLowerCase()))
+      || (entry.uuid && scope.uuids.has(entry.uuid.toLowerCase()))
+      || (entry.operationId && scope.ops.has(entry.operationId.toLowerCase()));
+
+    const fetchPage = async cursor => {
+      const params = new URLSearchParams();
+      for (const [key, value] of Object.entries({ operationId, vm, action, outcome, before: cursor })) if (value) params.set(key, value);
+      params.set('limit', String(scope ? 200 : limit));
+      try {
+        return await callAgent(`/api/agent/logs?${params}`, { timeoutMs: 8000 });
+      } catch (error) {
+        if (error.kind === 'http' && error.agentStatus === 400) throw labError(400, error.message);
+        throw labError(503, 'Agente indisponível: os logs operacionais do host não podem ser consultados agora.');
+      }
+    };
+    const extra = { source: 'vdi-agent no host físico (operacoes-AAAAMMDD.jsonl), consultado pelo backend', scope: scope ? 'próprias' : 'todas' };
+    if (!scope) {
+      const page = await fetchPage(before);
+      return { entries: page.entries, nextBefore: page.nextBefore, actions: page.actions, outcomes: page.outcomes, ...extra };
+    }
+    // Operador: filtra no backend e continua lendo páginas do agente até preencher o limite (no máximo 10 páginas).
+    const entries = [];
+    let cursor = before;
+    let meta = {};
+    for (let round = 0; round < 10; round += 1) {
+      const page = await fetchPage(cursor);
+      meta = page;
+      for (const entry of page.entries) {
+        if (!visible(entry)) continue;
+        entries.push(entry);
+        if (entries.length === limit) return { entries, nextBefore: entry.id, actions: page.actions, outcomes: page.outcomes, ...extra };
+      }
+      if (!page.nextBefore) return { entries, nextBefore: null, actions: page.actions, outcomes: page.outcomes, ...extra };
+      cursor = page.nextBefore;
+    }
+    return { entries, nextBefore: cursor, actions: meta.actions, outcomes: meta.outcomes, ...extra };
   }
 
   async function history(user) {
@@ -955,7 +1038,7 @@ function createLabService(options = {}) {
 
   return {
     ensureSchema, requestInstance, enqueue, tick, start, stop, overview, history, transitions, task, connection,
-    metrics, getQuota, setQuota, config, catalog, _agentStatus: () => agentStatus,
+    metrics, getQuota, setQuota, config, catalog, agentLogs, _agentStatus: () => agentStatus,
     // Resumo para a página Servidores (todos os perfis): sem mensagem de erro, inventário de VMs nem credenciais.
     agentSummary: () => {
       const host = agentStatus.inventory?.host || {};

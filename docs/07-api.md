@@ -48,6 +48,7 @@ sem detalhes internos; operações incluem `operation` quando houver.
 | POST `/lab/instances` | `lab.provision` | `{profileId, ttlMinutes(15–480), requestId, ownerId?(admin)}` → 202 | admissão síncrona |
 | POST `/lab/instances/:id/start`·`/stop`; DELETE `/lab/instances/:id` | `lab.power`/`lab.delete` + proprietário | tarefa assíncrona (202) | ver agente |
 | GET `/lab/tasks/:operationId`, `/lab/instances/:id/transitions` | `lab.read` + proprietário | progresso e histórico | — |
+| GET `/lab/logs` | `lab.read`; admin vê tudo, operador só registros das próprias VMs/operações (403 ao filtrar por instância ou operação de outro) | logs operacionais do agente: filtros `operationId`, `vm` (nome ou UUID), `action`, `outcome`; cursor `before`; `limit` 1–100 → `{entries, nextBefore, actions, outcomes, scope}`; 503 se o agente estiver indisponível | 8 s (agente) |
 | GET `/lab/instances/:id/connection` | `lab.read` + proprietário; só em “Disponível” | `{host, port 3389, username, password}` (não auditado o segredo) | — |
 | GET/PUT `/lab/quotas/:userId` | leitura própria/admin; escrita admin | `{maxVms,maxVcpu,maxRamMb}` | — |
 | GET `/audit` | admin (global), operador (próprias) | filtros `module,outcome,username,from,to,correlationId,before` | — |
@@ -67,6 +68,9 @@ Autenticação: TLS (CA interna; backend pode fixar `VDI_AGENT_CERT_SHA256`), or
 | POST `/api/agent/vms/:n/configure` | `{operationId, owner, cpus, memoryMb, hostname, username, password}` | CPU/RAM do catálogo, MACs novos, identidade via guest properties | repetível; VM desligada |
 | POST `/api/agent/vms/:n/start`·`/stop`·`/status`·`/delete` | `{uuid, owner}` (ou `{operationId, owner}` na limpeza parcial) | headless, ACPI/poweroff, estado + `firstbootDone`, `unregistervm --delete` | 409 em UUID/dono divergente; 403 sem marcador |
 | GET `/api/agent/operations/:operationId` | — | localiza a VM da operação (reconciliação) e indica se está em andamento | — |
+| GET `/api/agent/logs` | query `operationId`, `vm`, `action`, `outcome`, `before`, `limit` (1–200), validados | log operacional JSONL, mais recentes primeiro, `{entries, nextBefore, actions, outcomes}`; sem caminho de arquivo pelo cliente | — |
+
+Cabeçalhos opcionais do backend para o log (não alteram a autorização): `X-Lab-Operation-Id`, `X-Correlation-Id`, `X-Lab-Purpose`.
 
 Erros do agente: 400 validação, 401 token, 403 origem/VM não gerenciada/base, 404 VM ausente, 409 conflito/lock,
 500 falha do VBoxManage (mensagem genérica; detalhe no log do agente).

@@ -27,6 +27,7 @@ function instanceId(req) {
 module.exports = {
   overview: handle(async (req, res) => res.set('Cache-Control', 'no-store').json(await getLabService().overview(req.user))),
   history: handle(async (req, res) => res.json({ instances: await getLabService().history(req.user) })),
+  logs: handle(async (req, res) => res.set('Cache-Control', 'no-store').json(await getLabService().agentLogs(req.user, req.query))),
   metrics: handle(async (req, res) => res.set('Cache-Control', 'no-store').json(await getLabService().metrics(req.user))),
   transitions: handle(async (req, res) => res.json({ transitions: await getLabService().transitions(req.user, instanceId(req)) })),
   task: handle(async (req, res) => {

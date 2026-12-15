@@ -10,6 +10,7 @@ const POLLING_HEADER = 'x-console-polling';
 const ROUTES = [
   ['GET', /^\/lab\/overview$/, 'Laboratório', 'Consultar laboratório', { quietWhenPolling: true }],
   ['GET', /^\/lab\/history$/, 'Laboratório', 'Consultar histórico de VMs', { quietWhenPolling: true }],
+  ['GET', /^\/lab\/logs$/, 'Laboratório', 'Consultar logs do agente', { quietWhenPolling: true }],
   ['GET', /^\/lab\/metrics$/, 'Laboratório', 'Consultar métricas medidas', { quietWhenPolling: true }],
   ['GET', /^\/lab\/tasks\/([^/]+)$/, 'Laboratório', 'Acompanhar tarefa'],
   ['GET', /^\/lab\/instances\/([^/]+)\/transitions$/, 'Laboratório', 'Consultar transições'],

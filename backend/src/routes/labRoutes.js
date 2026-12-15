@@ -8,6 +8,7 @@ router.use(verifyToken);
 
 router.get('/overview', requirePermission('lab.read'), lab.overview);
 router.get('/history', requirePermission('lab.read'), lab.history);
+router.get('/logs', requirePermission('lab.read'), lab.logs);
 router.get('/metrics', requirePermission('lab.read'), lab.metrics);
 router.get('/tasks/:operationId', requirePermission('lab.read'), lab.task);
 router.get('/instances/:id/transitions', requirePermission('lab.read'), lab.transitions);

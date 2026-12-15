@@ -1,9 +1,10 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { AlertTriangle, CirclePlus, Cpu, FlaskConical, History, KeyRound, ListTree, LoaderCircle, MemoryStick, Monitor, Play, Power, Trash2 } from 'lucide-react';
+import { AlertTriangle, CirclePlus, Cpu, FlaskConical, History, KeyRound, ListTree, LoaderCircle, MemoryStick, Monitor, Play, Power, ScrollText, Trash2 } from 'lucide-react';
 import api from '../services/api';
 import { startPolling } from '../services/polling';
 import { formatDateTime } from '../utils/formatDate';
 import { CONSEQUENCES, useConfirmAction } from './ConfirmActionDialog';
+import LabLogsPanel from './LabLogsPanel';
 
 const PANEL = 'min-w-0 rounded-xl border border-slate-700 bg-slate-800 p-4 md:p-5';
 const FOCUS = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-400';
@@ -92,6 +93,7 @@ export default function LabView({ userRole, can, userId }) {
   const [ttlMinutes, setTtlMinutes] = useState(120);
   const [users, setUsers] = useState([]);
   const [section, setSection] = useState('active');
+  const [logFilter, setLogFilter] = useState({});
   const [history, setHistory] = useState(null);
   const [historyError, setHistoryError] = useState('');
   const [feedback, setFeedback] = useState('');
@@ -234,8 +236,8 @@ export default function LabView({ userRole, can, userId }) {
       {metrics?.source && <p className="text-xs text-slate-500">Fonte das medições: {metrics.source}; intervalo {metrics.intervalSeconds} s; coleta {formatDateTime(metrics.collectedAt)}. Valores “reservados” são atribuições do console; “medidos” vêm do host.</p>}
 
       <nav aria-label="Seções do Laboratório" className="flex flex-wrap gap-2">
-        {[['active', 'Instâncias', Monitor], ['history', 'Histórico', History]].map(([id, label, Icon]) => (
-          <button key={id} type="button" aria-pressed={section === id} onClick={() => setSection(id)}
+        {[['active', 'Instâncias', Monitor], ['history', 'Histórico', History], ['logs', 'Logs', ScrollText]].map(([id, label, Icon]) => (
+          <button key={id} type="button" aria-pressed={section === id} onClick={() => { if (id === 'logs') setLogFilter({}); setSection(id); }}
             className={`${BUTTON} ${section === id ? 'border-indigo-500/40 bg-indigo-500/15 text-indigo-300' : 'border-slate-600 text-slate-300 hover:bg-slate-700'}`}>
             <Icon aria-hidden="true" className="size-4" />{label}
           </button>
@@ -245,6 +247,7 @@ export default function LabView({ userRole, can, userId }) {
       {feedback && <div role="status" aria-live="polite" className="rounded border border-indigo-500/40 bg-indigo-500/10 p-3 text-sm text-indigo-200 [overflow-wrap:anywhere]">{feedback}</div>}
 
       {section === 'history' && <HistoryPanel history={history} error={historyError} />}
+      {section === 'logs' && <LabLogsPanel initialFilter={logFilter} />}
 
       <section hidden={section !== 'active'} className="space-y-6" aria-label="Instâncias">
         {can('lab.provision') && (
@@ -335,6 +338,10 @@ export default function LabView({ userRole, can, userId }) {
                                   <Trash2 aria-hidden="true" className="size-3.5" />{vm.state === 'REQUESTED' ? 'Cancelar' : 'Excluir'}</button>)}
                               <button type="button" onClick={() => showTransitions(vm)} className={`${ACTION} border-slate-600 text-slate-300 hover:bg-slate-700`}>
                                 <ListTree aria-hidden="true" className="size-3.5" />Transições</button>
+                              <button type="button" onClick={() => { setLogFilter(vm.task?.operationId ? { operationId: vm.task.operationId } : { vm: vm.name }); setSection('logs'); }}
+                                aria-label={`Logs do agente de ${vm.name}${vm.task?.operationId ? ' (tarefa atual)' : ''}`}
+                                className={`${ACTION} border-slate-600 text-slate-300 hover:bg-slate-700`}>
+                                <ScrollText aria-hidden="true" className="size-3.5" />Logs</button>
                             </div>
                           </td>
                         </tr>

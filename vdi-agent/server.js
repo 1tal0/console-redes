@@ -5,6 +5,7 @@ const https = require('node:https');
 const path = require('node:path');
 const { execFile } = require('node:child_process');
 const { createAgent } = require('./agent');
+const { createOpLog } = require('./opLog');
 
 const VBOXMANAGE = process.env.VBOXMANAGE_PATH || 'C:\Program Files\Oracle\VirtualBox\VBoxManage.exe';
 const catalogPath = process.env.AGENT_CATALOG_PATH || path.resolve(__dirname, '../infra/base-image/catalogo.json');
@@ -29,7 +30,13 @@ const app = createAgent({
   runVBox,
   catalog,
   token: process.env.VDI_AGENT_TOKEN,
-  allowedIp: process.env.ALLOWED_CLIENT_IP || '192.168.56.10'
+  allowedIp: process.env.ALLOWED_CLIENT_IP || '192.168.56.10',
+  // Log operacional JSONL (A15-PEND-004): diretório fixo, troca diária ou por tamanho, retenção por quantidade de arquivos.
+  opLog: createOpLog({
+    dir: process.env.AGENT_LOG_DIR || path.resolve(__dirname, 'logs'),
+    retentionFiles: Number(process.env.AGENT_LOG_RETENTION_FILES) || 14,
+    maxBytes: Number(process.env.AGENT_LOG_MAX_BYTES) || 5 * 1024 * 1024
+  })
 });
 
 const port = Number(process.env.AGENT_TLS_PORT || 4443);

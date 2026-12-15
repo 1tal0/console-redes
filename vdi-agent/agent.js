@@ -4,6 +4,8 @@ const crypto = require('node:crypto');
 const express = require('express');
 const fs = require('node:fs');
 const os = require('node:os');
+const { performance } = require('node:perf_hooks');
+const { createOpLog, OUTCOMES } = require('./opLog');
 
 const MANAGED_BY = 'console-n2';
 const NAME = /^LAB-[A-Z0-9-]{3,40}$/;
@@ -13,6 +15,11 @@ const HOSTNAME = /^lab-[a-z0-9-]{3,40}$/;
 const OWNER = /^[A-Za-z0-9._@-]{1,64}$/;
 const USERNAME = /^[a-z_][a-z0-9_-]{2,31}$/;
 const PASSWORD = /^[A-Za-z0-9]{16,64}$/;
+// Contexto enviado pelo backend só para o log operacional (A15-PEND-004); não altera a autorização.
+const PURPOSES = new Set(['provisionar', 'prontidao', 'iniciar', 'desligar', 'excluir', 'limpeza-parcial', 'reconciliar']);
+const ACTIONS = ['clonar', 'configurar', 'iniciar', 'desligar', 'excluir', 'limpar recurso parcial', 'limpar clone parcial',
+  'consultar estado', 'remover credencial temporária', 'reconciliar', 'inventariar', 'coletar métricas', 'requisição recusada'];
+const LOG_CURSOR = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z#\d{6}$/;
 
 function agentError(status, message) {
   return Object.assign(new Error(message), { status });
@@ -54,8 +61,8 @@ function parseMetrics(output) {
   return values;
 }
 
-function createAgent({ runVBox, catalog, token, allowedIp, version = '2.0.0', diskPath = 'C:\\', clock = Date,
-  hostMemory = () => ({ totalMb: Math.round(os.totalmem() / 1048576), freeMb: Math.round(os.freemem() / 1048576) }) }) {
+function createAgent({ runVBox, catalog, token, allowedIp, version = '2.1.0', diskPath = 'C:\\', clock = Date,
+  opLog = createOpLog(), hostMemory = () => ({ totalMb: Math.round(os.totalmem() / 1048576), freeMb: Math.round(os.freemem() / 1048576) }) }) {
   if (!token) throw new Error('Configure VDI_AGENT_TOKEN antes de iniciar o agente.');
   const tokenBuffer = Buffer.from(`Bearer ${token}`);
   const bases = new Map(catalog.images.map(image => [image.id, image]));
@@ -87,10 +94,24 @@ function createAgent({ runVBox, catalog, token, allowedIp, version = '2.0.0', di
     return ip?.startsWith('::ffff:') ? ip.slice(7) : ip || '';
   }
 
+  const printablePath = req => `${req.method} ${String(req.path).replace(/[^\x20-\x7e]/g, '?').slice(0, 120)}`;
+  function logContext(req) {
+    const h = req.headers;
+    const op = h['x-lab-operation-id'];
+    const corr = h['x-correlation-id'];
+    return {
+      operationId: typeof op === 'string' && OPERATION.test(op) ? op.toLowerCase() : null,
+      correlationId: typeof corr === 'string' && UUID.test(corr) ? corr.toLowerCase() : null,
+      purpose: PURPOSES.has(h['x-lab-purpose']) ? h['x-lab-purpose'] : null
+    };
+  }
+
   // Restrição de origem (rede host-only administrativa) antes de qualquer rota.
   app.use((req, res, next) => {
     const ip = normalizeIp(req.socket.remoteAddress);
     if (allowedIp && ip !== allowedIp && ip !== '127.0.0.1' && ip !== '::1') {
+      opLog.record({ action: 'requisição recusada', route: printablePath(req), outcome: 'recusado', status: 403, errorCode: 403,
+        message: `Origem não autorizada (${ip.replace(/[^0-9a-fA-F:.]/g, '').slice(0, 45)}).` });
       return res.status(403).json({ error: 'Origem não autorizada.' });
     }
     return next();
@@ -102,6 +123,8 @@ function createAgent({ runVBox, catalog, token, allowedIp, version = '2.0.0', di
   app.use((req, res, next) => {
     const received = Buffer.from(req.headers.authorization || '');
     if (received.length !== tokenBuffer.length || !crypto.timingSafeEqual(received, tokenBuffer)) {
+      opLog.record({ action: 'requisição recusada', route: printablePath(req), ...logContext(req), outcome: 'recusado', status: 401,
+        errorCode: 401, message: 'Token inválido ou ausente.' });
       return res.status(401).json({ error: 'Token inválido ou ausente.' });
     }
     return next();
@@ -181,15 +204,46 @@ function createAgent({ runVBox, catalog, token, allowedIp, version = '2.0.0', di
     }
   }
 
-  const handle = fn => async (req, res) => {
+  // meta.action: nome da operação no log (texto ou função do pedido); meta.log: 'always' (padrão), 'failures',
+  // 'never' ou função (req, resultado, contexto) → registrar o sucesso?; meta.details: campos extraídos do resultado.
+  const handle = (fn, meta = {}) => async (req, res) => {
+    const started = performance.now();
+    const ctx = logContext(req);
+    const body = req.body && typeof req.body === 'object' ? req.body : {};
+    const secrets = [body.password];
+    const base = () => {
+      const named = [req.params.name, body.instanceName].find(value => typeof value === 'string' && NAME.test(value));
+      const bodyOp = typeof body.operationId === 'string' && OPERATION.test(body.operationId) ? body.operationId.toLowerCase() : null;
+      const paramOp = typeof req.params.operationId === 'string' && OPERATION.test(req.params.operationId)
+        ? req.params.operationId.toLowerCase() : null;
+      return {
+        action: typeof meta.action === 'function' ? meta.action(req) : meta.action,
+        purpose: ctx.purpose, route: `${req.method} ${req.route?.path || req.path}`,
+        operationId: ctx.operationId || bodyOp || paramOp, correlationId: ctx.correlationId,
+        vm: named || null, uuid: typeof body.uuid === 'string' && UUID.test(body.uuid) ? body.uuid.toLowerCase() : null
+      };
+    };
+    const elapsed = () => performance.now() - started;
     try {
-      res.json(await fn(req, res));
+      const result = await fn(req, res);
+      const log = meta.log || 'always';
+      const keep = typeof log === 'function' ? log(req, result, ctx) : log === 'always';
+      if (keep && meta.action) {
+        const fields = { ...base(), ...(meta.details ? meta.details(result) : {}) };
+        opLog.record({ ...fields, outcome: 'sucesso', status: 200, durationMs: elapsed() }, secrets);
+      }
+      res.json(result);
     } catch (error) {
       const status = error.status || 500;
       if (status >= 500) console.error(new Date().toISOString(), req.method, req.path, error.message);
+      if (meta.action && meta.log !== 'never') {
+        opLog.record({ ...base(), outcome: status >= 500 ? 'falha' : 'recusado', status, errorCode: status,
+          durationMs: elapsed(), message: error.message }, secrets);
+      }
       res.status(status).json({ error: error.status ? error.message : 'Falha ao executar a operação no VirtualBox.' });
     }
   };
+  const vmDetails = vm => (vm ? { vm: vm.name, uuid: vm.uuid ? String(vm.uuid).toLowerCase() : null, state: vm.state || null } : {});
 
   app.get('/api/agent/inventory', handle(async () => {
     const [{ stdout: versionOut }, { stdout: allOut }] = await Promise.all([runVBox(['--version']), runVBox(['list', 'vms'])]);
@@ -227,7 +281,7 @@ function createAgent({ runVBox, catalog, token, allowedIp, version = '2.0.0', di
       },
       images, managedVms: managed, unmanagedLabVms: unmanagedLab, unreadableLabVms: unreadable
     };
-  }));
+  }, { action: 'inventariar', log: 'failures' }));
 
   app.get('/api/agent/metrics', handle(async () => {
     const { stdout } = await runVBox(['list', 'runningvms']);
@@ -257,7 +311,7 @@ function createAgent({ runVBox, catalog, token, allowedIp, version = '2.0.0', di
       },
       vms
     };
-  }));
+  }, { action: 'coletar métricas', log: 'failures' }));
 
   // Etapa 1 (idempotente): clonar a partir do snapshot da base e marcar a VM com a operação.
   app.post('/api/agent/vms', handle(async req => {
@@ -283,12 +337,18 @@ function createAgent({ runVBox, catalog, token, allowedIp, version = '2.0.0', di
         }
       } catch (error) {
         // Clone criado por esta chamada sem marcador: remove somente ele.
-        await runVBox(['unregistervm', instanceName, '--delete']).catch(() => {});
+        const cleanupStarted = performance.now();
+        let cleanup = null;
+        await runVBox(['unregistervm', instanceName, '--delete']).catch(failure => { cleanup = failure; });
+        opLog.record({ action: 'limpar clone parcial', purpose: 'limpeza-parcial', route: 'POST /api/agent/vms',
+          operationId: operationId.toLowerCase(), vm: instanceName, outcome: cleanup ? 'falha' : 'sucesso',
+          durationMs: performance.now() - cleanupStarted,
+          message: cleanup ? `Remoção do clone sem marcador falhou: ${cleanup.message}` : `Clone sem marcador removido após: ${error.message}` });
         throw error;
       }
       return { ...(await describe(instanceName)), created: true };
     });
-  }));
+  }, { action: 'clonar', details: vm => ({ ...vmDetails(vm), state: vm.created ? 'clonada' : 'já existente (idempotente)' }) }));
 
   // Etapa 2 (idempotente): recursos, MAC próprio e parâmetros de identidade para o primeiro boot.
   app.post('/api/agent/vms/:name/configure', handle(async req => {
@@ -314,7 +374,7 @@ function createAgent({ runVBox, catalog, token, allowedIp, version = '2.0.0', di
       await runVBox(['guestproperty', 'delete', name, '/Lab/FirstbootDone']).catch(() => {});
       return { ...(await describe(name)), configured: true };
     });
-  }));
+  }, { action: 'configurar', details: vmDetails }));
 
   app.post('/api/agent/vms/:name/start', handle(async req => {
     const { name } = req.params;
@@ -327,7 +387,7 @@ function createAgent({ runVBox, catalog, token, allowedIp, version = '2.0.0', di
       }
       return describe(name);
     });
-  }));
+  }, { action: 'iniciar', details: vmDetails }));
 
   app.post('/api/agent/vms/:name/stop', handle(async req => {
     const { name } = req.params;
@@ -335,9 +395,9 @@ function createAgent({ runVBox, catalog, token, allowedIp, version = '2.0.0', di
     return withLock(name, async () => {
       const vm = await ownedVm(name, req.body || {});
       if (vm.state === 'running') await runVBox(['controlvm', name, mode]);
-      return describe(name);
+      return { ...(await describe(name)), requestedMode: mode };
     });
-  }));
+  }, { action: 'desligar', details: vm => ({ ...vmDetails(vm), state: `${vm?.state || '?'} (pedido ${vm?.requestedMode})` }) }));
 
   app.post('/api/agent/vms/:name/status', handle(async req => {
     const { name } = req.params;
@@ -346,8 +406,14 @@ function createAgent({ runVBox, catalog, token, allowedIp, version = '2.0.0', di
     if (vm.firstbootDone && vm.passwordPending) {
       await runVBox(['guestproperty', 'delete', name, '/Lab/Password']).catch(() => {});
       vm.passwordPending = false;
+      vm.credentialRemoved = true;
     }
     return vm;
+  }, {
+    // Consulta frequente (prontidão, confirmação do desligamento): só entra no log quando muda algo ou na reconciliação.
+    action: 'consultar estado',
+    log: (_req, vm, ctx) => Boolean(vm?.credentialRemoved) || ctx.purpose === 'reconciliar',
+    details: vm => ({ ...vmDetails(vm), ...(vm?.credentialRemoved ? { action: 'remover credencial temporária' } : {}) })
   }));
 
   app.post('/api/agent/vms/:name/delete', handle(async req => {
@@ -360,6 +426,9 @@ function createAgent({ runVBox, catalog, token, allowedIp, version = '2.0.0', di
       await runVBox(['unregistervm', name, '--delete'], { timeoutMs: 180000 });
       return { name, uuid: vm.uuid, deleted: true };
     });
+  }, {
+    action: req => (req.body?.operationId && !req.body?.uuid ? 'limpar recurso parcial' : 'excluir'),
+    details: vm => ({ vm: vm.name, uuid: vm.uuid ? String(vm.uuid).toLowerCase() : null, state: 'excluída' })
   }));
 
   // Busca por operação: permite ao backend reconciliar um timeout antes de repetir a clonagem.
@@ -376,6 +445,30 @@ function createAgent({ runVBox, catalog, token, allowedIp, version = '2.0.0', di
     // Sem conclusão possível se alguma VM do laboratório estava ilegível: o backend aguarda.
     if (unreadable) throw agentError(503, 'Há VMs do laboratório com propriedades ilegíveis; reconcilie novamente.');
     return { found: false, inProgress: [...locks].length > 0 && req.query.name ? locks.has(String(req.query.name)) : false };
+  }, {
+    action: 'reconciliar',
+    // A busca por operação também é usada na limpeza parcial; entra no log quando o backend informa o motivo.
+    log: (_req, _result, ctx) => Boolean(ctx.purpose),
+    details: result => (result.found ? { ...vmDetails(result.vm), state: `encontrada${result.inProgress ? ' (em andamento)' : ''}` }
+      : { state: 'não encontrada no host' })
+  }));
+
+  // Consulta do log operacional (somente leitura; o cliente nunca informa arquivo ou caminho).
+  app.get('/api/agent/logs', handle(async req => {
+    const q = req.query;
+    const one = value => (Array.isArray(value) ? undefined : value);
+    const operationId = one(q.operationId); const vm = one(q.vm); const action = one(q.action);
+    const outcome = one(q.outcome); const before = one(q.before); const limit = one(q.limit);
+    if (operationId !== undefined && !OPERATION.test(operationId)) throw agentError(400, 'operationId inválido.');
+    if (vm !== undefined && !NAME.test(vm) && !UUID.test(vm)) throw agentError(400, 'VM inválida (nome LAB-... ou UUID).');
+    if (action !== undefined && !ACTIONS.includes(action)) throw agentError(400, 'Operação inválida.');
+    if (outcome !== undefined && !OUTCOMES.includes(outcome)) throw agentError(400, 'Resultado inválido.');
+    if (before !== undefined && !LOG_CURSOR.test(before)) throw agentError(400, 'Cursor inválido.');
+    if (limit !== undefined && (!/^\d{1,3}$/.test(limit) || Number(limit) < 1 || Number(limit) > 200)) {
+      throw agentError(400, 'Limite entre 1 e 200.');
+    }
+    return { ...opLog.query({ operationId: operationId?.toLowerCase(), vm, action, outcome, before, limit: limit ? Number(limit) : 50 }),
+      actions: ACTIONS, outcomes: OUTCOMES };
   }));
 
   app.use((_req, res) => res.status(404).json({ error: 'Rota inexistente no agente.' }));

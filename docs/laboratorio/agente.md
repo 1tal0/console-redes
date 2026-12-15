@@ -20,5 +20,31 @@
 - Clonagem só a partir das imagens/snapshots do catálogo; CPU/RAM só nas combinações dos perfis.
 - Lock por instância: chamadas concorrentes para a mesma VM recebem 409.
 
+## Logs operacionais (A15-PEND-004; seções 8.3.1 item 4 e 8.5)
+O agente registra cada operação executada, recusada ou com falha em `logs\operacoes-AAAAMMDD[-N].jsonl` (UTF-8, uma
+linha JSON por registro), no diretório do agente (`%LOCALAPPDATA%\ConsoleN2gent-runtime\logs`, ajustável por
+`AGENT_LOG_DIR`). O `agent-AAAAMMDD.log` continua com a saída do processo (inicializações e erros internos).
+
+| Campo | Conteúdo |
+|---|---|
+| `id`, `ts` | instante UTC + sequência (ordem e cursor de paginação) |
+| `action` | clonar, configurar, iniciar, desligar, excluir, limpar recurso parcial, limpar clone parcial, remover credencial temporária, reconciliar, consultar estado (só na reconciliação), inventariar/coletar métricas (só falhas), requisição recusada (origem ou token) |
+| `purpose` | motivo informado pelo backend: provisionar, prontidao, iniciar, desligar, excluir, limpeza-parcial, reconciliar |
+| `operationId`, `correlationId` | da tarefa do console (`lab_tasks`) e da requisição que a originou: ligam log, histórico e auditoria |
+| `vm`, `uuid`, `state` | instância `LAB-*`, UUID do VirtualBox e estado resultante |
+| `outcome`, `status`, `errorCode`, `durationMs` | sucesso, recusado (4xx) ou falha (5xx); código; duração real medida no agente |
+| `message` | mensagem do erro saneada (sem `Bearer`, `password=`, a credencial do pedido; uma linha; ≤ 300 caracteres) |
+
+Nunca são gravados cabeçalhos, corpo dos pedidos, token do agente, senhas, chaves ou a credencial do desktop. As
+consultas de estado repetidas (prontidão, confirmação de desligamento) só entram quando mudam algo ou na reconciliação.
+**Rotação e retenção:** troca diária e ao atingir `AGENT_LOG_MAX_BYTES` (padrão 5 MiB, sufixo `-N`), mantendo os
+`AGENT_LOG_RETENTION_FILES` arquivos mais recentes (padrão 14).
+**Consulta:** `GET /api/agent/logs` (token; filtros `operationId`, `vm` = nome ou UUID, `action`, `outcome`; cursor
+`before`; `limit` 1–200), sempre sobre os arquivos do diretório configurado — o cliente não informa arquivo nem caminho.
+No painel: Laboratório → **Logs** (o navegador fala só com o backend, `GET /api/lab/logs`).
+
+Separação dos registros: **auditoria** = ações dos usuários e decisões de autorização (banco do console); **histórico e
+transições** = ciclo de vida das instâncias (banco do console); **logs do agente** = execução no host (este arquivo).
+
 ## Contrato
 Ver [07-api.md](../07-api.md#camada-remota-vdi-agent-https19216856.14443).
