@@ -31,7 +31,7 @@ Legenda: **Corrigido** = código/documento entregue e verificado por teste autom
 | PEND-023 | Corrigido | 7d9fc70 | [05](05-arquitetura.md)–[08](08-permissoes.md), [ADRs](adr/) | 4 ADRs |
 | PEND-024 | Corrigido | 0e68e4d | [implantação](implantacao.md), [manual](manual-operacional.md), [reprodução](evidencias/implantacao/reproducao-limpa.md) | — |
 | PEND-025 | Aprovação declarada pelo desenvolvedor | 4cf22ca | [registro](servico-exclusivo.md) | Original sob guarda do desenvolvedor. Anexo dispensado por ele, sem conferência documental independente. |
-| PEND-026 | Corrigido — preparar dados | este commit | [demonstração](demonstracao.md) | Remover `n2-validacao` pelo painel e criar a VM de contingência antes da apresentação |
+| PEND-026 | Corrigido | 15/12 | [demonstração](demonstracao.md) | `n2-validacao` removido pelo painel em 15/12 (operação #27); contingência planejada e ensaiada (ver A15-PEND-009) |
 | PEND-027 | Pendente (usuário) | — | — | Criar a tag após as validações reais (comandos abaixo) |
 | NV-01 | Corrigido | 57e8687 | `operations.test.js` (regressão) | 1ª falha: bug do script (`actorId`); 2ª: logs via `sudo` sem `-n` → logs sem sudo; reexecutar `verify.sh` |
 | NV-02 | Validado no ambiente | 3de43e6 | [DNS/DHCP real](evidencias/dns-dhcp/README.md) | BIND/Kea reais conferidos em 13/12; documentação corrigida (recursão restrita, não `recursion no`) |
@@ -54,6 +54,7 @@ Numeração própria desta auditoria (A15-PEND-xxx), independente da tabela acim
 | A15-PEND-004 | **Corrigido e validado no ambiente** | bf9fcfc | [pend-004](evidencias/laboratorio/pend-004/README.md) | Log JSONL do agente com rotação; /api/lab/logs com regra de proprietário; aba Logs; ciclo real com VM descartável correlacionado à auditoria |
 | A15-PEND-005 | **Corrigido e validado no ambiente** | 726ad1b | [pend-005](evidencias/laboratorio/pend-005/README.md) | Base v1.3.0 (483A9CE1…4166): DUID gerada por clone antes da rede; dois clones com identidades DHCP distintas, sem o MAC da base, persistentes no reinício |
 | A15-PEND-007 | **Corrigido e validado no ambiente** | (este commit) | [segredos](seguranca/segredos.md) | Caminhos, donos e modos reais; estratégia de sessão; risco do localStorage; link NV-03; R2 (cópias no home removidas) e R3 (token do agente trocado por 32 bytes) resolvidos com autorização |
+| A15-PEND-009 | **Preparação concluída — ações do dia e ensaio com fala pendentes** | (este commit) | [roteiro](demonstracao.md) · [ensaio](evidencias/demonstracao/ensaio-20261215.md) | Resíduo DNS removido; capacidade planejada (contingência 1/2 + ao vivo 1/2); ensaio técnico cronometrado; checklist do dia |
 | A15-PEND-006 | **Corrigido — RF-MAIL-02 e RF-SSH-02 validados no ambiente; RF-NTP-03 inconclusivo** | (este commit) | [requisitos](01-requisitos.md) · [rastreabilidade](03-rastreabilidade.md) · [testes](testes.md) | Situação revista contra as evidências; base v1.3.0; caminhos reais; 339 links internos válidos; `.pyc` removido |
 
 ### A15-PEND-001: atualização e reversão seguras (seções 9.4 e 9.5, p.11–12)
@@ -259,6 +260,24 @@ Numeração própria desta auditoria (A15-PEND-xxx), independente da tabela acim
   - operações persistidas e auditadas.
 - **Evidência:** [rf-mail-02-rf-ssh-02.md](evidencias/base/rf-mail-02-rf-ssh-02.md).
 - **Continua inconclusivo:** RF-NTP-03 (validação do professor não anexada).
+
+### A15-PEND-009: preparação da demonstração (seções 13 e 14)
+- **Concluído em 15/12/2026:**
+  - **Resíduo DNS:** `n2-validacao` (A .210 e PTR) confirmado como resíduo e removido pelo painel (operação #27,
+    seriais 2026121600, `named-checkzone` OK, NXDOMAIN no servidor e no resolvedor do Ubuntu).
+  - **Capacidade:** as duas VMs da auditoria já não existiam (expiraram pela validade). Planejamento: contingência
+    do `operador1` (criada pelo admin, 480 min) mais a VM ao vivo do admin = 2/2, com a 3ª recusada (409, conferido).
+  - **Dados fictícios:** contas, `demo.empresa.test`, a reserva do Ubuntu, a mensagem e o arquivo de teste.
+  - **Roteiro:** reescrito para a versão final (v1.3.0, aba Logs, Servidores, recuperação do SSH).
+  - **Ensaio técnico** com o ambiente real (21:22–21:30): VM ao vivo pronta em 133 s, contingência em 169 s (clonagem
+    simultânea); DNS 3,2 s; Chrony 4 → 0 → 4 fontes com o Ubuntu em `^*`; recusas 403; auditoria pela correlação.
+    Limpeza feita, capacidade final 0/2.
+- **Pendente, depende do desenvolvedor e do horário:**
+  - ensaio com cronômetro e fala (o ensaio técnico não mede a fala; o critério dos 10 minutos ainda não está
+    comprovado);
+  - no dia: contingência em H − 45 min (validade de 480 min), conferências de serviços, relógio e agente,
+    capacidade 1/2 em H − 15 (checklist em `demonstracao.md`).
+- **Situação:** preparação concluída; ações do dia pendentes.
 
 ## Criação da tag (após as validações reais)
 ```bash
