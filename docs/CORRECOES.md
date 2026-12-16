@@ -317,6 +317,13 @@ Detalhes e capturas: [validacao-final](evidencias/validacao-final/README.md).
   - **O2:** aviso de permissão a cada carga para o leitor;
   - **O3:** senhas salvas no Firefox de demonstração.
 
+### NV-A / RF-NTP-03 validado: comprovante da aprovação anexado (16/12/2026)
+- **Evidência:** captura da conversa do WhatsApp de 23/11/2026, fornecida pelo desenvolvedor: "Incremento 4: Opção 6 -
+  Sincronização de tempo" (11:51) e a resposta "Certo" do professor Matias (11:51).
+  [Captura](evidencias/servico-exclusivo/aprovacao-whatsapp-20261123.png), com a foto de perfil coberta e sem número de telefone.
+- **Situação:** RF-NTP-03 e NV-A passam de inconclusivos a validados. O comentário no Classroom citado na conversa não
+  foi anexado.
+
 ### O2 corrigida: recusa repetida na Observabilidade do leitor (16/12/2026)
 - **Sintoma:** o leitor via "Permissão insuficiente" sem parar na Observabilidade.
 - **Causa:** o bloco "Operações recentes" consultava `GET /api/operations` a cada 5 s. A rota é só de admin e

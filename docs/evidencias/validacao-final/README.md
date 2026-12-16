@@ -8,7 +8,7 @@ v1.3.0; agente 2.1.0.
 
 | ID | Requisito | Resultado |
 |---|---|---|
-| NV-A | Escolha do serviço exclusivo registrada e validada pelo professor (8.4, p.9; 14 item 3) | **INCONCLUSIVO** |
+| NV-A | Escolha do serviço exclusivo registrada e validada pelo professor (8.4, p.9; 14 item 3) | **VALIDADO** (comprovante anexado depois da validação) |
 | NV-B | Parar o SSH pelo painel e recuperá-lo por mecanismo independente do SSH (5.3; 6, p.4) | **VALIDADO** |
 | NV-C | Integridade e persistência do banco; coerência com o VirtualBox (7.3; 8.3.1 item 8) | **VALIDADO** |
 | NV-D | Interface, estados, sessão, logout e revogação (4, p.2; 7.1) | **VALIDADO**, exceto a reação visual da interface à expiração por inatividade (**INCONCLUSIVO**) |
@@ -19,8 +19,10 @@ v1.3.0; agente 2.1.0.
   referência comprobatória.
 - **Evidência:** declaração do desenvolvedor: aprovação da categoria 6 (sincronização de tempo, Chrony) pelo
   professor Matias via **WhatsApp em 23/11/2026**. Ficou registrada em [servico-exclusivo.md](../../servico-exclusivo.md).
-- **Resultado:** INCONCLUSIVO. Há data e canal, mas nenhum comprovante foi anexado nem inspecionado.
-- **Para concluir:** anexar uma captura sanitizada da mensagem em `docs/evidencias/servico-exclusivo/`.
+- **Resultado na validação:** INCONCLUSIVO. Havia data e canal, mas nenhum comprovante anexado.
+- **Atualização (16/12/2026):** **VALIDADO.** O desenvolvedor forneceu a captura da conversa: em 23/11/2026, às 11:51,
+  enviou "Incremento 4: Opção 6 - Sincronização de tempo" e o professor Matias respondeu "Certo" às 11:51.
+  [Captura](../servico-exclusivo/aprovacao-whatsapp-20261123.png) com a foto de perfil coberta e sem número de telefone.
 
 ## NV-B: recuperação do SSH independente do próprio SSH
 - **Procedimento:** reutilizada, por decisão do desenvolvedor, a execução de 15/12/2026 às 21:14 na **mesma versão

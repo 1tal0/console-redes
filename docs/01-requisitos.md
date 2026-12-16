@@ -41,7 +41,7 @@ Situação (revisada em 15/12/2026, cruzando código, ambiente e evidências; [C
 | RF-VDI-09 | Logs operacionais do executor do laboratório (8.5; 8.3.1 item 4) | M | Registros por operação, consultáveis no painel por `operationId` | Validado no ambiente (15/12) | [PEND-004](evidencias/laboratorio/pend-004/README.md) |
 | RF-NTP-01 | Fontes e clientes, ações, versões, auditoria (8.4 item 6, p.9) | M | Fontes: `finalizacao/etapa-1/chrony-painel.json`; clientes (allow/deny → efeito no Ubuntu) | Validado no ambiente (04–15/12) | [prioridade-2](evidencias/prioridade-2/README.md), [ntp-clientes](evidencias/ntp-clientes/README.md) |
 | RF-NTP-02 | Experimento: hipótese, carga controlada, métricas, comparação e limites (8.5, p.10) | M | Cenários A–E | Validado no ambiente (13/12); H1 rejeitada em parte (RTT p95) | [experimento](ntp/experimento.md), [ntp-carga](evidencias/ntp-carga/README.md) |
-| RF-NTP-03 | Escolha do serviço exclusivo registrada **e validada pelo professor** (8.4, p.9; 14 item 3) | M | Registro com validação do professor | **Inconclusivo** | [registro](servico-exclusivo.md): aprovação declarada pelo desenvolvedor; original não anexado nem conferido |
+| RF-NTP-03 | Escolha do serviço exclusivo registrada **e validada pelo professor** (8.4, p.9; 14 item 3) | M | Registro com validação do professor | Validado (aprovação de 23/11/2026, comprovante anexado em 16/12) | [registro](servico-exclusivo.md), [captura](evidencias/servico-exclusivo/aprovacao-whatsapp-20261123.png) |
 
 ## Não funcionais
 

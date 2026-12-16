@@ -38,7 +38,7 @@ Roteiros reais em `tests/e2e/`. A situação de cada requisito está em [01-requ
 | RF-VDI-09 | `vdi-agent/opLog.js`, `agent.js`, `labService.agentLogs`, `LabLogsPanel.jsx` | `lab-logs.test.js`; ciclo real | [PEND-004](evidencias/laboratorio/pend-004/README.md) | bf9fcfc | Validado |
 | RF-NTP-01 | `ntpService.js`, `infra/console-redes-ntp` | `test_ntp_helper.py`; T-EXT-01; clientes | [prioridade-2](evidencias/prioridade-2/README.md), [ntp-clientes](evidencias/ntp-clientes/README.md) | ce55088, a48bd30 | Validado |
 | RF-NTP-02 | `tests/carga/ntp-carga.py`, `ntp-experimento.sh` | cenários A–E | [experimento](ntp/experimento.md), [ntp-carga](evidencias/ntp-carga/README.md) | 6a11312, 4771c77 | Validado |
-| RF-NTP-03 | [servico-exclusivo.md](servico-exclusivo.md) | — | declaração do desenvolvedor | 4cf22ca | **Inconclusivo** |
+| RF-NTP-03 | [servico-exclusivo.md](servico-exclusivo.md) | — | [captura da aprovação](evidencias/servico-exclusivo/aprovacao-whatsapp-20261123.png) | 4cf22ca | Validado |
 | RNF-SEG-01 | `agent.js`, `labService.createAgentClient`, `index.js` | NV-08 | [NV-08](evidencias/seguranca/README.md#nv-08--agente-autenticado-1552-utc) | d19c7ed | Validado |
 | RNF-SEG-03 | `infra/provisionar-conta-tecnica.sh`, `console-n2.sudoers`, `console-n2.service` | NV-05 | [NV-05](evidencias/seguranca/README.md#nv-05--privilégios-efetivos-1627-utc) | 1715b0c | Validado |
 | RNF-SEG-05 | [segredos.md](seguranca/segredos.md), `.gitignore` | conferência com sudo; R2/R3 | [segredos](seguranca/segredos.md) | c5bf788, be625b9 | Validado |
