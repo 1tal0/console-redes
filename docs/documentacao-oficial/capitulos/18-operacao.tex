@@ -1,0 +1,103 @@
+\chapter{Manual operacional}\label{cap:operacao}
+
+Este capítulo orienta a operação do console no dia a dia, por perfil, e reúne os procedimentos de diagnóstico e de recuperação. O enunciado pede um manual com iniciar e parar, consulta de \textit{logs}, diagnóstico de falhas, restauração de configurações, recuperação de acesso e repetição de testes \cite[seção 9.5]{ifce2026enunciadon2}. As ações descritas no painel exigem confirmação e ficam registradas na auditoria.
+
+\section{Administrador}
+
+O administrador acessa o painel em \comando{https://console.empresa.test:3443} e tem acesso a todos os módulos. As tarefas próprias do perfil são:
+
+\begin{enumerate}[label=\alph*)]
+  \item \textbf{gerenciar usuários}: em Gerenciamento de Usuários, criar contas, definir o papel, atribuir ao operador as permissões por ação e serviço e atribuir caixas de correio; um usuário não pode alterar o próprio papel;
+  \item \textbf{alterar configurações}: nas abas Configurações de cada serviço e nos módulos DNS, DHCP e NTP, aplicar valores validados e restaurar versões pelo histórico;
+  \item \textbf{gerenciar o laboratório}: solicitar instâncias para qualquer proprietário, ajustar cotas e excluir instâncias remanescentes;
+  \item \textbf{acompanhar a auditoria}: na Trilha de Auditoria, filtrar por módulo, resultado, usuário, período ou identificador de correlação, inclusive para investigar recusas (\textit{negado});
+  \item \textbf{reconciliar operações}: quando uma operação fica como \textit{resultado desconhecido}, usar Reconciliar na aba Operações antes de tentar de novo.
+\end{enumerate}
+
+\section{Operador}
+
+O operador vê apenas os módulos e as ações que o administrador lhe atribuiu. Pode iniciar, parar ou reiniciar os serviços para os quais tem a permissão correspondente, executar as ações operacionais do Chrony atribuídas, enviar arquivos pelo FTP e mensagens de teste, se tiver essas permissões, solicitar e operar as próprias instâncias do laboratório e consultar a auditoria das próprias ações. Uma tentativa fora do escopo é recusada pelo \textit{backend} com uma mensagem de permissão e registrada como \textit{negado}.
+
+\section{Leitor}
+
+O leitor consulta a Observabilidade, os Servidores, os estados e os \textit{logs} do Apache e do FTP, além das telas de DNS, DHCP e NTP em modo de leitura. Não executa ações nem consulta a auditoria e não vê os módulos de Gestão de Serviços, Usuários, Auditoria e Laboratório.
+
+\section{Operações comuns}
+
+O \autoref{qua:operacoes-comuns} reúne as operações mais frequentes, indicando a máquina, o usuário e o comando ou caminho no painel.
+
+\begin{quadro}[htbp]
+\caption{Operações comuns}\label{qua:operacoes-comuns}
+\centering\scriptsize
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3.2cm} >{\raggedright\arraybackslash}p{2.6cm} X}
+\toprule
+\textbf{Operação} & \textbf{Máquina e usuário} & \textbf{Comando ou caminho} \\
+\midrule
+Iniciar, parar ou consultar o console & Debian, administrador & \texttt{sudo systemctl start|stop|restart console-n2}; \texttt{systemctl status console-n2} \\
+Iniciar ou parar o agente & \textit{host}, dono das VMs & \texttt{Start-ScheduledTask ConsoleN2-vdi-agent}; \texttt{Stop-ScheduledTask ...} (aguardar o estado \textit{Ready} antes de reiniciar) \\
+Operar um serviço gerenciado & painel & Gestão de Serviços $\rightarrow$ serviço $\rightarrow$ ação $\rightarrow$ confirmação \\
+Ligar o ambiente & \textit{host} & VirtualBox: Debian, depois Ubuntu; não suspender o \textit{host} depois \\
+Consultar \textit{logs} & painel & Logs do Servidor ou aba Logs do serviço; Laboratório $\rightarrow$ Logs \\
+Consultar \textit{logs} no sistema & Debian, administrador & \texttt{journalctl -u console-n2 -n 200 --no-pager}; \texttt{journalctl -u named}, \comando{kea-dhcp4-server}, \texttt{chrony} \\
+Restaurar uma configuração & painel, administrador & serviço $\rightarrow$ Configurações $\rightarrow$ Histórico $\rightarrow$ Restaurar; DNS, DHCP e NTP $\rightarrow$ Histórico \\
+Conferir a versão implantada & Debian & \texttt{cat /opt/console-n2/VERSAO} \\
+Limpar cópias antigas de configuração & Debian, administrador & \texttt{sudo find /var/backups/console-redes -type f -mtime +90 -print -delete} (mensal) \\
+Expurgar auditoria com mais de 180 dias & Debian, administrador & procedimento de \arq{docs/auditoria.md}: copiar o banco, registrar o corte e excluir \\
+\bottomrule
+\end{tabularx}
+\fonte{\arq{docs/manual-operacional.md}.}
+\end{quadro}
+
+Toda resposta de erro da API traz um identificador de correlação, que pode ser procurado na Trilha de Auditoria e no \textit{journal} do console para reconstruir o que aconteceu.
+
+\section{Diagnóstico}
+
+O \autoref{qua:diagnostico} associa os sintomas mais prováveis às verificações. A lógica é a mesma usada no diagnóstico das falhas da N1.2: distinguir se o problema é de comunicação, de serviço ou de autorização antes de agir.
+
+\begin{quadro}[htbp]
+\caption{Guia de diagnóstico}\label{qua:diagnostico}
+\centering\scriptsize
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3.4cm} X}
+\toprule
+\textbf{Sintoma} & \textbf{Verificação e ação} \\
+\midrule
+Painel com dados desatualizados ou \textit{DESCONECTADO} & \texttt{systemctl is-active console-n2} no Debian; rede \textit{lab}; certificado aceito no Firefox \\
+Serviço em estado \textit{desconhecido} & \texttt{systemctl show <unidade> -p ActiveState} no Debian; o console pode estar sem acesso ao \textit{systemd} \\
+Agente indisponível & estado da tarefa agendada; \texttt{Get-NetTCPConnection -LocalPort 4443}; \textit{token} e CA iguais nos dois lados \\
+Instância em \textit{resultado desconhecido} & aguardar a reconciliação, que ocorre poucos segundos após o agente voltar; ver Transições \\
+Instância presa em \textit{iniciando} & \texttt{VBoxManage guestproperty get <LAB-...> /Lab/FirstbootDone}; no convidado, \arq{/var/log/lab-firstboot.log} \\
+Erro 503 nos \textit{logs} & conta \texttt{console-n2} sem os grupos \comando{systemd-journal} e \texttt{adm} (\texttt{id console-n2}) \\
+Base aparece como \textit{aborted} sem ter sido ligada & sessão de cliente do VirtualBox encerrada à força; \texttt{VBoxManage snapshot BASE-LINUX-v1 restore v1.3.0} \\
+Relógios divergentes após suspender o \textit{host} & \texttt{chronyc tracking} no Debian e no Ubuntu; \texttt{makestep 1.0 -1} corrige no ciclo seguinte \\
+Registro DNS antigo ainda resolvido no Ubuntu & \textit{cache} do resolvedor; consultar com \texttt{dig @192.168.100.10} \\
+\bottomrule
+\end{tabularx}
+\fonte{\arq{docs/manual-operacional.md} e \arq{docs/demonstracao.md}.}
+\end{quadro}
+
+Os comandos de conferência sugeridos no enunciado \cite[seção 12]{ifce2026enunciadon2}, adaptados ao ambiente, estão no \autoref{ap:comandos}: validação e consulta de DNS, verificação do DHCP no servidor e no cliente, estado e \textit{logs} de unidades, integridade de arquivos e operações de apoio no VirtualBox.
+
+\section{Recuperação de emergência}
+
+O \autoref{qua:recuperacao-emergencia} resume os procedimentos para as situações em que o painel não resolve sozinho. A contingência final, para qualquer caso, é o console local de cada VM no VirtualBox, com teclado e tela, que permite operar os serviços manualmente; ela não é o mecanismo normal de operação.
+
+\begin{quadro}[htbp]
+\caption{Recuperação de emergência}\label{qua:recuperacao-emergencia}
+\centering\scriptsize
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3.2cm} X}
+\toprule
+\textbf{Situação} & \textbf{Procedimento} \\
+\midrule
+SSH parado & painel $\rightarrow$ Gestão de Serviços $\rightarrow$ OpenSSH $\rightarrow$ Iniciar (não depende do SSH) \\
+Console fora do ar & console da VM Debian: \texttt{systemctl status console-n2}; \texttt{journalctl -u console-n2 -n 100} \\
+Senha do painel perdida & console da VM Debian: \texttt{sudo -u console-n2 env CONSOLE\_DB\_PATH=/var/lib/console-n2/database.sqlite bash /opt/console-n2/backend/scripts/account rotate <usuário>} \\
+Atualização com problema & \texttt{sudo bash infra/atualizar-console.sh --reverter-codigo /var/backups/console-n2/pre-<commit>-<data>} \\
+Banco corrompido & parar o console e restaurar com \texttt{--restaurar-banco <backup> --confirmo-perda-de-dados-posteriores} \\
+VM \texttt{LAB-*} sem registro no banco & conferir proprietário e UUID; excluir com \texttt{VBoxManage unregistervm <nome> --delete} \\
+Agente não volta após parar & aguardar o estado \textit{Ready} da tarefa e iniciar; conferir o \textit{log} do último início \\
+\bottomrule
+\end{tabularx}
+\fonte{\arq{docs/recuperacao.md} e \arq{docs/implantacao.md}.}
+\end{quadro}
+
+Os testes podem ser repetidos a qualquer momento: os automatizados com \comando{npm --prefix backend test}, \comando{node --test frontend/test/*.mjs} e os \textit{scripts} Python em \arq{tests/unit/}; os de integração com os roteiros de \arq{tests/e2e/}; e o experimento NTP com \arq{tests/carga/ntp-experimento.sh}, conforme \arq{docs/ntp/experimento.md}.

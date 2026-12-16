@@ -1,0 +1,32 @@
+% Gerado por scripts/md-para-tex.py a partir de docs/adr/ADR-003-provisionamento-vms.md. Não editar à mão.
+
+\textbf{Status:} aceito.\par
+
+\section*{Contexto}
+Criar desktops sob demanda a partir de uma imagem-base, com reserva de capacidade, identidade própria, recuperação de falhas e acesso remoto pelo Ubuntu (seções 8.3 e 8.3.1), em um único host Windows com \textasciitilde{}2,5 GiB livres.\par
+
+\section*{Alternativas}
+\begin{enumerate}
+\item Clones vinculados (\texttt{-\allowbreak{}-\allowbreak{}options link}) a partir de snapshot.
+\item Clones completos a partir de snapshot versionado (\texttt{clonevm -\allowbreak{}-\allowbreak{}snapshot \textless{}versão do catálogo\textgreater{} -\allowbreak{}-\allowbreak{}mode machine}; \texttt{v1.\allowbreak{}0.\allowbreak{}0} na decisão original).
+\item Personalização por ISO de seed/\allowbreak{}cloud-init vs. \textbf{guest properties} do VirtualBox.
+\item Agente como serviço do Windows vs. \textbf{tarefa agendada} do usuário dono das VMs.
+\end{enumerate}
+
+\section*{Escolha}
+Clone completo a partir do snapshot indicado no catálogo (\texttt{v1.\allowbreak{}0.\allowbreak{}0} na decisão; \texttt{v1.\allowbreak{}3.\allowbreak{}0} em uso desde 15/\allowbreak{}12/\allowbreak{}2026, ver histórico em \texttt{infra/\allowbreak{}base-\allowbreak{}image/\allowbreak{}preparar-\allowbreak{}base.\allowbreak{}md}); personalização por guest properties lidas por \texttt{lab-\allowbreak{}firstboot.\allowbreak{}service} (Guest Additions); agente como tarefa agendada no logon do usuário dono das VMs; estado, reservas e tarefas no SQLite do console.\par
+
+\section*{Justificativa}
+\begin{itemize}
+\item O snapshot torna o VDI da base somente leitura e fixa a versão de todas as instâncias; clone completo permite excluir a instância sem depender da cadeia de discos (clones vinculados travariam a base).
+\item Guest properties não exigem gerar mídia por instância e permitem ao convidado apagar a credencial após o uso e sinalizar \texttt{/\allowbreak{}Lab/\allowbreak{}Firstboot\allowbreak{}Done} (prontidão do convidado); cloud-init exigiria datasource NoCloud.
+\item O VBoxSVC é por usuário: um serviço do Windows em outra conta não enxergaria as VMs do projeto.
+\item Reserva em transação SQLite (\texttt{BEGIN IMMEDIATE}) impede dupla reserva; o \texttt{operationId} gravado na VM permite reconciliar timeouts sem clonar de novo.
+\end{itemize}
+
+\section*{Consequências}
+\begin{itemize}
+\item Clone completo ocupa disco ($\approx$ 8 GB por instância) e leva mais tempo que o vinculado; medido em medições.
+\item Depende de Guest Additions na base e do usuário logado no host.
+\item Desktop \textbf{descartável}: dados apagados na exclusão ou ao fim da validade (política em politica-dados.md).
+\end{itemize}

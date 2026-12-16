@@ -1,0 +1,94 @@
+% Gerado por scripts/md-para-tex.py a partir de docs/ntp/experimento.md. Não editar à mão.
+
+\section*{Hipótese de desempenho}
+\textbf{H1.} Com carga controlada de \textbf{50 consultas NTP/\allowbreak{}s} de um cliente ($\approx$ 80$\times$ a carga esperada de 40 estações consultando a cada 64 s) e com a fonte externa do Debian indisponível por \textbf{60 s}, o servidor Chrony do Debian mantém o Ubuntu com \textbf{\textbar{}desvio\textbar{} \textless{} 1 ms}, responde a \textbf{$\geq$ 99 \%} das consultas com \textbf{RTT p95 \textless{} 5 ms}, e volta a selecionar uma fonte externa em \textbf{\textless{} 30 s} após a recuperação. H1 só é satisfeita se os quatro critérios forem atingidos, inclusive o limite de RTT.\par
+
+\section*{Carga controlada e métricas}
+\begin{itemize}
+\item Gerador: \texttt{tests/\allowbreak{}carga/\allowbreak{}ntp-\allowbreak{}carga.\allowbreak{}py} (NTPv4 modo cliente, taxa fixa, mede RTT, perda, offset por resposta).
+\item Orquestração no Ubuntu: \texttt{tests/\allowbreak{}carga/\allowbreak{}ntp-\allowbreak{}experimento.\allowbreak{}sh \textless{}cenário\textgreater{} \textless{}taxa\textgreater{} \textless{}duração\textgreater{}}; coleta \texttt{chronyc -\allowbreak{}c tracking} a cada 1 s (desvio do sistema, último offset, RMS).
+\item No Debian, a coleta externa consultou a telemetria do painel aproximadamente a cada 2 s. Os contadores por cliente vieram de \texttt{chronyc clients}, exposto pela API.
+\end{itemize}
+
+\section*{Matriz de cenários no mesmo cliente (A, B e E por 120 s; C e D por 150 s)}
+{\SingleSpacing\scriptsize
+\begin{longtable}{>{\raggedright\arraybackslash}p{1.64cm} >{\raggedright\arraybackslash}p{1.64cm} >{\raggedright\arraybackslash}p{5.84cm} >{\raggedright\arraybackslash}p{4.47cm}}
+\toprule \textbf{Cenário} & \textbf{Carga} & \textbf{Fonte externa} & \textbf{Contingência \texttt{local stratum 10}} \\ \midrule \endfirsthead
+\toprule \textbf{Cenário} & \textbf{Carga} & \textbf{Fonte externa} & \textbf{Contingência \texttt{local stratum 10}} \\ \midrule \endhead
+\bottomrule \endlastfoot
+A & 0 & disponível & ativa \\
+B & 50/\allowbreak{}s & disponível & ativa \\
+C & 50/\allowbreak{}s & \textbf{offline 60 s} (painel $\rightarrow$ Simular indisponibilidade; recuperar aos 60 s) & ativa \\
+D & 50/\allowbreak{}s & offline 60 s & \textbf{desativada} (remover a linha, para comparar) \\
+E (limite) & 200/\allowbreak{}s & disponível & ativa \\
+\end{longtable}}
+
+\section*{Resultados}
+
+\subsubsection*{Fase já executada (04/\allowbreak{}12/\allowbreak{}2026, sem carga) --- evidência \texttt{evidencias/\allowbreak{}prioridade-\allowbreak{}2/\allowbreak{}}}
+{\SingleSpacing\scriptsize
+\begin{longtable}{>{\raggedright\arraybackslash}p{3.55cm} >{\raggedright\arraybackslash}p{1.75cm} >{\raggedright\arraybackslash}p{1.65cm} >{\raggedright\arraybackslash}p{1.29cm} >{\raggedright\arraybackslash}p{2.43cm} >{\raggedright\arraybackslash}p{2.43cm}}
+\toprule \textbf{Fase} & \textbf{Amostras (Debian/\allowbreak{}Ubuntu)} & \textbf{Fontes Debian} & \textbf{Stratum (D/\allowbreak{}U)} & \textbf{Maior desvio absoluto Debian} & \textbf{Maior desvio absoluto Ubuntu} \\ \midrule \endfirsthead
+\toprule \textbf{Fase} & \textbf{Amostras (Debian/\allowbreak{}Ubuntu)} & \textbf{Fontes Debian} & \textbf{Stratum (D/\allowbreak{}U)} & \textbf{Maior desvio absoluto Debian} & \textbf{Maior desvio absoluto Ubuntu} \\ \midrule \endhead
+\bottomrule \endlastfoot
+Referência & 14/\allowbreak{}14 & 4 online & 4/\allowbreak{}5 & 0,1558 ms & 0,0238 ms \\
+Indisponibilidade (\textasciitilde{}71,6 s) & 14/\allowbreak{}14 & 0 online & 4/\allowbreak{}5 & 0,1526 ms & 0,0215 ms \\
+Recuperação (nova referência em 5,6 s) & 14/\allowbreak{}14 & 4 online & 4/\allowbreak{}5 & 0,1493 ms & 0,1024 ms \\
+\end{longtable}}
+
+Sem carga, o maior desvio absoluto do cliente durante os \textasciitilde{}72 s de indisponibilidade foi de 0,0215 ms. O Ubuntu manteve o Debian como referência e a recuperação levou 5,6 s.\par
+
+\subsubsection*{Cenários A--E com carga --- executados em 13/\allowbreak{}12/\allowbreak{}2026}
+Evidência: [\texttt{evidencias/\allowbreak{}ntp-\allowbreak{}carga/\allowbreak{}}](../\allowbreak{}evidencias/\allowbreak{}ntp-carga/\allowbreak{}README.md) (geradores do commit \texttt{4771c77}, backend \texttt{7b12d52}). A--C e E entre 16:36 e 16:45 UTC; D às 19:01--19:04 UTC.\par
+
+{\SingleSpacing\scriptsize
+\begin{longtable}{>{\raggedright\arraybackslash}p{1.29cm} >{\raggedright\arraybackslash}p{1.21cm} >{\raggedright\arraybackslash}p{1.74cm} >{\raggedright\arraybackslash}p{1.55cm} >{\raggedright\arraybackslash}p{1.61cm} >{\raggedright\arraybackslash}p{1.97cm} >{\raggedright\arraybackslash}p{3.48cm}}
+\toprule \textbf{Cenário} & \textbf{Taxa real (req/\allowbreak{}s)} & \textbf{Perda (\%)} & \textbf{RTT p50/\allowbreak{}p95 (ms)} & \textbf{Maior desvio absoluto Ubuntu (ms)} & \textbf{Tempo de recuperação (s)} & \textbf{Consultas recebidas/\allowbreak{}descartadas no servidor (\texttt{chronyc clients})} \\ \midrule \endfirsthead
+\toprule \textbf{Cenário} & \textbf{Taxa real (req/\allowbreak{}s)} & \textbf{Perda (\%)} & \textbf{RTT p50/\allowbreak{}p95 (ms)} & \textbf{Maior desvio absoluto Ubuntu (ms)} & \textbf{Tempo de recuperação (s)} & \textbf{Consultas recebidas/\allowbreak{}descartadas no servidor (\texttt{chronyc clients})} \\ \midrule \endhead
+\bottomrule \endlastfoot
+A & --- (sem carga) & --- & --- & 0,2062 & --- & 37 659 /\allowbreak{} 0 acumulado de A, B, C e E \\
+B & 50,0 & 0,00 (6000/\allowbreak{}6000) & 5,464 /\allowbreak{} 17,887 & 0,1403 & --- & (no acumulado) \\
+C & 50,0 & 0,00 (7500/\allowbreak{}7500) & 3,282 /\allowbreak{} 7,774 & 0,5465 & 0,9 & (no acumulado) \\
+D & 50,0 & 0,00 (7500/\allowbreak{}7500) & 4,324 /\allowbreak{} 13,706 & 0,1387 & 0,8 & 7 503 /\allowbreak{} 0 (só D) \\
+E & 200,0 & 0,00 (24000/\allowbreak{}24000) & 3,676 /\allowbreak{} 7,446 & 0,4136 & --- & (no acumulado) \\
+\end{longtable}}
+
+O contador do Ubuntu após A, B, C e E registrou 37 659 consultas e zero descartes. Destas, 37 500 foram geradas pela carga. A falta de um contador inicial impede atribuir com certeza as 159 restantes. Para D há duas leituras, cuja diferença foi de 7 503 consultas e zero descartes. O tempo de recuperação vai do registro de \texttt{recover\_\allowbreak{}online} à primeira telemetria com fonte externa selecionada e nova hora de referência. As quatro fontes aparecem \texttt{online} após 7,3 s em C e 7,6 s em D. O Ubuntu permaneceu em \texttt{192.\allowbreak{}168.\allowbreak{}100.\allowbreak{}10}, leap Normal, durante todos os cenários.\par
+
+\subsubsection*{Análise}
+\begin{itemize}
+\item \textbf{A$\times$B (efeito da carga):} o máximo observado foi de 0,21 ms em A e 0,14 ms em B.
+\item \textbf{B$\times$C (indisponibilidade sob carga):} o maior desvio subiu para 0,55 ms, ainda abaixo de 1 ms. Durante os 57 s sem fontes o Debian manteve stratum 2 (\texttt{online=\allowbreak{}0}, sem fonte selecionada) e continuou respondendo a todas as consultas.
+\item **C$\times$D (contingência \texttt{local stratum 10}):** nas janelas entre as ações de indisponibilidade e recuperação (57,2 s em C e 60,6 s em D), o Ubuntu manteve o Debian como referência. Em C o Debian permaneceu no stratum 2 durante a interrupção, sem evidência de acionamento da referência local de stratum 10. Em D a primeira amostra do Ubuntu já registrava RMS de 8,0 ms antes da interrupção. O maior desvio absoluto do sistema em D foi de 0,14 ms.
+\item \textbf{B$\times$E (limite de taxa):} 200 req/\allowbreak{}s, 4$\times$ a carga de B, sem perda nem descarte; maior desvio 0,41 ms.
+\end{itemize}
+
+\subsubsection*{Conclusão sobre H1}
+{\SingleSpacing\scriptsize
+\begin{longtable}{>{\raggedright\arraybackslash}p{6.65cm} >{\raggedright\arraybackslash}p{5.37cm} >{\raggedright\arraybackslash}p{1.83cm}}
+\toprule \textbf{Critério de H1} & \textbf{Obtido} & \textbf{Atende} \\ \midrule \endfirsthead
+\toprule \textbf{Critério de H1} & \textbf{Obtido} & \textbf{Atende} \\ \midrule \endhead
+\bottomrule \endlastfoot
+desvio absoluto \textless{} 1 ms & $\leq$ 0,55 ms em todos os cenários & sim \\
+$\geq$ 99 \% de respostas & 100 \% em B--E & sim \\
+RTT p95 \textless{} 5 ms & 7,4--17,9 ms & \textbf{não} \\
+nova fonte externa \textless{} 30 s após recuperar & 0,8--0,9 s (4 fontes em $\approx$ 8 s) & sim \\
+\end{longtable}}
+
+\textbf{H1 não foi satisfeita.} Três dos quatro critérios foram atingidos. O RTT p95 superou 5 ms em todos os cenários com carga. O p50 ficou entre 3,3 e 5,5 ms, com máximos por cenário entre 30,653 e 428,591 ms. O p95 em E foi menor que em B.\par
+
+\section*{Limites da medição}
+Cada cenário teve uma execução, com um cliente Ubuntu virtual e o servidor Debian virtual no mesmo host. O gerador mediu o RTT de ponta a ponta. Identificar a contribuição do cliente, do hipervisor e do servidor exigiria instrumentação separada. A maior taxa ensaiada foi de 200 consultas/\allowbreak{}s. Os tempos de recuperação correspondem à primeira amostra observada após a ação.\par
+
+\section*{Execução (Ubuntu /\allowbreak{} usuário; ações no servidor pelo painel)}
+\begin{lstlisting}
+cd ~/console-redes && git checkout entrega-final-n2
+bash tests/carga/ntp-experimento.sh A-sem-carga 0 120
+bash tests/carga/ntp-experimento.sh B-carga-50 50 120
+# C: iniciar o script e, aos ~30 s, clicar em "Simular indisponibilidade"; aos ~90 s, "Recuperar sincronização".
+bash tests/carga/ntp-experimento.sh C-offline-carga-50 50 150
+bash tests/carga/ntp-experimento.sh E-carga-200 200 120
+# D: no Debian, backup do chrony.conf, remover "local stratum 10", reiniciar o Chrony e repetir o roteiro de C;
+#    reinstalar o original (conferir o SHA-256) e reiniciar ao final. Ver evidencias/ntp-carga/README.md.
+bash tests/carga/ntp-experimento.sh D-offline-sem-local-carga-50 50 150
+\end{lstlisting}

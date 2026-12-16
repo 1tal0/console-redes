@@ -1,0 +1,116 @@
+\chapter{Incremento 2: DHCP com Kea DHCPv4}\label{cap:dhcp}
+
+\section{Contexto}
+
+Nas etapas N1, os endereços eram configurados manualmente em cada máquina. O segundo incremento pede um servidor DHCP que defina sub-rede, faixa dinâmica, duração das concessões e servidor DNS, que exclua da faixa os endereços de infraestrutura, mantenha o Debian estático, reserve 192.168.100.20 para o Ubuntu e permita gerenciar concessões e reservas pelo console \cite[seção 8.2]{ifce2026enunciadon2}. O enunciado também exige uma migração controlada: o DHCP deve escutar apenas na rede interna, não pode haver outro servidor no segmento, e a mudança do cliente deve ser feita pelo gerenciador de rede, com a configuração anterior registrada e o console da VM disponível.
+
+\section{Arquitetura}
+
+O Kea DHCPv4~2.6.3 executa no Debian como a unidade \comando{kea-dhcp4-server.service} \cite{isckea}. As concessões são gravadas pelo próprio Kea em arquivo CSV (\textit{memfile}); o console apenas as lê. As reservas são editadas pelo auxiliar \comando{console-redes-dhcp}, que segue o mesmo padrão do DNS: recebe um JSON pela entrada padrão, faz cópia, aplica, valida com \comando{kea-dhcp4 -t} e reinicia o serviço, restaurando a cópia em caso de falha. A \autoref{fig:dhcp-dora} relaciona o fluxo DORA entre cliente e servidor com os componentes do console.
+
+\begin{figure}[htbp]
+\centering
+\input{diagramas/fontes/dhcp-dora}
+\caption{Obtenção de endereço (DORA) e integração com o console}\label{fig:dhcp-dora}
+\fonte{elaborado pelo autor com base em \citeonline{rfc2131} e em \arq{dhcpService.js}.}
+\end{figure}
+
+\section{Configuração}
+
+A configuração ativa em \arq{/etc/kea/kea-dhcp4.conf}, conferida em 16 de dezembro de 2026, está resumida na \autoref{tab:kea}. Ela corresponde ao modelo versionado em \arq{infra/kea-dhcp4.lab.json}.
+
+\begin{table}[htbp]
+\caption{Configuração do Kea DHCPv4 em produção}\label{tab:kea}
+\centering\footnotesize
+\begin{tabularx}{\textwidth}{l X}
+\toprule
+\textbf{Parâmetro} & \textbf{Valor} \\
+\midrule
+Interface & \comando{enp0s8/192.168.100.10} (somente a rede interna) \\
+Sub-rede & 192.168.100.0/24 \\
+Faixa dinâmica & 192.168.100.100 a 192.168.100.150 \\
+Endereços fixos fora da faixa & .10 (Debian, estático); .20 (Ubuntu, reserva) \\
+Duração da concessão & 600 s \\
+Opção DNS & \comando{domain-name-servers} = 192.168.100.10 \\
+\textit{Gateway} & não anunciado (a rede interna não roteia) \\
+Reservas & \comando{08:00:27:22:87:5b} $\rightarrow$ 192.168.100.20 \\
+Banco de concessões & \textit{memfile} persistente, \arq{/var/lib/kea/kea-leases4.csv}, compactação desativada \\
+\bottomrule
+\end{tabularx}
+\fonte{\arq{/etc/kea/kea-dhcp4.conf} no Debian, 16/12/2026.}
+\end{table}
+
+A ausência de \textit{gateway} é deliberada: o enunciado recomenda não anunciar o Debian como \textit{gateway} se ele não estiver configurado para rotear \cite[seção 8.2]{ifce2026enunciadon2}. O Ubuntu e os clones obtêm a rota padrão pelo adaptador NAT do VirtualBox, usado só para atualizações. A duração curta, 600~s, foi escolhida para que os efeitos de reservas e renovações fossem observáveis durante os testes.
+
+\section{Gerenciamento pelo console}
+
+O módulo DHCP (Kea) tem duas visões. A de \textbf{concessões} lista as concessões reais lidas do CSV do Kea, com cliente, MAC, endereço, início, validade e origem, classificada em \textit{reserva atual}, \textit{faixa dinâmica} ou \textit{fora da faixa, sem reserva correspondente}. A de \textbf{reservas} permite ao administrador criar, alterar e remover reservas por MAC e restaurar versões anteriores pelo histórico; operadores e leitores apenas consultam. A tela também exibe a configuração aplicada, o resultado da validação e os \textit{logs} do serviço.
+
+As reservas são validadas antes da aplicação. O MAC deve ter formato válido e não pode estar duplicado; o endereço deve pertencer à sub-rede, estar fora da faixa dinâmica, não ser o do Debian e não estar reservado para outro cliente. A interface desabilita o botão de salvar diante de uma entrada inválida, mas a validação decisiva é a da API, que responde com 400 para endereço inválido e 409 para conflito. Uma alteração recusada não toca a configuração válida.
+
+A interface e a documentação distinguem três conceitos que o enunciado pede para não confundir: a \textbf{reserva} é a regra no servidor; a \textbf{concessão} é o endereço efetivamente entregue a um cliente por um tempo; a \textbf{renovação} é a extensão da concessão pelo cliente. Por isso, excluir uma reserva não revoga a concessão ativa: ela permanece até ser renovada sem a reserva ou expirar, e o painel passa a mostrá-la com a origem \textit{fora da faixa, sem reserva correspondente}.
+
+\section{Integração DNS e DHCP}
+
+O DHCP entrega ao cliente o servidor DNS 192.168.100.10, e o DNS resolve os nomes \comando{*.empresa.test}. No Ubuntu, a primeira consulta após a migração falhou porque o resolvedor do sistema não encaminhava o domínio interno ao servidor recebido; a correção foi definir no perfil do NetworkManager o domínio de roteamento \texttt{\textasciitilde empresa.test}. Depois disso, \comando{resolvectl query site.empresa.test} passou a responder pela interface \texttt{enp0s3} com o endereço .10, e o Firefox abriu o \textit{site} pelo nome. Os clones do laboratório recebem endereço da faixa dinâmica e o mesmo DNS; o \textit{backend} usa as concessões do Kea para descobrir o endereço de cada instância antes de testar a porta RDP (\autoref{cap:laboratorio}).
+
+\section{Migração controlada do cliente}
+
+A migração do Ubuntu de endereço estático para DHCP foi realizada em 4 de dezembro de 2026 pelo console local das VMs, seguindo as condições do enunciado:
+
+\begin{enumerate}[label=\alph*)]
+  \item antes, foram registrados o inventário de rede e a configuração anterior do Debian e do Ubuntu, em diretórios de cópia nas duas VMs;
+  \item verificou-se que não havia outro servidor DHCP no segmento: o único servidor DHCP do VirtualBox, o da rede \textit{host-only}, está desabilitado (verificação NV-02);
+  \item o administrador criou pelo console a reserva do MAC real do Ubuntu, \comando{08:00:27:22:87:5b}, para 192.168.100.20 (versão 1, evento de auditoria 6019, HTTP 201);
+  \item no Ubuntu, o perfil \texttt{enp0s3} do NetworkManager, já usado pelo sistema, foi colocado em modo automático com prioridade 100;
+  \item o cliente recebeu 192.168.100.20/24, servidor DHCP .10, DNS .10 e concessão de 600~s, e o painel mostrou a concessão com origem \textit{reserva atual}.
+\end{enumerate}
+
+A reversão está preparada em dois perfis inativos do NetworkManager: \comando{enp0s3-retorno-manual}, criado na migração com os parâmetros estáticos anteriores, e \comando{netplan-enp0s3}, o perfil original do sistema. O retorno é feito pelo console da VM com \comando{nmcli connection up enp0s3-retorno-manual ifname enp0s3}; para desfazer a reserva no servidor, usa-se a restauração do estado anterior no histórico do DHCP.
+
+\section{Auxiliar privilegiado}
+
+O auxiliar \arq{/usr/local/sbin/console-redes-dhcp} aceita apenas as operações de leitura da configuração, leitura das concessões, criação, alteração e exclusão de reserva e restauração. Ele valida o JSON recebido, garante que o restante da configuração corresponda ao modelo, executa \comando{kea-dhcp4 -t} sobre o candidato antes de instalá-lo e reinicia o serviço com \comando{systemctl restart kea-dhcp4-server}. As cópias ficam em \arq{/var/backups/console-redes/dhcp}. A leitura das concessões considera os arquivos de compactação do \textit{memfile} e o CSV principal, nesta ordem, para refletir as alterações mais recentes, sem modificá-los.
+
+\section{Segurança}
+
+O Kea escuta somente em \texttt{enp0s8}, e não há servidor DHCP ativo nas redes NAT e \textit{host-only}, o que evita respostas conflitantes e a distribuição de endereços fora do laboratório. O DHCP não oferece autenticação de clientes, limitação conhecida do protocolo; no ambiente, ela é mitigada pelo isolamento da rede interna. A escrita na configuração é exclusiva do auxiliar, e as alterações exigem perfil de administrador, com auditoria da diferença da reserva.
+
+\section{Testes}
+
+Os testes de 4 de dezembro de 2026 cobriram o ciclo completo, resumido no \autoref{qua:dhcp-testes}. A verificação NV-02, de 13 de dezembro, conferiu a configuração real e a concessão de um clone do laboratório na faixa dinâmica.
+
+\begin{quadro}[htbp]
+\caption{Testes do DHCP no ambiente real}\label{qua:dhcp-testes}
+\centering\scriptsize
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{2.8cm} >{\raggedright\arraybackslash}p{4.2cm} X}
+\toprule
+\textbf{Teste} & \textbf{Ação} & \textbf{Resultado obtido} \\
+\midrule
+T-DHCP-01 obtenção & concessão inicial e \texttt{nmcli dev show enp0s3} & .20/24; servidor .10; DNS .10; 600~s; origem \textit{reserva atual} \\
+T-DHCP-01 renovação & reativação da interface & IP mantido; janela da concessão avançou 600~s \\
+T-DHCP-02 conflito de IP & reserva de \comando{02:00:00:00:00:01} para .20 & 409 \textit{MAC ou IPv4 já cadastrado}; Kea ativo; reserva preservada \\
+T-DHCP-02 conflito de MAC & MAC do Ubuntu para .21 & 409 \\
+Endereços protegidos & .10, 192.168.200.20 e .120 & 400 (reservado ao Debian ou à faixa; fora da sub-rede) \\
+Exclusão da reserva & operação 5, HTTP 201 & reserva removida; concessão .20 continuou ativa com origem \textit{fora da faixa, sem reserva} \\
+Faixa dinâmica & reativação sem reserva & Ubuntu recebeu 192.168.100.100, origem \textit{faixa dinâmica} \\
+Restauração & restauração do estado anterior à operação 5 (operação 6) & reserva restaurada; Ubuntu voltou a .20; \texttt{resolvectl} resolveu o \textit{site} \\
+Autorização & operador e leitor em \texttt{POST /api/dhcp/reservations} & leitura 200; escrita 403, auditada \\
+NV-02 (13/12) & \texttt{kea-dhcp4 -t}; concessão de clone & configuração válida; clone recebeu 192.168.100.100 (DHCPREQUEST e ACK no \textit{log}) \\
+\bottomrule
+\end{tabularx}
+\fonte{\arq{docs/evidencias/prioridade-2/} (04/12/2026) e \arq{docs/evidencias/dns-dhcp/} (13/12/2026).}
+\end{quadro}
+
+O servidor que respondeu foi registrado em todas as obtenções pelo campo \texttt{dhcp\_server\_identifier = 192.168.100.10}, lido no Ubuntu com \comando{nmcli}, como pede o enunciado. Uma captura de pacotes DHCP com \texttt{tcpdump} durante a obtenção não foi registrada entre as evidências; a identificação do servidor baseou-se no campo do cliente e no \textit{log} do Kea.
+
+\section{Evidências}
+
+A \autoref{fig:dhcp-concessoes} mostra o painel com a concessão do Ubuntu restaurada após o ciclo de testes, com origem \textit{reserva atual}. As saídas de cada etapa, em JSON e texto, estão em \arq{docs/evidencias/prioridade-2/}, e a migração, em \arq{docs/evidencias/prioridade-1/}.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=.9\textwidth]{../evidencias/prioridade-2/dhcp-concessao-restaurada.png}
+\caption{Concessões no painel após a restauração da reserva do Ubuntu}\label{fig:dhcp-concessoes}
+\fonte{\arq{docs/evidencias/prioridade-2/}, 04/12/2026.}
+\end{figure}

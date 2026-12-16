@@ -1,0 +1,16 @@
+% DORA (RFC 2131) e integração com o console (dhcpService.js).
+\begin{tikzpicture}[font=\scriptsize, >={Stealth[length=2mm]}]
+  \node[draw, rounded corners=2pt, fill=white, text width=2.6cm, align=center] (cli) at (0,0) {\textbf{Cliente}\\Ubuntu ou clone\\NetworkManager ou dhcpcd};
+  \node[draw, rounded corners=2pt, fill=white, text width=2.6cm, align=center] (kea) at (6,0) {\textbf{Kea DHCPv4}\\\texttt{enp0s8} 192.168.100.10};
+  \draw[thick] (cli.south) -- ++(0,-4.6);
+  \draw[thick] (kea.south) -- ++(0,-4.6);
+  \draw[->] (0,-1.0) -- node[above] {DHCPDISCOVER (difusão, UDP 68 $\rightarrow$ 67)} (6,-1.0);
+  \draw[<-] (0,-1.9) -- node[above] {DHCPOFFER (IP, máscara, DNS, 600 s)} (6,-1.9);
+  \draw[->] (0,-2.8) -- node[above] {DHCPREQUEST (servidor 192.168.100.10)} (6,-2.8);
+  \draw[<-] (0,-3.7) -- node[above] {DHCPACK} (6,-3.7);
+  \node[draw, rounded corners=2pt, fill=black!6, text width=2.4cm, align=center] (csv) at (9.4,-1.4) {\textbf{kea-leases4.csv}\\concessões};
+  \node[draw, rounded corners=2pt, fill=white, text width=2.4cm, align=center] (cons) at (9.4,-3.6) {\textbf{Console}\\lê concessões; edita reservas pelo auxiliar};
+  \draw[seta] (6,-3.7) -- (csv.west);
+  \draw[seta] (csv) -- node[rotulo, right] {leitura} (cons);
+  \draw[seta, dashed] (cons.north west) -- node[rotulo, pos=0.6, left] {reservas, \texttt{kea-dhcp4 -t}} (6.05,-1.2);
+\end{tikzpicture}

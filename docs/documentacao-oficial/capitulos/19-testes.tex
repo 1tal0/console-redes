@@ -1,0 +1,142 @@
+\chapter{Testes e validação}\label{cap:testes}
+
+O enunciado marca a suíte formal de testes de aceitação como optativa para o quarto semestre \cite[seção 11]{ifce2026enunciadon2}. Ainda assim, os testes previstos foram executados, porque são a forma de comprovar os requisitos obrigatórios. Este capítulo apresenta a estratégia, a classificação, os testes históricos das etapas N1, os testes da N2, automatizados e reais, e a consolidação dos resultados. Os casos de teste completos estão no \autoref{ap:casos-teste}.
+
+\section{Estratégia de testes}
+
+A estratégia combina dois níveis com papéis diferentes. Os \textbf{testes automatizados} verificam o comportamento do código em condições controladas, inclusive situações difíceis de provocar no ambiente real, como solicitações concorrentes, \textit{timeouts} e respostas perdidas. Eles usam simulações (um VirtualBox falso, um \texttt{execFile} falso) e, por isso, não contam como evidência de funcionamento real, como lembra o enunciado. Os \textbf{testes reais} executam operações no ambiente, pelo painel ou pela API, e conferem o efeito no Debian, no Ubuntu ou no \textit{host}. Cada evidência real registra a versão, a máquina, a ação e o resultado. A regra seguida em todo o projeto foi não considerar um requisito atendido apenas porque havia código.
+
+\section{Classificação}
+
+Os testes foram classificados segundo o \autoref{qua:validacao} do \autoref{cap:metodologia}: manuais, automatizados, de integração, de segurança, negativos, de recuperação, de persistência e de desempenho. Os identificadores seguem o enunciado (T-BASE, T-DNS, T-DHCP, T-EXT, T-VDI, T-SEG, T-AUD, T-DEP) e as verificações das auditorias internas (NV-01 a NV-08 e NV-A a NV-E).
+
+\section{Modelo de caso de teste}
+
+Cada caso de teste registra: identificador; requisito verificado; preparação; passos; resultado esperado; resultado obtido; evidência; data e versão. O \autoref{qua:caso-exemplo} mostra um caso completo como exemplo.
+
+\begin{quadro}[htbp]
+\caption{Exemplo de caso de teste completo: T-VDI-03}\label{qua:caso-exemplo}
+\centering\scriptsize
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{2.6cm} X}
+\toprule
+\textbf{Campo} & \textbf{Conteúdo} \\
+\midrule
+Identificador & T-VDI-03 \\
+Requisito & RF-VDI-06 (estados, transições e reconciliação após reinício) \\
+Preparação & instância \comando{LAB-OPERADOR2-6D451A} (\texttt{operador2}, perfil micro) em \textit{em criação}, etapa \textit{cloning}; agente 2.0.0; \textit{backend} \commit{8e07a58} \\
+Passos & encerrar o agente durante a clonagem; reiniciar \texttt{console-n2}; aguardar 30~s; religar o agente; conferir o \textit{host} \\
+Resultado esperado & tarefa em \textit{resultado desconhecido}; nenhuma repetição da clonagem; reconciliação pelo \texttt{operationId}; nenhuma VM duplicada \\
+Resultado obtido & estado desconhecido com o agente inacessível; uma única VM registrada; transição \textit{Reconciliado com o VirtualBox, retomando em configuring}; uma VM \texttt{LAB-*} no \textit{host} \\
+Evidência & \arq{docs/evidencias/laboratorio/T-VDI-03/} (\arq{execucao.log}) \\
+Data & 13/12/2026, 16:24:17--16:26:19 UTC \\
+Situação & aprovado \\
+\bottomrule
+\end{tabularx}
+\fonte{\arq{docs/evidencias/laboratorio/T-VDI-03/README.md}.}
+\end{quadro}
+
+\section{Testes históricos da N1.1}
+
+Os oito testes da N1.1, de 10 de setembro de 2026, verificaram os endereços das duas VMs, a comunicação ICMP, o estado do Apache, a escuta na porta 80 e o HTTP local, remoto e pelo navegador; todos foram registrados como aprovados (\autoref{qua:testes-n11}, no \autoref{cap:evolucao}).
+
+\section{Testes históricos da N1.2}
+
+A N1.2 verificou, em 21 e 30 de setembro de 2026, os nove itens do \textit{checklist} de demonstração: acesso ao \textit{site} pelo nome; envio por FTP passivo; publicação no \textit{site} com comparação de \textit{hashes}; permissões POSIX e SGID com testes de leitura e escrita do \texttt{www-data}; correio entre contas internas pelo Thunderbird; pasta Enviados no IMAP; SSH por chave com consulta de serviços e \textit{sockets}; diagnóstico e restauração de uma falha; e persistência após reinicialização. Duas falhas foram simuladas e diagnosticadas (FTP parado e permissão indevida) e duas capturas de pacotes foram registradas (\autoref{cap:evolucao}). Esses testes estabeleceram a base que o T-BASE da N2 verificou de novo, agora pelo console.
+
+\section{Testes do Console N2}
+
+Os testes reais da N2 estão resumidos no \autoref{qua:testes-reais}. Os detalhes de cada um foram apresentados nos capítulos dos módulos correspondentes.
+
+\begin{quadro}[htbp]
+\caption{Testes reais do Console N2}\label{qua:testes-reais}
+\centering\scriptsize
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{2.4cm} >{\raggedright\arraybackslash}p{1.6cm} X}
+\toprule
+\textbf{Teste} & \textbf{Data} & \textbf{Resultado} \\
+\midrule
+T-BASE (NV-07) & 13--14/12 & FTP com \textit{hash} e publicação; travessia recusada; vsftpd e SSH configurados e restaurados; correio com SMTP, IMAP, Enviados e nova sessão; restrição por caixa \\
+T-DNS-01/02 & 04/12; 13 e 15/12 & criar, alterar, excluir, restaurar; duplicado e inválido recusados; NXDOMAIN; resolvedor do cliente; sem resolvedor aberto \\
+T-DHCP-01/02 & 04/12; 13/12 & obtenção, renovação, reserva, conflitos, exclusão sem revogar concessão, faixa dinâmica, restauração \\
+T-EXT-01/02 & 04/12; 13/12 & indisponibilidade e recuperação da fonte; cenários A a E com carga \\
+Clientes NTP & 15/12 & \texttt{deny} pelo painel e perda da fonte no Ubuntu; remoção e recuperação \\
+T-VDI-01 & 13--14/12 & perfis micro e power prontos; sessão RDP real com tarefa no desktop \\
+T-VDI-02/04 & 13/12 & cota, capacidade, idempotência e acesso de outro usuário recusados \\
+T-VDI-03 & 13/12 & queda do agente e reinício do \textit{backend}: reconciliado sem duplicar \\
+T-SEG & 13/12 & leitor e operadores sem permissão recebem 403 auditado \\
+T-AUD & 13--16/12 & trilha consultável após nova sessão, ligada ao resultado pela correlação \\
+T-DEP & 13, 15 e 16/12 & \textit{clone} limpo; atualização com preservação; NV-06 \\
+NV-03/05/06/08 & 13--14/12 & revogação, privilégios efetivos, código implantado igual ao repositório, agente autenticado \\
+RF-MAIL-02/RF-SSH-02 & 15/12 & configuração do Postfix e do Dovecot; SSH parado e iniciado pelo painel \\
+A15-PEND-001 a 005 & 15/12 & atualização segura (32/32 em cópia isolada); isolamento; Servidores; \textit{logs} do agente; identidade DHCP \\
+NV-A a NV-E & 16/12 & validação final: aprovação do serviço exclusivo, SSH, banco, interface e privilégios \\
+\bottomrule
+\end{tabularx}
+\fonte{\arq{docs/testes.md} e \arq{docs/evidencias/}.}
+\end{quadro}
+
+\section{Testes negativos}
+
+Os testes negativos verificam que entradas e ações indevidas são recusadas sem efeito colateral. Foram executados no ambiente real: valores fora da faixa e não inteiros nas configurações (400, sem alterar o arquivo); IP inválido, domínio fora da zona e registro duplicado no DNS (400, zona preservada); IP do Debian, IP fora da sub-rede e conflitos de MAC ou IP no DHCP (400 ou 409, Kea ativo); travessia de diretório no FTP (400); sub-rede fora da rede \textit{lab} nos clientes NTP (400); segunda instância acima da cota e acima da capacidade (409); dados de conexão de instância ainda não pronta (409); acesso a instância de outro usuário (403); e ações de leitor e de operador sem permissão (403, sempre auditadas como \textit{negado}).
+
+\section{Testes de recuperação}
+
+Os testes de recuperação verificam o retorno ao funcionamento depois da falha, e não apenas a falha, como pede o enunciado \cite[seção 11]{ifce2026enunciadon2}: reconciliação após queda do agente e reinício do \textit{backend} (T-VDI-03); SSH parado e iniciado pelo painel, com recuperação local armada (RF-SSH-02); reversão automática de uma alteração de \texttt{MaxAuthTries} que não confirmou a nova conexão (T-BASE, primeira tentativa); restauração de versões de configuração, DNS e DHCP; reversão de código e restauração de banco em cópia isolada (A15-PEND-001); e, na validação final, a recuperação do painel após o console ficar 24~s parado e após o agente ficar inacessível por cerca de 30~s.
+
+\section{Testes de persistência}
+
+A persistência foi verificada em três situações: a auditoria e as operações permanecem consultáveis após sair e entrar de novo (T-AUD); o banco é preservado, com as mesmas contagens e impressões, em cada atualização (A15-PEND-001 e as implantações de 15 e 16 de dezembro); e a identidade DHCP de um clone permanece a mesma após reiniciá-lo (A15-PEND-005). Na validação final, o banco de produção estava íntegro e coerente com o VirtualBox.
+
+\section{Testes automatizados}
+
+A \autoref{tab:testes-automatizados} lista as suítes automatizadas e o resultado na versão de entrega, executadas em 16 de dezembro de 2026.
+
+\begin{table}[htbp]
+\caption{Testes automatizados na versão de entrega}\label{tab:testes-automatizados}
+\centering\scriptsize
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{4.2cm} c X}
+\toprule
+\textbf{Suíte} & \textbf{Resultado} & \textbf{Cobertura} \\
+\midrule
+\arq{backend/test/lab.test.js} & 7/7 & T-SEG; T-VDI-01 a 04 com agente real e VirtualBox simulado; concorrência; espera por memória; regressão do \textit{boot} \\
+\arq{backend/test/operations.test.js} & 4/4 & quatro estados; idempotência, bloqueio e reconciliação; argumentos separados e \textit{timeout}; \textit{logs} sem \textit{shell} \\
+\arq{backend/test/lab-logs.test.js} & 2/2 & \textit{log} do agente: ciclo completo, filtros, paginação, proprietário, ausência de segredos, rotação \\
+\arq{backend/test/servers.test.js} & 2/2 & rota de servidores autenticada e somente leitura; estado do agente sem detalhes internos \\
+\arq{backend/test/config-recovery.test.js} & 1/1 & recuperação de respostas perdidas sem repetir a alteração \\
+\arq{backend/test/audit-polling.test.js} & 1/1 & leituras automáticas fora da auditoria; recusas e ações registradas \\
+\arq{frontend/test/service-poll.test.mjs} & 3/3 & três ciclos até desatualizado; 403 encerra o ciclo; outras falhas são repetidas \\
+\arq{tests/unit/test_lab_firstboot.py} & 7/7 & primeira inicialização sem impasse; identidade DHCP antes da rede, uma vez \\
+\arq{tests/unit/test_ntp_helper.py} & 8 verificações & regras \texttt{allow} e \texttt{deny} e fontes do auxiliar NTP \\
+\bottomrule
+\end{tabularx}
+\fonte{execução em 16/12/2026 sobre o \textit{commit} da \textit{tag} de entrega; \textit{build} do \textit{frontend} concluído.}
+\end{table}
+
+A suíte do \textit{backend} passou de 10 testes, no \textit{clone} limpo de 13 de dezembro, para 17, com os testes acrescentados pelas correções de 15 de dezembro; a do \textit{frontend}, de 1 para 3, com a correção de 16 de dezembro. O código do agente é exercitado pelos testes do \textit{backend}, que instanciam o agente real com o VirtualBox simulado.
+
+\section{Testes de interface}
+
+A interface foi testada no ambiente real na validação final de 16 de dezembro, com o Firefox do Ubuntu operado só por teclado (\autoref{cap:interface}): foco e navegação, página Servidores, laboratório, carregamento, estados em texto e símbolo, abas ARIA, diálogo de confirmação, cancelamento sem operação, agente indisponível e recuperado, console sem resposta, dados desatualizados após 15~s, recuperação com sessão preservada, estado vazio, \textit{logout} com remoção da sessão no banco, erro de login genérico, perfil leitor e revogação de \textit{token}. Um item ficou inconclusivo: a volta automática da interface ao login quando a sessão expira por inatividade, porque a sessão aberta foi renovada por uso da VM antes de completar 30 minutos; a expiração em si foi confirmada pela API.
+
+\section{Consolidação}
+
+O \autoref{qua:consolidacao-testes} consolida a situação por grupo de requisitos.
+
+\begin{quadro}[htbp]
+\caption{Consolidação dos resultados de testes}\label{qua:consolidacao-testes}
+\centering\scriptsize
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3.6cm} >{\raggedright\arraybackslash}p{2.8cm} X}
+\toprule
+\textbf{Grupo} & \textbf{Situação} & \textbf{Observação} \\
+\midrule
+Serviços da base (5.1 a 5.3) & validados & T-BASE, RF-MAIL-02, RF-SSH-02 \\
+Interface e sessão (4; 7.1) & validados & exceto a reação visual à expiração por inatividade \\
+Operações e auditoria (6; 7.3) & validados e implementados & idempotência e reconciliação cobertas por testes automatizados \\
+DNS (8.1) e DHCP (8.2) & validados & ciclos completos com efeito no Ubuntu \\
+Laboratório (8.3) & validados & dois perfis, sessão RDP real; limites de capacidade parcialmente exercidos \\
+Serviço exclusivo (8.4; 8.5) & validados & H1 rejeitada pelo critério de RTT \\
+Segurança (7) & validados & riscos residuais declarados \\
+Implantação (9.5) & validados & instalação dos serviços permanece manual e documentada \\
+\bottomrule
+\end{tabularx}
+\fonte{elaborado pelo autor.}
+\end{quadro}

@@ -1,0 +1,189 @@
+id,tema,caminho,tipo,bytes,versionado
+EV-001,base,docs/evidencias/base/correio-01-composicao.png,captura de tela,134296,sim
+EV-002,base,docs/evidencias/base/correio-02-entrega-smtp.png,captura de tela,182206,sim
+EV-003,base,docs/evidencias/base/correio-03-enviados-aluno.png,captura de tela,184506,sim
+EV-004,base,docs/evidencias/base/correio-04-inbox-suporte.png,captura de tela,185337,sim
+EV-005,base,docs/evidencias/base/correio-05-leitura.png,captura de tela,148757,sim
+EV-006,base,docs/evidencias/base/correio-06-auditoria.png,captura de tela,192855,sim
+EV-007,base,docs/evidencias/base/correio-07-auditoria-recusas.png,captura de tela,216306,sim
+EV-008,base,docs/evidencias/base/mail_authz.json,saída estruturada,3102,sim
+EV-009,base,docs/evidencias/base/mail_authz_admin.json,saída estruturada,605,sim
+EV-010,base,docs/evidencias/base/mail_authz_auditoria.json,saída estruturada,7114,sim
+EV-011,base,docs/evidencias/base/README.md,relatório,4873,sim
+EV-012,base,docs/evidencias/base/rf-mail-02-rf-ssh-02.md,relatório,3920,sim
+EV-013,base,docs/evidencias/base/tbase.json,saída estruturada,2386,sim
+EV-014,base,docs/evidencias/base/tbase_cfg.json,saída estruturada,1137,sim
+EV-015,console-auditoria-dialogos,docs/evidencias/console-auditoria-dialogos/1-dialogo-dns.png,captura de tela,173370,sim
+EV-016,console-auditoria-dialogos,docs/evidencias/console-auditoria-dialogos/2-tela-dhcp-polling.png,captura de tela,152610,sim
+EV-017,console-auditoria-dialogos,docs/evidencias/console-auditoria-dialogos/README.md,relatório,2758,sim
+EV-018,console-servidores,docs/evidencias/console-servidores/README.md,relatório,5034,sim
+EV-019,demonstracao,docs/evidencias/demonstracao/ensaio-20261215.md,relatório,4171,sim
+EV-020,dns-dhcp,docs/evidencias/dns-dhcp/nv-02-saida.txt,saída de comando,2630,sim
+EV-021,dns-dhcp,docs/evidencias/dns-dhcp/README.md,relatório,1817,sim
+EV-022,finalizacao,docs/evidencias/finalizacao/etapa-1/chrony-painel.json,saída estruturada,451,sim
+EV-023,finalizacao,docs/evidencias/finalizacao/etapa-1/dhcp-painel.png,captura de tela,94862,sim
+EV-024,finalizacao,docs/evidencias/finalizacao/etapa-1/kea-apos-boot.json,saída estruturada,345,sim
+EV-025,finalizacao,docs/evidencias/finalizacao/etapa-1/ubuntu-apos-boot.png,captura de tela,148626,sim
+EV-026,finalizacao,docs/evidencias/finalizacao/etapa-2/boot-debian-systemd.png,captura de tela,41208,sim
+EV-027,finalizacao,docs/evidencias/finalizacao/etapa-2/boot-ubuntu-health.png,captura de tela,183208,sim
+EV-028,finalizacao,docs/evidencias/finalizacao/etapa-2/sessoes-isoladas.md,relatório,2339,sim
+EV-029,finalizacao,docs/evidencias/finalizacao/etapa-2/ubuntu-https-20261213-0904.png,captura de tela,150917,sim
+EV-030,finalizacao,docs/evidencias/finalizacao/etapa-2/ubuntu-laboratorio-agente-https.png,captura de tela,165492,sim
+EV-031,finalizacao,docs/evidencias/finalizacao/etapa-2/ubuntu-login-metricas-permanente.png,captura de tela,149265,sim
+EV-032,finalizacao,docs/evidencias/finalizacao/etapa-2/ubuntu-ssh-operacao.png,captura de tela,152131,sim
+EV-033,implantacao,docs/evidencias/implantacao/nv-06.txt,saída de comando,1218,sim
+EV-034,implantacao,docs/evidencias/implantacao/pend-001/A-simulacao.log,registro (log),1097,sim
+EV-035,implantacao,docs/evidencias/implantacao/pend-001/B-atualizacao.log,registro (log),2418,sim
+EV-036,implantacao,docs/evidencias/implantacao/pend-001/D2.log,registro (log),396,sim
+EV-037,implantacao,docs/evidencias/implantacao/pend-001/D5.log,registro (log),4564,sim
+EV-038,implantacao,docs/evidencias/implantacao/pend-001/E2.log,registro (log),810,sim
+EV-039,implantacao,docs/evidencias/implantacao/pend-001/F.log,registro (log),1242,sim
+EV-040,implantacao,docs/evidencias/implantacao/pend-001/producao.md,relatório,3067,sim
+EV-041,implantacao,docs/evidencias/implantacao/pend-001/README.md,relatório,5822,sim
+EV-042,implantacao,docs/evidencias/implantacao/pend-001/resultado.txt,saída de comando,4021,sim
+EV-043,implantacao,docs/evidencias/implantacao/reproducao-limpa.md,relatório,3306,sim
+EV-044,laboratorio,docs/evidencias/laboratorio/base-v1.1.0/01-guest-additions-7.2.16.png,captura de tela,62412,sim
+EV-045,laboratorio,docs/evidencias/laboratorio/base-v1.1.0/02-firstboot-xrdp-instalados.png,captura de tela,80372,sim
+EV-046,laboratorio,docs/evidencias/laboratorio/base-v1.1.0/03-verificacao-portas-propriedades.png,captura de tela,93581,sim
+EV-047,laboratorio,docs/evidencias/laboratorio/base-v1.1.0/04-limpeza.png,captura de tela,43970,sim
+EV-048,laboratorio,docs/evidencias/laboratorio/base-v1.1.0/05-v1.2.0-firstboot-corrigido.png,captura de tela,65373,sim
+EV-049,laboratorio,docs/evidencias/laboratorio/base-v1.1.0/06-v1.2.0-limpeza.png,captura de tela,42984,sim
+EV-050,laboratorio,docs/evidencias/laboratorio/base-v1.1.0/README.md,relatório,5141,sim
+EV-051,laboratorio,docs/evidencias/laboratorio/medicoes.md,relatório,3238,sim
+EV-052,laboratorio,docs/evidencias/laboratorio/pend-004/operacoes-20261215.jsonl,registro do agente (JSONL),4127,sim
+EV-053,laboratorio,docs/evidencias/laboratorio/pend-004/README.md,relatório,5856,sim
+EV-054,laboratorio,docs/evidencias/laboratorio/pend-005/README.md,relatório,7819,sim
+EV-055,laboratorio,docs/evidencias/laboratorio/smoke-agente-inventario.md,relatório,1248,sim
+EV-056,laboratorio,docs/evidencias/laboratorio/T-VDI-01/diagnostico-firstboot.log,registro (log),2012,sim
+EV-057,laboratorio,docs/evidencias/laboratorio/T-VDI-01/fim-micro-4.json,saída estruturada,2872,sim
+EV-058,laboratorio,docs/evidencias/laboratorio/T-VDI-01/fim-power-1.json,saída estruturada,2870,sim
+EV-059,laboratorio,docs/evidencias/laboratorio/T-VDI-01/guestproperties-boot.log,registro (log),94769,sim
+EV-060,laboratorio,docs/evidencias/laboratorio/T-VDI-01/micro-4.out,.out,476,sim
+EV-061,laboratorio,docs/evidencias/laboratorio/T-VDI-01/power-1.out,.out,475,sim
+EV-062,laboratorio,docs/evidencias/laboratorio/T-VDI-01/rdp-01-desktop-xfce.png,captura de tela,230721,sim
+EV-063,laboratorio,docs/evidencias/laboratorio/T-VDI-01/rdp-02-tarefa-no-desktop.png,captura de tela,209183,sim
+EV-064,laboratorio,docs/evidencias/laboratorio/T-VDI-01/README.md,relatório,9539,sim
+EV-065,laboratorio,docs/evidencias/laboratorio/T-VDI-01/tentativa-3.log,registro (log),6390,sim
+EV-066,laboratorio,docs/evidencias/laboratorio/T-VDI-01/vdi-micro-1.json,saída estruturada,8961,sim
+EV-067,laboratorio,docs/evidencias/laboratorio/T-VDI-01/vdi-micro-2.json,saída estruturada,57156,sim
+EV-068,laboratorio,docs/evidencias/laboratorio/T-VDI-01/vdi-micro-4.json,saída estruturada,12508,sim
+EV-069,laboratorio,docs/evidencias/laboratorio/T-VDI-01/vdi-power-1.json,saída estruturada,11085,sim
+EV-070,laboratorio,docs/evidencias/laboratorio/T-VDI-02-04/authz.json,saída estruturada,2051,sim
+EV-071,laboratorio,docs/evidencias/laboratorio/T-VDI-02-04/README.md,relatório,1465,sim
+EV-072,laboratorio,docs/evidencias/laboratorio/T-VDI-03/execucao.log,registro (log),915,sim
+EV-073,laboratorio,docs/evidencias/laboratorio/T-VDI-03/README.md,relatório,1382,sim
+EV-074,ntp-carga,docs/evidencias/ntp-carga/clients-apos-ABCE.json,saída estruturada,831,sim
+EV-075,ntp-carga,docs/evidencias/ntp-carga/clients-D-antes.json,saída estruturada,824,sim
+EV-076,ntp-carga,docs/evidencias/ntp-carga/clients-D-depois.json,saída estruturada,826,sim
+EV-077,ntp-carga,docs/evidencias/ntp-carga/README.md,relatório,2368,sim
+EV-078,ntp-carga,docs/evidencias/ntp-carga/resultados-ntp/20261213T163642Z-A-sem-carga/cliente-resumo.txt,saída de comando,64,sim
+EV-079,ntp-carga,docs/evidencias/ntp-carga/resultados-ntp/20261213T163642Z-A-sem-carga/cliente.csv,dados brutos,7364,sim
+EV-080,ntp-carga,docs/evidencias/ntp-carga/resultados-ntp/20261213T163642Z-A-sem-carga/contexto.txt,saída de comando,998,sim
+EV-081,ntp-carga,docs/evidencias/ntp-carga/resultados-ntp/20261213T163846Z-B-carga-50/carga-resumo.txt,saída de comando,111,sim
+EV-082,ntp-carga,docs/evidencias/ntp-carga/resultados-ntp/20261213T163846Z-B-carga-50/carga.csv,dados brutos,243457,sim
+EV-083,ntp-carga,docs/evidencias/ntp-carga/resultados-ntp/20261213T163846Z-B-carga-50/cliente-resumo.txt,saída de comando,64,sim
+EV-084,ntp-carga,docs/evidencias/ntp-carga/resultados-ntp/20261213T163846Z-B-carga-50/cliente.csv,dados brutos,7529,sim
+EV-085,ntp-carga,docs/evidencias/ntp-carga/resultados-ntp/20261213T163846Z-B-carga-50/contexto.txt,saída de comando,998,sim
+EV-086,ntp-carga,docs/evidencias/ntp-carga/resultados-ntp/20261213T164048Z-C-offline-carga-50/carga-resumo.txt,saída de comando,109,sim
+EV-087,ntp-carga,docs/evidencias/ntp-carga/resultados-ntp/20261213T164048Z-C-offline-carga-50/carga.csv,dados brutos,301470,sim
+EV-088,ntp-carga,docs/evidencias/ntp-carga/resultados-ntp/20261213T164048Z-C-offline-carga-50/cliente-resumo.txt,saída de comando,65,sim
+EV-089,ntp-carga,docs/evidencias/ntp-carga/resultados-ntp/20261213T164048Z-C-offline-carga-50/cliente.csv,dados brutos,10595,sim
+EV-090,ntp-carga,docs/evidencias/ntp-carga/resultados-ntp/20261213T164048Z-C-offline-carga-50/contexto.txt,saída de comando,1006,sim
+EV-091,ntp-carga,docs/evidencias/ntp-carga/resultados-ntp/20261213T164320Z-E-carga-200/carga-resumo.txt,saída de comando,112,sim
+EV-092,ntp-carga,docs/evidencias/ntp-carga/resultados-ntp/20261213T164320Z-E-carga-200/carga.csv,dados brutos,983685,sim
+EV-093,ntp-carga,docs/evidencias/ntp-carga/resultados-ntp/20261213T164320Z-E-carga-200/cliente-resumo.txt,saída de comando,64,sim
+EV-094,ntp-carga,docs/evidencias/ntp-carga/resultados-ntp/20261213T164320Z-E-carga-200/cliente.csv,dados brutos,8105,sim
+EV-095,ntp-carga,docs/evidencias/ntp-carga/resultados-ntp/20261213T164320Z-E-carga-200/contexto.txt,saída de comando,1000,sim
+EV-096,ntp-carga,docs/evidencias/ntp-carga/resultados-ntp/20261213T190150Z-D-offline-sem-local-carga-50/carga-resumo.txt,saída de comando,111,sim
+EV-097,ntp-carga,docs/evidencias/ntp-carga/resultados-ntp/20261213T190150Z-D-offline-sem-local-carga-50/carga.csv,dados brutos,305659,sim
+EV-098,ntp-carga,docs/evidencias/ntp-carga/resultados-ntp/20261213T190150Z-D-offline-sem-local-carga-50/cliente-resumo.txt,saída de comando,65,sim
+EV-099,ntp-carga,docs/evidencias/ntp-carga/resultados-ntp/20261213T190150Z-D-offline-sem-local-carga-50/cliente.csv,dados brutos,9912,sim
+EV-100,ntp-carga,docs/evidencias/ntp-carga/resultados-ntp/20261213T190150Z-D-offline-sem-local-carga-50/contexto.txt,saída de comando,1016,sim
+EV-101,ntp-carga,docs/evidencias/ntp-carga/telemetria-A-sem-carga.json,saída estruturada,10313,sim
+EV-102,ntp-carga,docs/evidencias/ntp-carga/telemetria-B-carga-50.json,saída estruturada,10396,sim
+EV-103,ntp-carga,docs/evidencias/ntp-carga/telemetria-C-offline-carga-50.json,saída estruturada,14522,sim
+EV-104,ntp-carga,docs/evidencias/ntp-carga/telemetria-D-offline-sem-local-carga-50.json,saída estruturada,14195,sim
+EV-105,ntp-carga,docs/evidencias/ntp-carga/telemetria-E-carga-200.json,saída estruturada,11119,sim
+EV-106,ntp-clientes,docs/evidencias/ntp-clientes/0-antes.txt,saída de comando,191,sim
+EV-107,ntp-clientes,docs/evidencias/ntp-clientes/1-confirmacao-deny.png,captura de tela,143709,sim
+EV-108,ntp-clientes,docs/evidencias/ntp-clientes/2-debian-deny.txt,saída de comando,121,sim
+EV-109,ntp-clientes,docs/evidencias/ntp-clientes/2-regra-deny-aplicada.png,captura de tela,150912,sim
+EV-110,ntp-clientes,docs/evidencias/ntp-clientes/3-regra-removida-historico.png,captura de tela,238487,sim
+EV-111,ntp-clientes,docs/evidencias/ntp-clientes/3-ubuntu-deny.txt,saída de comando,279,sim
+EV-112,ntp-clientes,docs/evidencias/ntp-clientes/4-auditoria-remocao.png,captura de tela,234884,sim
+EV-113,ntp-clientes,docs/evidencias/ntp-clientes/4-debian-restaurado.txt,saída de comando,63,sim
+EV-114,ntp-clientes,docs/evidencias/ntp-clientes/5-ubuntu-recuperado.txt,saída de comando,316,sim
+EV-115,ntp-clientes,docs/evidencias/ntp-clientes/6-dialogo-confirmacao.png,captura de tela,169799,sim
+EV-116,ntp-clientes,docs/evidencias/ntp-clientes/README.md,relatório,3387,sim
+EV-117,prioridade-1,docs/evidencias/prioridade-1/concessao.png,captura de tela,135901,sim
+EV-118,prioridade-1,docs/evidencias/prioridade-1/README.md,relatório,2170,sim
+EV-119,prioridade-1,docs/evidencias/prioridade-1/site-ubuntu.png,captura de tela,111278,sim
+EV-120,prioridade-2,docs/evidencias/prioridade-2/dhcp-apos-exclusao.json,saída estruturada,9187,sim
+EV-121,prioridade-2,docs/evidencias/prioridade-2/dhcp-concessao-dinamica.png,captura de tela,119100,sim
+EV-122,prioridade-2,docs/evidencias/prioridade-2/dhcp-concessao-inicial.png,captura de tela,112525,sim
+EV-123,prioridade-2,docs/evidencias/prioridade-2/dhcp-concessao-renovada.png,captura de tela,112480,sim
+EV-124,prioridade-2,docs/evidencias/prioridade-2/dhcp-concessao-restaurada.png,captura de tela,138161,sim
+EV-125,prioridade-2,docs/evidencias/prioridade-2/dhcp-concessao-sem-reserva.png,captura de tela,121897,sim
+EV-126,prioridade-2,docs/evidencias/prioridade-2/dhcp-conflito-ip.png,captura de tela,114775,sim
+EV-127,prioridade-2,docs/evidencias/prioridade-2/dhcp-dinamico.json,saída estruturada,9892,sim
+EV-128,prioridade-2,docs/evidencias/prioridade-2/dhcp-inicial.json,saída estruturada,10971,sim
+EV-129,prioridade-2,docs/evidencias/prioridade-2/dhcp-invalido-ui.txt,saída de comando,138,sim
+EV-130,prioridade-2,docs/evidencias/prioridade-2/dhcp-operacoes.json,saída estruturada,789,sim
+EV-131,prioridade-2,docs/evidencias/prioridade-2/dhcp-rbac-validacao.json,saída estruturada,7736,sim
+EV-132,prioridade-2,docs/evidencias/prioridade-2/dhcp-renovado.json,saída estruturada,10976,sim
+EV-133,prioridade-2,docs/evidencias/prioridade-2/dhcp-reservas-apos-exclusao.png,captura de tela,116121,sim
+EV-134,prioridade-2,docs/evidencias/prioridade-2/dhcp-reservas-inicial.png,captura de tela,112748,sim
+EV-135,prioridade-2,docs/evidencias/prioridade-2/dhcp-restaurado.json,saída estruturada,10424,sim
+EV-136,prioridade-2,docs/evidencias/prioridade-2/dhcp-ubuntu-dinamico.txt,saída de comando,2109,sim
+EV-137,prioridade-2,docs/evidencias/prioridade-2/dhcp-ubuntu-inicial.txt,saída de comando,2107,sim
+EV-138,prioridade-2,docs/evidencias/prioridade-2/dhcp-ubuntu-renovado.txt,saída de comando,2107,sim
+EV-139,prioridade-2,docs/evidencias/prioridade-2/dhcp-ubuntu-restaurado.txt,saída de comando,2107,sim
+EV-140,prioridade-2,docs/evidencias/prioridade-2/dns-alterado.txt,saída de comando,6586,sim
+EV-141,prioridade-2,docs/evidencias/prioridade-2/dns-criado.txt,saída de comando,6588,sim
+EV-142,prioridade-2,docs/evidencias/prioridade-2/dns-duplicado.txt,saída de comando,6583,sim
+EV-143,prioridade-2,docs/evidencias/prioridade-2/dns-excluido.txt,saída de comando,6352,sim
+EV-144,prioridade-2,docs/evidencias/prioridade-2/dns-final.txt,saída de comando,6353,sim
+EV-145,prioridade-2,docs/evidencias/prioridade-2/dns-inicial.txt,saída de comando,6351,sim
+EV-146,prioridade-2,docs/evidencias/prioridade-2/dns-invalido.txt,saída de comando,6585,sim
+EV-147,prioridade-2,docs/evidencias/prioridade-2/dns-operacoes.json,saída estruturada,1995,sim
+EV-148,prioridade-2,docs/evidencias/prioridade-2/dns-painel.png,captura de tela,156923,sim
+EV-149,prioridade-2,docs/evidencias/prioridade-2/dns-restaurado.txt,saída de comando,6586,sim
+EV-150,prioridade-2,docs/evidencias/prioridade-2/experimento-ntp.csv,dados brutos,2777,sim
+EV-151,prioridade-2,docs/evidencias/prioridade-2/ntp-acoes.json,saída estruturada,288,sim
+EV-152,prioridade-2,docs/evidencias/prioridade-2/ntp-baseline.png,captura de tela,161386,sim
+EV-153,prioridade-2,docs/evidencias/prioridade-2/ntp-medicoes.json,saída estruturada,19952,sim
+EV-154,prioridade-2,docs/evidencias/prioridade-2/ntp-offline.png,captura de tela,166057,sim
+EV-155,prioridade-2,docs/evidencias/prioridade-2/ntp-painel.txt,saída de comando,2249,sim
+EV-156,prioridade-2,docs/evidencias/prioridade-2/ntp-rbac-auditoria.json,saída estruturada,11664,sim
+EV-157,prioridade-2,docs/evidencias/prioridade-2/ntp-recovery.png,captura de tela,169585,sim
+EV-158,prioridade-2,docs/evidencias/prioridade-2/ntp-ubuntu-baseline.txt,saída de comando,1340,sim
+EV-159,prioridade-2,docs/evidencias/prioridade-2/ntp-ubuntu-offline.txt,saída de comando,1339,sim
+EV-160,prioridade-2,docs/evidencias/prioridade-2/ntp-ubuntu-recovery.txt,saída de comando,1336,sim
+EV-161,prioridade-2,docs/evidencias/prioridade-2/README.md,relatório,12089,sim
+EV-162,seguranca,docs/evidencias/seguranca/api-checks.json,saída estruturada,4237,sim
+EV-163,seguranca,docs/evidencias/seguranca/pend-002/escuta-antes.txt,saída de comando,4817,sim
+EV-164,seguranca,docs/evidencias/seguranca/pend-002/escuta-depois.txt,saída de comando,3391,sim
+EV-165,seguranca,docs/evidencias/seguranca/pend-002/README.md,relatório,4861,sim
+EV-166,seguranca,docs/evidencias/seguranca/pend-002/samba-antes.txt,saída de comando,69,sim
+EV-167,seguranca,docs/evidencias/seguranca/pend-002/samba-depois.txt,saída de comando,76,sim
+EV-168,seguranca,docs/evidencias/seguranca/README.md,relatório,6105,sim
+EV-169,servico-exclusivo,docs/evidencias/servico-exclusivo/aprovacao-whatsapp-20261123.png,captura de tela,535615,sim
+EV-170,validacao-final,docs/evidencias/validacao-final/01-foco-teclado-menu.png,captura de tela,160574,sim
+EV-171,validacao-final,docs/evidencias/validacao-final/02-servidores-por-teclado.png,captura de tela,208048,sim
+EV-172,validacao-final,docs/evidencias/validacao-final/03-laboratorio-v1.3.0.png,captura de tela,183517,sim
+EV-173,validacao-final,docs/evidencias/validacao-final/04-estado-carregando.png,captura de tela,111320,sim
+EV-174,validacao-final,docs/evidencias/validacao-final/05-servicos-estado-e-abas.png,captura de tela,166715,sim
+EV-175,validacao-final,docs/evidencias/validacao-final/06-aba-operacoes.png,captura de tela,191375,sim
+EV-176,validacao-final,docs/evidencias/validacao-final/07-dialogo-confirmacao.png,captura de tela,180591,sim
+EV-177,validacao-final,docs/evidencias/validacao-final/08-cancelado-sem-operacao.png,captura de tela,191619,sim
+EV-178,validacao-final,docs/evidencias/validacao-final/09-agente-indisponivel.png,captura de tela,192624,sim
+EV-179,validacao-final,docs/evidencias/validacao-final/10-agente-recuperado.png,captura de tela,184271,sim
+EV-180,validacao-final,docs/evidencias/validacao-final/11-console-sem-resposta.png,captura de tela,186982,sim
+EV-181,validacao-final,docs/evidencias/validacao-final/12-dados-desatualizados-15s.png,captura de tela,190537,sim
+EV-182,validacao-final,docs/evidencias/validacao-final/13-console-recuperado.png,captura de tela,184537,sim
+EV-183,validacao-final,docs/evidencias/validacao-final/14-estado-vazio.png,captura de tela,171070,sim
+EV-184,validacao-final,docs/evidencias/validacao-final/15-logout.png,captura de tela,56898,sim
+EV-185,validacao-final,docs/evidencias/validacao-final/16-erro-login-generico.png,captura de tela,62156,sim
+EV-186,validacao-final,docs/evidencias/validacao-final/17-perfil-leitor.png,captura de tela,154099,sim
+EV-187,validacao-final,docs/evidencias/validacao-final/18-leitor-apos-espera.png,captura de tela,155066,sim
+EV-188,validacao-final,docs/evidencias/validacao-final/README.md,relatório,10768,sim

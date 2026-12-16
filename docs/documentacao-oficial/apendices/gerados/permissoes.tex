@@ -1,0 +1,26 @@
+% Gerado por scripts/md-para-tex.py a partir de docs/08-permissoes.md. Não editar à mão.
+
+Verificada \textbf{a cada requisição} no backend (\texttt{auth\allowbreak{}Middleware.\allowbreak{}require\allowbreak{}Permission}/\allowbreak{}\texttt{checkRole}) e, no laboratório, também por proprietário (\texttt{lab\allowbreak{}Service.\allowbreak{}assert\allowbreak{}Access}) e no executor remoto (\texttt{agent.\allowbreak{}ownedVm}). Ocultar menus no frontend é apenas conveniência. O ambiente controla \textbf{um} servidor (Debian-Server); toda permissão de operador refere-se a ele.\par
+
+{\SingleSpacing\scriptsize
+\begin{longtable}{>{\raggedright\arraybackslash}p{5.77cm} >{\raggedright\arraybackslash}p{2.31cm} >{\raggedright\arraybackslash}p{3.72cm} >{\raggedright\arraybackslash}p{1.80cm}}
+\toprule \textbf{Ação} & \textbf{Administrador} & \textbf{Operador} & \textbf{Leitor} \\ \midrule \endfirsthead
+\toprule \textbf{Ação} & \textbf{Administrador} & \textbf{Operador} & \textbf{Leitor} \\ \midrule \endhead
+\bottomrule \endlastfoot
+Consultar métricas, estados e saúde & Sim & Sim & Sim \\
+Consultar servidores (página Servidores, só leitura) & Sim & Sim & Sim \\
+Consultar logs & Todos & Com \texttt{logs.\allowbreak{}read} & Apache e FTP \\
+Operar serviços (start/\allowbreak{}stop/\allowbreak{}restart) & Sim & Só \texttt{services.\allowbreak{}\textless{}svc\textgreater{}.\allowbreak{}\textless{}acao\textgreater{}} atribuídas & Não \\
+Enviar arquivos FTP /\allowbreak{} mensagens de teste & Sim & \texttt{ftp.\allowbreak{}upload} /\allowbreak{} \texttt{mail.\allowbreak{}send} + caixas atribuídas & Não \\
+Ler caixas de correio & Só caixas atribuídas & Só caixas atribuídas & Só caixas atribuídas \\
+Alterar configurações (vsftpd, Postfix, Dovecot, SSH, DNS, DHCP, fontes/\allowbreak{}clientes NTP) e restaurar & Sim & Não & Não \\
+Ações operacionais do Chrony & Sim & \texttt{ntp.\allowbreak{}makestep/\allowbreak{}burst/\allowbreak{}simulate\_\allowbreak{}offline/\allowbreak{}recover\_\allowbreak{}online} atribuídas & Não \\
+Laboratório: consultar & Todas as instâncias & Próprias (\texttt{lab.\allowbreak{}read}) & Não \\
+Laboratório: solicitar /\allowbreak{} energia /\allowbreak{} excluir & Sim (inclusive para outro dono) & Próprias (\texttt{lab.\allowbreak{}provision}/\allowbreak{}\texttt{lab.\allowbreak{}power}/\allowbreak{}\texttt{lab.\allowbreak{}delete}) & Não \\
+Alterar cotas do laboratório & Sim & Não & Não \\
+Operações (acompanhar/\allowbreak{}reconciliar) & Todas & Próprias & Não \\
+Consultar auditoria & Global & Próprias ações & Não \\
+Criar usuários e atribuir permissões & Sim & Não & Não \\
+\end{longtable}}
+
+Permissões de operador são explícitas (lista em \texttt{permissions.\allowbreak{}js}, editadas em Gerenciamento de Usuários) e dependências são validadas (ex.: \texttt{lab.\allowbreak{}provision} exige \texttt{lab.\allowbreak{}read}). Toda recusa gera evento ``negado''.\par

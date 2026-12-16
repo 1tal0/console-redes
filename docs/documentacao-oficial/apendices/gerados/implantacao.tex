@@ -1,0 +1,136 @@
+% Gerado por scripts/md-para-tex.py a partir de docs/implantacao.md. Não editar à mão.
+
+Cada bloco indica \textbf{máquina} e \textbf{usuário}. Versões conferidas em 15/\allowbreak{}12/\allowbreak{}2026: Debian 13 com Node.js 20.19.2, npm 9.2.0, SQLite 3.46.1 e Python 3.13.5 (auxiliares); host Windows 11 com Node.js 22.20.0 (agente) e VirtualBox 7.2.16. Dependências com versão fixada em \texttt{backend/\allowbreak{}}, \texttt{frontend/\allowbreak{}} e \texttt{vdi-\allowbreak{}agent/\allowbreak{}package-\allowbreak{}lock.\allowbreak{}json}.\par
+
+\textbf{Regra do banco (PEND-001 da auditoria de 15/\allowbreak{}12/\allowbreak{}2026):} o banco persistente \texttt{/\allowbreak{}var/\allowbreak{}lib/\allowbreak{}console-\allowbreak{}n2/\allowbreak{}database.\allowbreak{}sqlite} (usuários, sessões, operações, versões de configuração, instâncias e auditoria) \textbf{nunca} é substituído por uma atualização nem por uma reversão de código. Só a restauração explícita da seção 8 troca o banco, e ela descarta tudo o que foi gravado depois do backup.\par
+
+{\SingleSpacing\scriptsize
+\begin{longtable}{>{\raggedright\arraybackslash}p{2.86cm} >{\raggedright\arraybackslash}p{7.07cm} >{\raggedright\arraybackslash}p{3.92cm}}
+\toprule \textbf{Script} & \textbf{Uso} & \textbf{Banco} \\ \midrule \endfirsthead
+\toprule \textbf{Script} & \textbf{Uso} & \textbf{Banco} \\ \midrule \endhead
+\bottomrule \endlastfoot
+\texttt{infra/\allowbreak{}provisionar-\allowbreak{}conta-\allowbreak{}tecnica.\allowbreak{}sh} & primeira implantação: conta técnica, diretórios, sudoers e unidade; \texttt{-\allowbreak{}-\allowbreak{}migrar} só sem banco de produção & recusa (código 3) se o banco já existir \\
+\texttt{infra/\allowbreak{}atualizar-\allowbreak{}console.\allowbreak{}sh} & atualização, reversão de código e restauração explícita do banco & backup e conferência; nunca copia banco do checkout \\
+\texttt{infra/\allowbreak{}console-\allowbreak{}n2-\allowbreak{}banco.\allowbreak{}sh} & funções comuns (backup \texttt{.\allowbreak{}backup}, \texttt{integrity\_\allowbreak{}check}, contagens, impressões) & só leitura, exceto o arquivo de backup \\
+\end{longtable}}
+
+\section*{1. Pré-requisitos (Debian /\allowbreak{} administrador humano com sudo)}
+\begin{lstlisting}
+sudo apt install -y nodejs npm sqlite3 git python3 curl bind9 kea-dhcp4-server chrony   # serviços da N1 já instalados
+node -v   # v20.x (pacote do Debian 13)
+\end{lstlisting}
+Serviços e auxiliares de DNS/\allowbreak{}DHCP/\allowbreak{}NTP/\allowbreak{}configuração: DNS\_BIND9.md, DHCP\_KEA.md, NTP\_CHRONY.md; auxiliar de configuração: \texttt{sudo install -\allowbreak{}o root -\allowbreak{}g root -\allowbreak{}m 0755 infra/\allowbreak{}console-\allowbreak{}redes-\allowbreak{}config /\allowbreak{}usr/\allowbreak{}local/\allowbreak{}sbin/\allowbreak{}}. Certificados: TRANSPORTE\_HTTPS.md.\par
+
+\section*{2. Primeira implantação a partir de clone limpo (Debian /\allowbreak{} administrador)}
+Só quando ainda \textbf{não existe} \texttt{/\allowbreak{}var/\allowbreak{}lib/\allowbreak{}console-\allowbreak{}n2/\allowbreak{}database.\allowbreak{}sqlite}. Com o banco presente, \texttt{-\allowbreak{}-\allowbreak{}migrar} recusa antes de qualquer alteração e indica a seção 5.\par
+\begin{lstlisting}
+git clone https://github.com/1tal0/console-redes.git /home/italo/console-redes
+cd /home/italo/console-redes && git checkout entrega-final-n2 && git rev-parse HEAD
+sudo bash infra/provisionar-conta-tecnica.sh --migrar            # simulação: revisar (recusa se já houver banco)
+sudo bash infra/provisionar-conta-tecnica.sh --aplicar --migrar  # conta console-n2, /opt, /var/lib, /etc, sudoers, unidade
+# Segredos direto em /etc/console-n2 (nunca num backend/.env do checkout):
+sudo install -o root -g console-n2 -m 0640 backend/.env.example /etc/console-n2/backend.env   # só se ainda não existir
+sudoedit /etc/console-n2/backend.env   # JWT_SECRET, FTP_*, VDI_AGENT_TOKEN (32 bytes), LAB_CREDENTIAL_KEY, CONSOLE_TLS_KEY=/etc/console-n2/tls/painel.key, CONSOLE_TLS_CERT=/etc/console-n2/tls/painel.crt, SSH_IDENTITY_FILE=/etc/console-n2/ssh/<chave>
+sudo systemctl enable --now console-n2
+systemctl show console-n2 -p User -p ActiveState               # User=console-n2, ActiveState=active
+curl --cacert /etc/console-n2/tls/ca.crt https://console.empresa.test:3443/api/health
+\end{lstlisting}
+Primeira conta (banco vazio): \texttt{cd /\allowbreak{}opt/\allowbreak{}console-\allowbreak{}n2/\allowbreak{}backend \&\& sudo -\allowbreak{}u console-\allowbreak{}n2 env CONSOLE\_\allowbreak{}DB\_\allowbreak{}PATH=\allowbreak{}/\allowbreak{}var/\allowbreak{}lib/\allowbreak{}console-\allowbreak{}n2/\allowbreak{}database.\allowbreak{}sqlite bash scripts/\allowbreak{}account create-\allowbreak{}admin \textless{}nome\textgreater{}}. O esquema é criado e migrado automaticamente na inicialização (seção 9). Segredos já existentes em \texttt{/\allowbreak{}etc/\allowbreak{}console-\allowbreak{}n2} nunca são sobrescritos pelo \texttt{-\allowbreak{}-\allowbreak{}migrar}.\par
+
+Substituição excepcional de um banco de produção existente (por exemplo, recuperar um ambiente a partir de um banco validado): exige as duas opções \texttt{-\allowbreak{}-\allowbreak{}substituir-\allowbreak{}banco-\allowbreak{}existente -\allowbreak{}-\allowbreak{}confirmo-\allowbreak{}perda-\allowbreak{}de-\allowbreak{}dados}; o script valida o banco de origem (\texttt{integrity\_\allowbreak{}check}, tabelas \texttt{users}/\allowbreak{}\texttt{audit\_\allowbreak{}events}) e grava antes um backup consistente do banco de produção em \texttt{/\allowbreak{}root/\allowbreak{}console-\allowbreak{}n2-\allowbreak{}pre-\allowbreak{}conta-\allowbreak{}\textless{}data\textgreater{}/\allowbreak{}database-\allowbreak{}producao-\allowbreak{}anterior.\allowbreak{}sqlite}. Não é usado em atualizações.\par
+
+\section*{3. Agente no host (Windows /\allowbreak{} usuário dono das VMs)}
+\begin{lstlisting}
+$rt = "$env:LOCALAPPDATA\ConsoleN2\agent-runtime"
+robocopy .\vdi-agent $rt /MIR /XD node_modules logs
+Copy-Item .\infra\base-image\catalogo.json "$env:LOCALAPPDATA\ConsoleN2\catalogo.json"
+# em %LOCALAPPDATA%\ConsoleN2\pki-private\agent.env: AGENT_CATALOG_PATH=<LOCALAPPDATA>\ConsoleN2\catalogo.json
+cd $rt; npm ci --omit=dev
+powershell -ExecutionPolicy Bypass -File .\instalar-tarefa.ps1
+\end{lstlisting}
+Base: preparar-base.md (uma vez).\par
+
+\section*{4. Teste de saúde}
+{\SingleSpacing\scriptsize
+\begin{longtable}{>{\raggedright\arraybackslash}p{1.42cm} >{\raggedright\arraybackslash}p{5.51cm} >{\raggedright\arraybackslash}p{6.92cm}}
+\toprule \textbf{Onde} & \textbf{Verificação} & \textbf{Esperado} \\ \midrule \endfirsthead
+\toprule \textbf{Onde} & \textbf{Verificação} & \textbf{Esperado} \\ \midrule \endhead
+\bottomrule \endlastfoot
+Ubuntu & Firefox \texttt{https:/\allowbreak{}/\allowbreak{}console.\allowbreak{}empresa.\allowbreak{}test:3443} & sem alerta de certificado; login \\
+Painel & Observabilidade & métricas com horário; serviços com estado e saúde \\
+Painel & Laboratório & ``Agente disponível'', inventário do host \\
+Debian & \texttt{journalctl -\allowbreak{}u console-\allowbreak{}n2 -\allowbreak{}n 50} & sem erros \\
+Debian & \texttt{cat /\allowbreak{}opt/\allowbreak{}console-\allowbreak{}n2/\allowbreak{}VERSAO} & \texttt{commit=\allowbreak{}} igual a \texttt{git rev-\allowbreak{}parse \textless{}tag\textgreater{}} \\
+\end{longtable}}
+
+\section*{5. Atualização (Debian)}
+\begin{lstlisting}
+# usuário italo: levar o checkout ao commit/tag desejado (sem alterações locais)
+cd /home/italo/console-redes && git fetch --tags && git checkout <nova-tag> && git status --short   # vazio
+# administrador via sudo
+sudo bash infra/atualizar-console.sh --simular   # plano + retrato do banco; não altera nada
+sudo bash infra/atualizar-console.sh             # atualização
+\end{lstlisting}
+O que o script faz, nesta ordem:\par
+\begin{enumerate}
+\item Confere o checkout (repositório Git, \textbf{sem alterações não commitadas}), registra commit e tag e exige que o banco e o código implantado existam.
+\item Com o serviço ainda ativo, prepara \texttt{/\allowbreak{}opt/\allowbreak{}console-\allowbreak{}n2.\allowbreak{}novo-\allowbreak{}\textless{}data\textgreater{}} com \texttt{git archive \textless{}commit\textgreater{}}: só arquivos versionados, portanto \textbf{sem banco, segredos, uploads, chaves ou arquivos locais}. Reaproveita os \texttt{node\_\allowbreak{}modules}, roda \texttt{npm ci} só se um \texttt{package-\allowbreak{}lock.\allowbreak{}json} mudou (ou com \texttt{-\allowbreak{}-\allowbreak{}instalar-\allowbreak{}dependencias}), gera o build do frontend e grava \texttt{VERSAO} (commit, tag, horário, backup).
+\item Para \texttt{console-\allowbreak{}n2}, tira o retrato do banco (integridade, usuários, auditoria, \texttt{MAX(id)}, instâncias e impressões SHA-256 de usuários e eventos), grava o \textbf{backup consistente} com \texttt{.\allowbreak{}backup} (API de backup do SQLite; em modo WAL inclui o conteúdo confirmado do \texttt{-\allowbreak{}wal}), confere \texttt{integrity\_\allowbreak{}check} e as mesmas contagens no backup e guarda um \texttt{tar} do código anterior, com \texttt{SHA256SUMS}, em \texttt{/\allowbreak{}var/\allowbreak{}backups/\allowbreak{}console-\allowbreak{}n2/\allowbreak{}pre-\allowbreak{}\textless{}commit\textgreater{}-\allowbreak{}\textless{}data\textgreater{}/\allowbreak{}} (modo 0700). Se o banco não estiver íntegro ou o backup falhar, religa o serviço sem alterar nada.
+\item Troca o diretório de código; o banco permanece onde está.
+\item Inicia o serviço e testa \texttt{/\allowbreak{}api/\allowbreak{}health} por HTTPS com a CA interna. Se a saúde não for confirmada, volta \textbf{automaticamente só o código} anterior (o banco nunca é restaurado automaticamente).
+\item Confere a preservação: integridade, usuários iguais (contagem e impressão), auditoria e \texttt{MAX(id)} sem diminuir, eventos antigos (id $\leq$ \texttt{MAX(id)} anterior) com a mesma quantidade e a mesma impressão, instâncias iguais (\texttt{verificacao.\allowbreak{}txt} no diretório do backup).
+\item NV-06: compara o código implantado com \texttt{git archive \textless{}commit\textgreater{}} (exceto \texttt{node\_\allowbreak{}modules}, \texttt{dist} e \texttt{VERSAO}).
+\end{enumerate}
+
+As migrações do esquema rodam na inicialização e são \textbf{aditivas} (\texttt{CREATE TABLE IF NOT EXISTS}, \texttt{ALTER TABLE \ldots{} ADD COLUMN}, \texttt{INSERT OR IGNORE} dos históricos antigos): não apagam nem reescrevem dados existentes.\par
+
+Opção separada (nunca padrão): \texttt{-\allowbreak{}-\allowbreak{}remover-\allowbreak{}acesso-\allowbreak{}ssh-\allowbreak{}temporario} remove o acesso SSH temporário documentado em evidencias/\allowbreak{}seguranca/\allowbreak{}README.md (arquivo em \texttt{sshd\_\allowbreak{}config.\allowbreak{}d} e a chave marcada no \texttt{authorized\_\allowbreak{}keys} do usuário que chamou o sudo), valida com \texttt{sshd -\allowbreak{}t} e recarrega o SSH.\par
+
+\section*{6. Backup}
+\begin{itemize}
+\item \textbf{Automático:} cada atualização, reversão de código e restauração grava antes um backup consistente do banco em \texttt{/\allowbreak{}var/\allowbreak{}backups/\allowbreak{}console-\allowbreak{}n2/\allowbreak{}} (\texttt{pre-\allowbreak{}*}, \texttt{reversao-\allowbreak{}*}, \texttt{pre-\allowbreak{}restauracao-\allowbreak{}*}), com \texttt{SHA256SUMS}.
+\item \textbf{Manual (Debian /\allowbreak{} administrador):} ``\texttt{bash sudo install -\allowbreak{}d -\allowbreak{}m 0700 /\allowbreak{}var/\allowbreak{}backups/\allowbreak{}console-\allowbreak{}n2 sudo bash -\allowbreak{}c '.\allowbreak{} /\allowbreak{}home/\allowbreak{}italo/\allowbreak{}console-\allowbreak{}redes/\allowbreak{}infra/\allowbreak{}console-\allowbreak{}n2-\allowbreak{}banco.\allowbreak{}sh \&\& \textbackslash{} banco\_\allowbreak{}backup /\allowbreak{}var/\allowbreak{}lib/\allowbreak{}console-\allowbreak{}n2/\allowbreak{}database.\allowbreak{}sqlite /\allowbreak{}var/\allowbreak{}backups/\allowbreak{}console-\allowbreak{}n2/\allowbreak{}manual-\allowbreak{}\$(date +\%Y\%m\%d\%H\%M\%S).\allowbreak{}sqlite' }`\texttt{ }banco\_backup\texttt{ usa }.backup\texttt{ com o serviço ativo,\allowbreak{} recusa destino existente,\allowbreak{} confere }integrity\_check\texttt{ e deixa o arquivo com modo 0600.\allowbreak{} Nunca copie }database.sqlite\texttt{,\allowbreak{} }-wal\texttt{ e }-shm\texttt{ com }cp` com o serviço ativo.
+\item \textbf{Configurações dos serviços:} \texttt{/\allowbreak{}var/\allowbreak{}backups/\allowbreak{}console-\allowbreak{}redes/\allowbreak{}} (gerado pelos auxiliares a cada alteração) e \texttt{/\allowbreak{}etc/\allowbreak{}console-\allowbreak{}n2}.
+\item \textbf{Host:} \texttt{\%LOCALAPPDATA\%\textbackslash{}Console\allowbreak{}N2\textbackslash{}pki-\allowbreak{}private} (cópia offline) e \texttt{backup-\allowbreak{}base} da imagem.
+\end{itemize}
+
+\section*{7. Reversão do código (sem tocar no banco)}
+\begin{lstlisting}
+sudo ls /var/backups/console-n2/                                   # escolher o pre-<commit>-<data> da versão desejada
+sudo bash infra/atualizar-console.sh --reverter-codigo /var/backups/console-n2/pre-<commit>-<data> --simular
+sudo bash infra/atualizar-console.sh --reverter-codigo /var/backups/console-n2/pre-<commit>-<data>
+\end{lstlisting}
+Confere o \texttt{SHA256SUMS} do backup, para o serviço, grava um backup de segurança do banco e do código atuais em \texttt{/\allowbreak{}var/\allowbreak{}backups/\allowbreak{}console-\allowbreak{}n2/\allowbreak{}reversao-\allowbreak{}\textless{}data\textgreater{}/\allowbreak{}} (que permite desfazer a reversão com o mesmo comando), extrai o código anterior, inicia, testa a saúde e confere a preservação do banco. \textbf{O banco não é restaurado.}\par
+
+\textbf{Compatibilidade do esquema ao reverter:} como as migrações são aditivas, a versão anterior continua funcionando sobre o banco já migrado: ela ignora tabelas e colunas novas. Isso foi verificado em cópia isolada, revertendo de uma versão nova para o código em produção (\texttt{/\allowbreak{}opt/\allowbreak{}console-\allowbreak{}n2}, idêntico ao commit \texttt{f7494f6}) sobre o banco migrado (evidência). Se uma versão futura fizer uma migração não aditiva (remover ou renomear colunas, mudar significado de dados), ela deve declarar isso nas notas da versão; nesse caso a reversão exige também a seção 8.\par
+
+\section*{8. Restauração explícita do banco (perde dados posteriores ao backup)}
+Só quando o banco atual estiver corrompido ou quando uma migração não aditiva precisar ser desfeita:\par
+\begin{lstlisting}
+sudo bash infra/atualizar-console.sh --restaurar-banco /var/backups/console-n2/<backup> --confirmo-perda-de-dados-posteriores --simular
+sudo bash infra/atualizar-console.sh --restaurar-banco /var/backups/console-n2/<backup> --confirmo-perda-de-dados-posteriores
+\end{lstlisting}
+Sem \texttt{-\allowbreak{}-\allowbreak{}confirmo-\allowbreak{}perda-\allowbreak{}de-\allowbreak{}dados-\allowbreak{}posteriores}, recusa. Mostra os retratos do banco atual e do backup e quantos eventos de auditoria seriam descartados; valida o backup (\texttt{integrity\_\allowbreak{}check}, tabelas centrais, \texttt{SHA256SUMS}); guarda o banco atual em \texttt{/\allowbreak{}var/\allowbreak{}backups/\allowbreak{}console-\allowbreak{}n2/\allowbreak{}pre-\allowbreak{}restauracao-\allowbreak{}\textless{}data\textgreater{}/\allowbreak{}}; para o serviço, instala o backup (\texttt{console-\allowbreak{}n2:console-\allowbreak{}n2}, 0640), remove \texttt{-\allowbreak{}journal/\allowbreak{}-\allowbreak{}wal/\allowbreak{}-\allowbreak{}shm} antigos, inicia e testa a saúde. A trilha de auditoria posterior ao backup deixa de estar no banco em uso, mas continua no backup \texttt{pre-\allowbreak{}restauracao-\allowbreak{}*}.\par
+
+\subsubsection*{Reverter a conta técnica}
+\texttt{sudo cp /\allowbreak{}root/\allowbreak{}console-\allowbreak{}n2-\allowbreak{}pre-\allowbreak{}conta-\allowbreak{}*/\allowbreak{}console-\allowbreak{}n2.\allowbreak{}service /\allowbreak{}etc/\allowbreak{}systemd/\allowbreak{}system/\allowbreak{}} e \texttt{sudoers.\allowbreak{}console-\allowbreak{}n2} para \texttt{/\allowbreak{}etc/\allowbreak{}sudoers.\allowbreak{}d/\allowbreak{}console-\allowbreak{}n2} (após \texttt{visudo -\allowbreak{}cf}), \texttt{systemctl daemon-\allowbreak{}reload \&\& systemctl restart console-\allowbreak{}n2}.\par
+
+\section*{9. Conferir que o código implantado é o do repositório (NV-06)}
+A atualização faz essa conferência (passo 7) e grava \texttt{/\allowbreak{}opt/\allowbreak{}console-\allowbreak{}n2/\allowbreak{}VERSAO}. Manualmente:\par
+\begin{lstlisting}
+cat /opt/console-n2/VERSAO                          # commit= e tag=
+git -C /home/italo/console-redes rev-parse HEAD     # = hash da tag entrega-final-n2
+t=$(mktemp -d); git -C /home/italo/console-redes archive HEAD | tar -C "$t" -xf -
+diff -rq --exclude=node_modules --exclude=dist --exclude=VERSAO "$t" /opt/console-n2 && echo "código igual"; rm -rf "$t"
+\end{lstlisting}
+Registrar a saída em \texttt{docs/\allowbreak{}evidencias/\allowbreak{}implantacao/\allowbreak{}nv-\allowbreak{}06.\allowbreak{}txt}.\par
+
+\section*{10. Verificação isolada do procedimento (sem sudo, sem tocar a produção)}
+\begin{lstlisting}
+# Debian / usuário comum, a partir de um checkout com a versão a validar
+bash tests/e2e/pend-001-atualizacao-isolada.sh <checkout> <banco-sqlite-de-origem> /opt/console-n2
+\end{lstlisting}
+Copia o código implantado e um banco para \texttt{\$HOME/\allowbreak{}cn2-\allowbreak{}pend001-\allowbreak{}*}, sobe o backend real dessa cópia em \texttt{127.\allowbreak{}0.\allowbreak{}0.\allowbreak{}1:13443} e testa simulação, atualização, repetição, a trava do \texttt{-\allowbreak{}-\allowbreak{}migrar} (com \texttt{unshare -\allowbreak{}r}, sem alterar o sistema), a restauração explícita e a reversão de código. Resultado de 15/\allowbreak{}12/\allowbreak{}2026: evidencias/\allowbreak{}implantacao/\allowbreak{}pend-001.\par
+
+\section*{Evidência de reprodução em diretório limpo}
+Executado no host Windows em 13/\allowbreak{}12/\allowbreak{}2026 (ver testes.md): \texttt{git clone} em diretório temporário, \texttt{npm ci} em backend/\allowbreak{}frontend/\allowbreak{}vdi-agent, \texttt{npm -\allowbreak{}-\allowbreak{}prefix backend test} (10/\allowbreak{}10), \texttt{npx vite build} e o teste Python do auxiliar NTP. \textbf{Validado:} dependências, migrações (SQLite em memória), build e regras. \textbf{Continua manual:} instalação dos serviços no Debian, certificados, preparação da base e criação da conta técnica.\par

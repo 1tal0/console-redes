@@ -1,0 +1,362 @@
+% Gerado por scripts/gerar-dicionario.py a partir do esquema real (16/12/2026). Não editar à mão.
+\chapter{Dicionário de dados}\label{ap:dicionario}
+Este apêndice foi gerado automaticamente a partir do esquema do banco de produção, extraído em 16 de dezembro de 2026 com \texttt{sqlite3 -readonly database.sqlite .schema}. O arquivo-fonte, sem dados, está em \comando{evidencias/esquema-banco-20261216.sql}. As relações com \texttt{users} são lógicas: o identificador e o nome do usuário são gravados nas linhas, sem chave estrangeira declarada. Apenas as tabelas do laboratório declaram \texttt{REFERENCES lab\_instances(id)}.
+
+\section*{\texttt{users}}\addcontentsline{toc}{section}{\texttt{users}}
+\noindent\textbf{Finalidade:} contas do console: nome, usuário, hash bcrypt, papel, permissões do operador e caixas de correio atribuídas.\par\smallskip
+{\SingleSpacing\scriptsize
+\begin{longtable}{>{\raggedright\arraybackslash}p{3.4cm} >{\raggedright\arraybackslash}p{2.0cm} >{\raggedright\arraybackslash}p{8.8cm}}
+\toprule \textbf{Campo} & \textbf{Tipo} & \textbf{Restrições} \\ \midrule \endfirsthead
+\toprule \textbf{Campo} & \textbf{Tipo} & \textbf{Restrições} \\ \midrule \endhead
+\bottomrule \endlastfoot
+\texttt{id} & INTEGER & PRIMARY KEY AUTOINCREMENT \\
+\texttt{name} & TEXT & NOT NULL \\
+\texttt{username} & TEXT & UNIQUE NOT NULL \\
+\texttt{password} & TEXT & NOT NULL \\
+\texttt{role} & TEXT & CHECK(role IN ('admin', 'operador', 'leitor')) NOT NULL DEFAULT 'leitor' \\
+\texttt{created\_at} & DATETIME & DEFAULT CURRENT\_TIMESTAMP \\
+\comando{permissions_json} & TEXT & NOT NULL DEFAULT '[]' \\
+\comando{mailboxes_json} & TEXT & NOT NULL DEFAULT '[]' \\
+\end{longtable}}
+\noindent{\scriptsize\textbf{Índices, gatilhos e restrições:} gatilho \comando{revoke_on_user_change} (AFTER UPDATE OF password, username, role ON users); gatilho \comando{revoke_on_user_delete} (AFTER DELETE ON users).\par}
+\medskip
+
+\section*{\texttt{audit\_events}}\addcontentsline{toc}{section}{\texttt{audit\_events}}
+\noindent\textbf{Finalidade:} trilha de auditoria somente inserção, com correlação e diferenças sanitizadas.\par\smallskip
+{\SingleSpacing\scriptsize
+\begin{longtable}{>{\raggedright\arraybackslash}p{3.4cm} >{\raggedright\arraybackslash}p{2.0cm} >{\raggedright\arraybackslash}p{8.8cm}}
+\toprule \textbf{Campo} & \textbf{Tipo} & \textbf{Restrições} \\ \midrule \endfirsthead
+\toprule \textbf{Campo} & \textbf{Tipo} & \textbf{Restrições} \\ \midrule \endhead
+\bottomrule \endlastfoot
+\texttt{id} & INTEGER & PRIMARY KEY AUTOINCREMENT \\
+\texttt{occurred\_at} & TEXT & NOT NULL \\
+\texttt{actor\_id} & INTEGER & -- \\
+\comando{actor_username} & TEXT & -- \\
+\texttt{actor\_role} & TEXT & -- \\
+\comando{attempted_username} & TEXT & -- \\
+\texttt{module} & TEXT & NOT NULL \\
+\texttt{action} & TEXT & NOT NULL \\
+\texttt{resource} & TEXT & -- \\
+\texttt{outcome} & TEXT & NOT NULL CHECK(outcome IN ('sucesso', 'parcial', 'falha', 'negado', 'interrompido')) \\
+\texttt{reason} & TEXT & -- \\
+\texttt{method} & TEXT & NOT NULL \\
+\texttt{http\_status} & INTEGER & -- \\
+\texttt{duration\_ms} & INTEGER & NOT NULL \\
+\texttt{source\_ip} & TEXT & -- \\
+\comando{correlation_id} & TEXT & -- \\
+\texttt{diff\_json} & TEXT & -- \\
+\end{longtable}}
+\noindent{\scriptsize\textbf{Índices, gatilhos e restrições:} índice \comando{audit_module_id} (module, id); índice \comando{audit_outcome_id} (outcome, id); índice \comando{audit_correlation} (correlation\_id); gatilho \comando{audit_no_update} (BEFORE UPDATE ON audit\_events); gatilho \comando{audit_no_delete} (BEFORE DELETE ON audit\_events).\par}
+\medskip
+
+\section*{\texttt{service\_config\_versions}}\addcontentsline{toc}{section}{\texttt{service\_config\_versions}}
+\noindent\textbf{Finalidade:} versões das configurações do vsftpd, Postfix, Dovecot e SSH, com valor anterior e cópia.\par\smallskip
+{\SingleSpacing\scriptsize
+\begin{longtable}{>{\raggedright\arraybackslash}p{3.4cm} >{\raggedright\arraybackslash}p{2.0cm} >{\raggedright\arraybackslash}p{8.8cm}}
+\toprule \textbf{Campo} & \textbf{Tipo} & \textbf{Restrições} \\ \midrule \endfirsthead
+\toprule \textbf{Campo} & \textbf{Tipo} & \textbf{Restrições} \\ \midrule \endhead
+\bottomrule \endlastfoot
+\texttt{id} & INTEGER & PRIMARY KEY AUTOINCREMENT \\
+\texttt{service\_name} & TEXT & NOT NULL CHECK(service\_name IN ('vsftpd', 'postfix', 'dovecot', 'ssh')) \\
+\comando{version_number} & INTEGER & NOT NULL CHECK(version\_number > 0) \\
+\texttt{parameter\_key} & TEXT & NOT NULL \\
+\comando{previous_value} & TEXT & -- \\
+\texttt{applied\_value} & TEXT & -- \\
+\texttt{backup\_path} & TEXT & -- \\
+\texttt{status} & TEXT & NOT NULL CHECK(status IN ('applied', 'reverted', 'failed')) \\
+\texttt{created\_by} & TEXT & NOT NULL \\
+\texttt{created\_at} & DATETIME & NOT NULL DEFAULT CURRENT\_TIMESTAMP \\
+\end{longtable}}
+\noindent{\scriptsize\textbf{Índices, gatilhos e restrições:} restrição de tabela: UNIQUE(service\_name, version\_number).\par}
+\medskip
+
+\section*{\texttt{dns\_zone\_versions}}\addcontentsline{toc}{section}{\texttt{dns\_zone\_versions}}
+\noindent\textbf{Finalidade:} histórico das versões das zonas DNS (instantâneos antes e depois e seriais).\par\smallskip
+{\SingleSpacing\scriptsize
+\begin{longtable}{>{\raggedright\arraybackslash}p{3.4cm} >{\raggedright\arraybackslash}p{2.0cm} >{\raggedright\arraybackslash}p{8.8cm}}
+\toprule \textbf{Campo} & \textbf{Tipo} & \textbf{Restrições} \\ \midrule \endfirsthead
+\toprule \textbf{Campo} & \textbf{Tipo} & \textbf{Restrições} \\ \midrule \endhead
+\bottomrule \endlastfoot
+\texttt{id} & INTEGER & PRIMARY KEY AUTOINCREMENT \\
+\texttt{operation} & TEXT & NOT NULL CHECK(operation IN ('create', 'update', 'delete', 'restore')) \\
+\texttt{status} & TEXT & NOT NULL CHECK(status IN ('applied', 'failed')) \\
+\texttt{created\_by} & TEXT & NOT NULL \\
+\texttt{created\_at} & DATETIME & NOT NULL DEFAULT CURRENT\_TIMESTAMP \\
+\texttt{backup} & TEXT & -- \\
+\comando{before_snapshot} & TEXT & -- \\
+\comando{after_snapshot} & TEXT & -- \\
+\comando{forward_serial} & INTEGER & -- \\
+\comando{reverse_serial} & INTEGER & -- \\
+\end{longtable}}
+\medskip
+
+\section*{\texttt{dhcp\_config\_versions}}\addcontentsline{toc}{section}{\texttt{dhcp\_config\_versions}}
+\noindent\textbf{Finalidade:} versões da configuração do Kea (cópia e configuração aplicada).\par\smallskip
+{\SingleSpacing\scriptsize
+\begin{longtable}{>{\raggedright\arraybackslash}p{3.4cm} >{\raggedright\arraybackslash}p{2.0cm} >{\raggedright\arraybackslash}p{8.8cm}}
+\toprule \textbf{Campo} & \textbf{Tipo} & \textbf{Restrições} \\ \midrule \endfirsthead
+\toprule \textbf{Campo} & \textbf{Tipo} & \textbf{Restrições} \\ \midrule \endhead
+\bottomrule \endlastfoot
+\texttt{id} & INTEGER & PRIMARY KEY AUTOINCREMENT \\
+\texttt{operation} & TEXT & NOT NULL CHECK(operation IN ('create', 'update', 'delete', 'restore')) \\
+\texttt{status} & TEXT & NOT NULL CHECK(status IN ('applied', 'failed')) \\
+\texttt{created\_by} & TEXT & NOT NULL \\
+\texttt{created\_at} & DATETIME & NOT NULL DEFAULT CURRENT\_TIMESTAMP \\
+\texttt{backup} & TEXT & -- \\
+\texttt{configuration} & TEXT & -- \\
+\end{longtable}}
+\medskip
+
+\section*{\texttt{ntp\_config\_versions}}\addcontentsline{toc}{section}{\texttt{ntp\_config\_versions}}
+\noindent\textbf{Finalidade:} histórico das versões das fontes e clientes do Chrony.\par\smallskip
+{\SingleSpacing\scriptsize
+\begin{longtable}{>{\raggedright\arraybackslash}p{3.4cm} >{\raggedright\arraybackslash}p{2.0cm} >{\raggedright\arraybackslash}p{8.8cm}}
+\toprule \textbf{Campo} & \textbf{Tipo} & \textbf{Restrições} \\ \midrule \endfirsthead
+\toprule \textbf{Campo} & \textbf{Tipo} & \textbf{Restrições} \\ \midrule \endhead
+\bottomrule \endlastfoot
+\texttt{id} & INTEGER & PRIMARY KEY AUTOINCREMENT \\
+\texttt{operation} & TEXT & NOT NULL CHECK(operation IN ('create', 'delete', 'restore')) \\
+\texttt{status} & TEXT & NOT NULL CHECK(status IN ('applied', 'failed')) \\
+\texttt{created\_by} & TEXT & NOT NULL \\
+\texttt{created\_at} & DATETIME & NOT NULL DEFAULT CURRENT\_TIMESTAMP \\
+\texttt{backup} & TEXT & -- \\
+\texttt{sources} & TEXT & -- \\
+\end{longtable}}
+\medskip
+
+\section*{\texttt{dns\_operations}}\addcontentsline{toc}{section}{\texttt{dns\_operations}}
+\noindent\textbf{Finalidade:} operações DNS com chave de operação, recibo do auxiliar e reconciliação; uma ativa por vez.\par\smallskip
+{\SingleSpacing\scriptsize
+\begin{longtable}{>{\raggedright\arraybackslash}p{3.4cm} >{\raggedright\arraybackslash}p{2.0cm} >{\raggedright\arraybackslash}p{8.8cm}}
+\toprule \textbf{Campo} & \textbf{Tipo} & \textbf{Restrições} \\ \midrule \endfirsthead
+\toprule \textbf{Campo} & \textbf{Tipo} & \textbf{Restrições} \\ \midrule \endhead
+\bottomrule \endlastfoot
+\texttt{id} & INTEGER & PRIMARY KEY AUTOINCREMENT \\
+\texttt{operation} & TEXT & NOT NULL \\
+\texttt{created\_by} & TEXT & NOT NULL \\
+\texttt{created\_at} & DATETIME & NOT NULL DEFAULT CURRENT\_TIMESTAMP \\
+\texttt{backup} & TEXT & -- \\
+\texttt{operation\_key} & TEXT & UNIQUE \\
+\texttt{request\_id} & TEXT & -- \\
+\texttt{signature} & TEXT & -- \\
+\texttt{response} & TEXT & -- \\
+\texttt{status} & TEXT & NOT NULL CHECK(status IN ('running','unknown','applied','failed')) \\
+\comando{before_snapshot} & TEXT & -- \\
+\comando{after_snapshot} & TEXT & -- \\
+\comando{forward_serial} & INTEGER & -- \\
+\comando{reverse_serial} & INTEGER & -- \\
+\end{longtable}}
+\noindent{\scriptsize\textbf{Índices, gatilhos e restrições:} índice único \texttt{dns\_request} (created\_by,request\_id); índice único \comando{dns_one_active} ((1)) WHERE status IN ('running','unknown').\par}
+\medskip
+
+\section*{\texttt{ntp\_operations}}\addcontentsline{toc}{section}{\texttt{ntp\_operations}}
+\noindent\textbf{Finalidade:} operações NTP com chave de operação, recibo e reconciliação; uma ativa por vez.\par\smallskip
+{\SingleSpacing\scriptsize
+\begin{longtable}{>{\raggedright\arraybackslash}p{3.4cm} >{\raggedright\arraybackslash}p{2.0cm} >{\raggedright\arraybackslash}p{8.8cm}}
+\toprule \textbf{Campo} & \textbf{Tipo} & \textbf{Restrições} \\ \midrule \endfirsthead
+\toprule \textbf{Campo} & \textbf{Tipo} & \textbf{Restrições} \\ \midrule \endhead
+\bottomrule \endlastfoot
+\texttt{id} & INTEGER & PRIMARY KEY AUTOINCREMENT \\
+\texttt{operation} & TEXT & NOT NULL \\
+\texttt{created\_by} & TEXT & NOT NULL \\
+\texttt{created\_at} & DATETIME & NOT NULL DEFAULT CURRENT\_TIMESTAMP \\
+\texttt{backup} & TEXT & -- \\
+\texttt{operation\_key} & TEXT & UNIQUE \\
+\texttt{request\_id} & TEXT & -- \\
+\texttt{signature} & TEXT & -- \\
+\texttt{response} & TEXT & -- \\
+\texttt{status} & TEXT & NOT NULL CHECK(status IN ('running','unknown','applied','failed')) \\
+\texttt{sources} & TEXT & -- \\
+\end{longtable}}
+\noindent{\scriptsize\textbf{Índices, gatilhos e restrições:} índice único \texttt{ntp\_request} (created\_by,request\_id); índice único \comando{ntp_one_active} ((1)) WHERE status IN ('running','unknown').\par}
+\medskip
+
+\section*{\texttt{auth\_sessions}}\addcontentsline{toc}{section}{\texttt{auth\_sessions}}
+\noindent\textbf{Finalidade:} sessões ativas por identificador do JWT (jti), com expiração absoluta e última atividade.\par\smallskip
+{\SingleSpacing\scriptsize
+\begin{longtable}{>{\raggedright\arraybackslash}p{3.4cm} >{\raggedright\arraybackslash}p{2.0cm} >{\raggedright\arraybackslash}p{8.8cm}}
+\toprule \textbf{Campo} & \textbf{Tipo} & \textbf{Restrições} \\ \midrule \endfirsthead
+\toprule \textbf{Campo} & \textbf{Tipo} & \textbf{Restrições} \\ \midrule \endhead
+\bottomrule \endlastfoot
+\texttt{id} & TEXT & PRIMARY KEY \\
+\texttt{user\_id} & INTEGER & NOT NULL \\
+\texttt{expires\_at} & INTEGER & NOT NULL \\
+\texttt{last\_activity} & INTEGER & NOT NULL \\
+\end{longtable}}
+\noindent{\scriptsize\textbf{Índices, gatilhos e restrições:} índice \comando{auth_sessions_user} (user\_id).\par}
+\medskip
+
+\section*{\texttt{login\_limits}}\addcontentsline{toc}{section}{\texttt{login\_limits}}
+\noindent\textbf{Finalidade:} tentativas de login por origem na janela de 15 minutos.\par\smallskip
+{\SingleSpacing\scriptsize
+\begin{longtable}{>{\raggedright\arraybackslash}p{3.4cm} >{\raggedright\arraybackslash}p{2.0cm} >{\raggedright\arraybackslash}p{8.8cm}}
+\toprule \textbf{Campo} & \textbf{Tipo} & \textbf{Restrições} \\ \midrule \endfirsthead
+\toprule \textbf{Campo} & \textbf{Tipo} & \textbf{Restrições} \\ \midrule \endhead
+\bottomrule \endlastfoot
+\texttt{source} & TEXT & PRIMARY KEY \\
+\texttt{starts\_at} & INTEGER & NOT NULL \\
+\texttt{attempts} & INTEGER & NOT NULL \\
+\end{longtable}}
+\medskip
+
+\section*{\texttt{audit\_retention\_window}}\addcontentsline{toc}{section}{\texttt{audit\_retention\_window}}
+\noindent\textbf{Finalidade:} cortes de retenção registrados pelo administrador do sistema; únicos que permitem expurgo.\par\smallskip
+{\SingleSpacing\scriptsize
+\begin{longtable}{>{\raggedright\arraybackslash}p{3.4cm} >{\raggedright\arraybackslash}p{2.0cm} >{\raggedright\arraybackslash}p{8.8cm}}
+\toprule \textbf{Campo} & \textbf{Tipo} & \textbf{Restrições} \\ \midrule \endfirsthead
+\toprule \textbf{Campo} & \textbf{Tipo} & \textbf{Restrições} \\ \midrule \endhead
+\bottomrule \endlastfoot
+\texttt{cutoff} & TEXT & NOT NULL \\
+\end{longtable}}
+\medskip
+
+\section*{\texttt{lab\_instances}}\addcontentsline{toc}{section}{\texttt{lab\_instances}}
+\noindent\textbf{Finalidade:} instâncias do laboratório: nome, UUID, proprietário, imagem, perfil, estado, identidade, credencial cifrada, endereço, prontidão e validade.\par\smallskip
+{\SingleSpacing\scriptsize
+\begin{longtable}{>{\raggedright\arraybackslash}p{3.4cm} >{\raggedright\arraybackslash}p{2.0cm} >{\raggedright\arraybackslash}p{8.8cm}}
+\toprule \textbf{Campo} & \textbf{Tipo} & \textbf{Restrições} \\ \midrule \endfirsthead
+\toprule \textbf{Campo} & \textbf{Tipo} & \textbf{Restrições} \\ \midrule \endhead
+\bottomrule \endlastfoot
+\texttt{id} & TEXT & PRIMARY KEY \\
+\texttt{name} & TEXT & NOT NULL UNIQUE \\
+\texttt{uuid} & TEXT & -- \\
+\texttt{owner\_id} & INTEGER & -- \\
+\comando{owner_username} & TEXT & NOT NULL \\
+\texttt{requested\_by} & TEXT & NOT NULL \\
+\texttt{image\_id} & TEXT & NOT NULL \\
+\texttt{image\_version} & TEXT & NOT NULL \\
+\texttt{profile\_id} & TEXT & NOT NULL \\
+\texttt{vcpu} & INTEGER & NOT NULL \\
+\texttt{ram\_mb} & INTEGER & NOT NULL \\
+\texttt{disk\_gb} & INTEGER & NOT NULL DEFAULT 0 \\
+\texttt{state} & TEXT & NOT NULL \\
+\texttt{hostname} & TEXT & -- \\
+\texttt{guest\_user} & TEXT & -- \\
+\comando{credential_enc} & TEXT & -- \\
+\texttt{mac} & TEXT & -- \\
+\texttt{ip} & TEXT & -- \\
+\texttt{rdp\_ready} & INTEGER & NOT NULL DEFAULT 0 \\
+\texttt{ttl\_minutes} & INTEGER & NOT NULL \\
+\texttt{expires\_at} & TEXT & -- \\
+\texttt{ready\_seconds} & INTEGER & -- \\
+\texttt{agent\_seen\_at} & TEXT & -- \\
+\texttt{error} & TEXT & -- \\
+\comando{waiting_reason} & TEXT & -- \\
+\texttt{closure\_type} & TEXT & -- \\
+\texttt{closed\_by} & TEXT & -- \\
+\texttt{created\_at} & TEXT & NOT NULL \\
+\texttt{updated\_at} & TEXT & NOT NULL \\
+\texttt{available\_at} & TEXT & -- \\
+\texttt{deleted\_at} & TEXT & -- \\
+\end{longtable}}
+\noindent{\scriptsize\textbf{Índices, gatilhos e restrições:} índice \comando{lab_instances_owner} (owner\_id, state).\par}
+\medskip
+
+\section*{\texttt{lab\_tasks}}\addcontentsline{toc}{section}{\texttt{lab\_tasks}}
+\noindent\textbf{Finalidade:} tarefas do laboratório por etapa, com identificador de operação e de solicitação; uma ativa por instância.\par\smallskip
+{\SingleSpacing\scriptsize
+\begin{longtable}{>{\raggedright\arraybackslash}p{3.4cm} >{\raggedright\arraybackslash}p{2.0cm} >{\raggedright\arraybackslash}p{8.8cm}}
+\toprule \textbf{Campo} & \textbf{Tipo} & \textbf{Restrições} \\ \midrule \endfirsthead
+\toprule \textbf{Campo} & \textbf{Tipo} & \textbf{Restrições} \\ \midrule \endhead
+\bottomrule \endlastfoot
+\texttt{id} & TEXT & PRIMARY KEY \\
+\texttt{operation\_id} & TEXT & NOT NULL UNIQUE \\
+\texttt{request\_id} & TEXT & -- \\
+\texttt{owner\_id} & INTEGER & -- \\
+\texttt{instance\_id} & TEXT & NOT NULL REFERENCES lab\_instances(id) \\
+\texttt{type} & TEXT & NOT NULL CHECK(type IN ('provision','start','stop','delete')) \\
+\texttt{step} & TEXT & NOT NULL \\
+\texttt{state} & TEXT & NOT NULL CHECK(state IN ('requested','running','succeeded','failed','unknown')) \\
+\texttt{attempts} & INTEGER & NOT NULL DEFAULT 0 \\
+\comando{actor_username} & TEXT & NOT NULL \\
+\comando{correlation_id} & TEXT & -- \\
+\texttt{created\_at} & TEXT & NOT NULL \\
+\texttt{started\_at} & TEXT & -- \\
+\comando{step_started_at} & TEXT & -- \\
+\texttt{finished\_at} & TEXT & -- \\
+\texttt{error} & TEXT & -- \\
+\end{longtable}}
+\noindent{\scriptsize\textbf{Índices, gatilhos e restrições:} índice único \comando{lab_tasks_request} (owner\_id, request\_id) WHERE request\_id IS NOT NULL; índice único \comando{lab_tasks_one_active} (instance\_id) WHERE state IN ('requested','running','unknown').\par}
+\medskip
+
+\section*{\texttt{lab\_reservations}}\addcontentsline{toc}{section}{\texttt{lab\_reservations}}
+\noindent\textbf{Finalidade:} reservas de vCPU e memória (reservada, efetivada, liberada) usadas na admissão transacional.\par\smallskip
+{\SingleSpacing\scriptsize
+\begin{longtable}{>{\raggedright\arraybackslash}p{3.4cm} >{\raggedright\arraybackslash}p{2.0cm} >{\raggedright\arraybackslash}p{8.8cm}}
+\toprule \textbf{Campo} & \textbf{Tipo} & \textbf{Restrições} \\ \midrule \endfirsthead
+\toprule \textbf{Campo} & \textbf{Tipo} & \textbf{Restrições} \\ \midrule \endhead
+\bottomrule \endlastfoot
+\texttt{id} & INTEGER & PRIMARY KEY AUTOINCREMENT \\
+\texttt{operation\_id} & TEXT & NOT NULL \\
+\texttt{instance\_id} & TEXT & NOT NULL REFERENCES lab\_instances(id) \\
+\texttt{owner\_id} & INTEGER & -- \\
+\texttt{vcpu} & INTEGER & NOT NULL \\
+\texttt{ram\_mb} & INTEGER & NOT NULL \\
+\texttt{state} & TEXT & NOT NULL CHECK(state IN ('reserved','committed','released')) \\
+\texttt{created\_at} & TEXT & NOT NULL \\
+\texttt{updated\_at} & TEXT & NOT NULL \\
+\end{longtable}}
+\medskip
+
+\section*{\texttt{lab\_transitions}}\addcontentsline{toc}{section}{\texttt{lab\_transitions}}
+\noindent\textbf{Finalidade:} histórico de transições de estado das instâncias, com correlação, ator e motivo.\par\smallskip
+{\SingleSpacing\scriptsize
+\begin{longtable}{>{\raggedright\arraybackslash}p{3.4cm} >{\raggedright\arraybackslash}p{2.0cm} >{\raggedright\arraybackslash}p{8.8cm}}
+\toprule \textbf{Campo} & \textbf{Tipo} & \textbf{Restrições} \\ \midrule \endfirsthead
+\toprule \textbf{Campo} & \textbf{Tipo} & \textbf{Restrições} \\ \midrule \endhead
+\bottomrule \endlastfoot
+\texttt{id} & INTEGER & PRIMARY KEY AUTOINCREMENT \\
+\texttt{instance\_id} & TEXT & NOT NULL REFERENCES lab\_instances(id) \\
+\texttt{from\_state} & TEXT & -- \\
+\texttt{to\_state} & TEXT & NOT NULL \\
+\texttt{at} & TEXT & NOT NULL \\
+\comando{correlation_id} & TEXT & -- \\
+\texttt{actor} & TEXT & -- \\
+\texttt{reason} & TEXT & -- \\
+\end{longtable}}
+\noindent{\scriptsize\textbf{Índices, gatilhos e restrições:} índice \comando{lab_transitions_instance} (instance\_id, id).\par}
+\medskip
+
+\section*{\texttt{lab\_quotas}}\addcontentsline{toc}{section}{\texttt{lab\_quotas}}
+\noindent\textbf{Finalidade:} cota por usuário (VMs, vCPU e memória) definida pelo administrador.\par\smallskip
+{\SingleSpacing\scriptsize
+\begin{longtable}{>{\raggedright\arraybackslash}p{3.4cm} >{\raggedright\arraybackslash}p{2.0cm} >{\raggedright\arraybackslash}p{8.8cm}}
+\toprule \textbf{Campo} & \textbf{Tipo} & \textbf{Restrições} \\ \midrule \endfirsthead
+\toprule \textbf{Campo} & \textbf{Tipo} & \textbf{Restrições} \\ \midrule \endhead
+\bottomrule \endlastfoot
+\texttt{user\_id} & INTEGER & PRIMARY KEY \\
+\texttt{max\_vms} & INTEGER & NOT NULL CHECK(max\_vms BETWEEN 0 AND 10) \\
+\texttt{max\_vcpu} & INTEGER & NOT NULL CHECK(max\_vcpu BETWEEN 0 AND 16) \\
+\texttt{max\_ram\_mb} & INTEGER & NOT NULL CHECK(max\_ram\_mb BETWEEN 0 AND 65536) \\
+\texttt{updated\_by} & TEXT & NOT NULL \\
+\texttt{updated\_at} & TEXT & NOT NULL \\
+\end{longtable}}
+\medskip
+
+\section*{\texttt{operations}}\addcontentsline{toc}{section}{\texttt{operations}}
+\noindent\textbf{Finalidade:} contrato de operações da seção 6 do enunciado para serviços, configurações e DHCP.\par\smallskip
+{\SingleSpacing\scriptsize
+\begin{longtable}{>{\raggedright\arraybackslash}p{3.4cm} >{\raggedright\arraybackslash}p{2.0cm} >{\raggedright\arraybackslash}p{8.8cm}}
+\toprule \textbf{Campo} & \textbf{Tipo} & \textbf{Restrições} \\ \midrule \endfirsthead
+\toprule \textbf{Campo} & \textbf{Tipo} & \textbf{Restrições} \\ \midrule \endhead
+\bottomrule \endlastfoot
+\texttt{id} & TEXT & PRIMARY KEY \\
+\comando{correlation_id} & TEXT & -- \\
+\comando{idempotency_key} & TEXT & -- \\
+\texttt{actor\_id} & INTEGER & -- \\
+\comando{actor_username} & TEXT & -- \\
+\texttt{resource\_type} & TEXT & NOT NULL \\
+\texttt{resource\_id} & TEXT & NOT NULL \\
+\texttt{action} & TEXT & NOT NULL \\
+\texttt{state} & TEXT & NOT NULL CHECK(state IN ('requested','running','succeeded','failed','unknown')) \\
+\comando{params_sanitized} & TEXT & -- \\
+\texttt{result} & TEXT & -- \\
+\texttt{error} & TEXT & -- \\
+\texttt{requested\_at} & TEXT & NOT NULL \\
+\texttt{started\_at} & TEXT & -- \\
+\texttt{finished\_at} & TEXT & -- \\
+\texttt{duration\_ms} & INTEGER & -- \\
+\end{longtable}}
+\noindent{\scriptsize\textbf{Índices, gatilhos e restrições:} índice único \comando{operations_idempotency} (actor\_id, idempotency\_key) WHERE idempotency\_key IS NOT NULL; índice único \comando{operations_one_active} (resource\_type, resource\_id) WHERE state IN ('requested','running','unknown'); índice \comando{operations_resource} (resource\_type, resource\_id, requested\_at).\par}
+\medskip
+

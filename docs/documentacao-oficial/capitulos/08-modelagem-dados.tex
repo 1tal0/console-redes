@@ -1,0 +1,105 @@
+\chapter{Modelagem e persistência de dados}\label{cap:dados}
+
+\section{Banco de dados}
+
+O Console N2 persiste seus dados em um banco SQLite~3.46, gravado em um único arquivo no Debian, \arq{/var/lib/console-n2/database.sqlite}. O SQLite é um banco relacional embutido: não há processo servidor separado, e a aplicação acessa o arquivo pela biblioteca \texttt{sqlite3} do Node.js. Ele oferece transações ACID, restrições \texttt{CHECK}, índices únicos parciais e gatilhos \cite{sqlitedoc}, recursos usados pelo projeto para garantir integridade sem depender apenas do código da aplicação. A escolha se justifica pelo escopo: um único servidor, um único processo de aplicação e volume moderado de dados (pouco mais de 24 mil eventos de auditoria em 16 de dezembro de 2026). O enunciado sugere PostgreSQL ou equivalente e deixa a escolha ao aluno, desde que justificada \cite[seções 3 e 8.3.1]{ifce2026enunciadon2}. A principal limitação, o acesso concorrente de escrita serializado, não afeta um console com poucos usuários; as reservas do laboratório usam justamente essa serialização, com \texttt{BEGIN IMMEDIATE}, para impedir reservas concorrentes.
+
+O arquivo pertence à conta técnica \texttt{console-n2}, com diretório 0750, e é a única fonte de dados da aplicação. O código em \arq{/opt/console-n2} é somente leitura para essa conta, e o banco fica fora dele, o que permite atualizar ou reverter o código sem tocar nos dados. Essa separação foi uma das correções da auditoria de 15 de dezembro (\autoref{cap:auditoria}).
+
+\section{Modelo de dados}
+
+O esquema real, extraído do banco de produção em 16 de dezembro de 2026, tem 17 tabelas, 178 campos, 15 índices e 4 gatilhos. A \autoref{fig:er} apresenta as entidades e seus relacionamentos. As relações com a tabela de usuários são lógicas: identificador e nome do usuário são gravados nas linhas, sem chave estrangeira declarada, o que preserva o histórico de auditoria e de operações mesmo depois que um usuário é excluído. As tabelas do laboratório declaram chaves estrangeiras para \texttt{lab\_instances}.
+
+\begin{figure}[htbp]
+\centering
+\input{diagramas/fontes/entidade-relacionamento}
+\caption{Diagrama entidade-relacionamento do banco do console}\label{fig:er}
+\fonte{elaborado pelo autor a partir de \arq{evidencias/esquema-banco-20261216.sql}. Linha contínua: chave estrangeira declarada; tracejada: relação lógica por identificador.}
+\end{figure}
+
+As tabelas agrupam-se em cinco conjuntos. O de \textbf{identidade e sessão} reúne \texttt{users}, \texttt{auth\_sessions} e \texttt{login\_limits}. O de \textbf{auditoria}, \texttt{audit\_events} e \comando{audit_retention_window}. O de \textbf{operações e versões} reúne \texttt{operations}, \comando{service_config_versions}, \comando{dns_operations}, \comando{dns_zone_versions}, \comando{dhcp_config_versions}, \comando{ntp_operations} e \comando{ntp_config_versions}. O do \textbf{laboratório}, \texttt{lab\_instances}, \texttt{lab\_tasks}, \comando{lab_reservations}, \comando{lab_transitions} e \texttt{lab\_quotas}. As tabelas de versão de DNS e NTP coexistem com as de operação porque as primeiras guardam o histórico de versões exibido na interface, e as segundas, o controle de execução com chave de operação, recibo do auxiliar e reconciliação, introduzido em 2 de dezembro.
+
+O enunciado pede que se diferenciem os dados da aplicação das concessões DHCP e das configurações dos servidores \cite[seção 9.3]{ifce2026enunciadon2}. O \autoref{qua:dados-externos} registra onde ficam os dados que não pertencem ao banco do console.
+
+\begin{quadro}[htbp]
+\caption{Dados mantidos fora do banco do console}\label{qua:dados-externos}
+\centering\scriptsize
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3.2cm} >{\raggedright\arraybackslash}p{5.2cm} X}
+\toprule
+\textbf{Dado} & \textbf{Local} & \textbf{Relação com o console} \\
+\midrule
+Concessões DHCP & arquivo CSV do Kea (\arq{/var/lib/kea/kea-leases4.csv}) & apenas lido; não é copiado para o SQLite \\
+Configurações dos serviços & \arq{/etc/bind}, \arq{/etc/kea}, \arq{/etc/chrony}, \arq{/etc/vsftpd.conf}, \arq{/etc/postfix}, \arq{/etc/dovecot}, \arq{/etc/ssh} & alteradas pelos auxiliares; cópias em \arq{/var/backups/console-redes/}, uma pasta por serviço; o banco guarda referências e valores \\
+Mensagens de correio & Maildir dos usuários no Debian & lidas por IMAP; nunca gravadas na auditoria \\
+Discos das VMs & pasta do VirtualBox no \textit{host} & controlados pelo agente; nunca versionados no Git \\
+\textit{Logs} do agente & JSONL no \textit{host} (\arq{agent-runtime/logs/operacoes-AAAAMMDD.jsonl}) & consultados pela API do agente \\
+\bottomrule
+\end{tabularx}
+\fonte{\arq{docs/06-modelo-de-dados.md}, conferido no ambiente.}
+\end{quadro}
+
+\section{Dicionário de dados}
+
+O dicionário completo, com campo, tipo e restrições de todas as tabelas, está no \autoref{ap:dicionario}. Ele foi gerado por um \textit{script} (\arq{scripts/gerar-dicionario.py}) diretamente do esquema extraído, para evitar erros de transcrição. A \autoref{tab:tabelas-resumo} resume as tabelas, e o \autoref{qua:restricoes} destaca as restrições que implementam regras de negócio.
+
+\begin{table}[htbp]
+\caption{Tabelas do banco e quantidade de campos}\label{tab:tabelas-resumo}
+\centering\scriptsize
+\begin{tabular}{llr}
+\toprule
+\textbf{Conjunto} & \textbf{Tabela} & \textbf{Campos} \\
+\midrule
+Identidade e sessão & \texttt{users}, \texttt{auth\_sessions}, \texttt{login\_limits} & 8, 4, 3 \\
+Auditoria & \texttt{audit\_events}, \comando{audit_retention_window} & 17, 1 \\
+Operações e versões & \texttt{operations}, \comando{service_config_versions} & 16, 10 \\
+ & \comando{dns_operations}, \comando{dns_zone_versions} & 14, 10 \\
+ & \comando{dhcp_config_versions}, \comando{ntp_operations}, \comando{ntp_config_versions} & 7, 11, 7 \\
+Laboratório & \texttt{lab\_instances}, \texttt{lab\_tasks} & 31, 16 \\
+ & \comando{lab_reservations}, \comando{lab_transitions}, \texttt{lab\_quotas} & 9, 8, 6 \\
+\midrule
+\textbf{Total} & 17 tabelas & 178 \\
+\bottomrule
+\end{tabular}
+\fonte{\arq{evidencias/esquema-banco-20261216.sql}.}
+\end{table}
+
+\begin{quadro}[htbp]
+\caption{Restrições do banco que implementam regras de negócio}\label{qua:restricoes}
+\centering\scriptsize
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{5.6cm} X}
+\toprule
+\textbf{Restrição} & \textbf{Regra garantida} \\
+\midrule
+\texttt{users.role CHECK IN ('admin','operador','leitor')} & só existem os três perfis \\
+\texttt{users.username UNIQUE} & nomes de usuário únicos \\
+\texttt{audit\_events.outcome CHECK IN (...)} & resultado restrito a sucesso, parcial, falha, negado, interrompido \\
+gatilhos \comando{audit_no_update} e \comando{audit_no_delete} & trilha somente inserção; exclusão só antes do corte de retenção \\
+gatilhos \comando{revoke_on_user_change} e \comando{revoke_on_user_delete} & troca de senha, nome ou papel, ou exclusão, revoga as sessões do usuário \\
+\comando{operations_idempotency} (único, parcial) & a mesma chave de idempotência de um ator gera uma única operação \\
+\comando{operations_one_active} (único, parcial) & no máximo uma operação ativa por recurso \\
+\comando{dns_one_active} e \comando{ntp_one_active} & no máximo uma operação DNS e uma NTP em andamento \\
+\comando{lab_tasks_request} (único, parcial) & a mesma solicitação de um usuário cria uma única instância \\
+\comando{lab_tasks_one_active} (único, parcial) & no máximo uma tarefa ativa por instância \\
+\texttt{lab\_reservations.state CHECK} & reserva passa por reservada, efetivada e liberada \\
+\texttt{lab\_quotas CHECK BETWEEN} & cotas em faixas limitadas (até 10 VMs, 16 vCPUs, 65536~MiB) \\
+\texttt{service\_config\_versions UNIQUE(service\_name, version\_number)} & numeração de versões sem repetição por serviço \\
+\bottomrule
+\end{tabularx}
+\fonte{\arq{evidencias/esquema-banco-20261216.sql}.}
+\end{quadro}
+
+\section{Ciclo de vida dos dados}
+
+Os dados são \textbf{criados} pela API em resposta a ações do usuário: uma conta pelo administrador, uma sessão no login, uma operação antes de cada execução, uma versão a cada alteração de configuração, uma instância e sua tarefa a cada solicitação ao laboratório. São \textbf{consultados} pelas telas do painel, sempre filtrados pelo escopo do perfil; o operador, por exemplo, vê apenas as próprias operações e instâncias. As \textbf{atualizações} seguem máquinas de estado: uma operação passa de solicitada a concluída, falha ou desconhecida; uma instância passa pelos estados do laboratório, e cada transição gera uma linha em \comando{lab_transitions}.
+
+A \textbf{exclusão} é restrita. Sessões e limites de login são removidos ao expirar. Eventos de auditoria não podem ser alterados nem excluídos pelo painel; a retenção de 180 dias é executada pelo administrador do sistema, que registra antes um corte em \comando{audit_retention_window}. Operações e registros do laboratório são mantidos como histórico. Quando uma instância é excluída, a linha permanece com estado \textit{excluída}, mas a credencial cifrada é apagada. Em 16 de dezembro, as 18 instâncias registradas estavam excluídas, e nenhuma credencial cifrada permanecia no banco (\autoref{cap:auditoria}).
+
+O \textbf{versionamento} das configurações combina banco e sistema de arquivos: a versão registra o valor anterior, o valor aplicado e o caminho da cópia, que fica em \arq{/var/backups/console-redes/}. A \textbf{restauração} cria uma nova versão a partir da anterior, sem apagar o histórico.
+
+\section{Integridade e recuperação}
+
+As \textbf{migrações} são idempotentes e executam na inicialização do \textit{backend}, a partir de \arq{database/init.js} e dos arquivos de esquema de sessão, auditoria e laboratório. Elas usam \texttt{CREATE TABLE IF NOT EXISTS} e \texttt{ALTER TABLE ADD COLUMN} com tolerância a colunas já existentes, de modo que uma versão nova pode ser implantada sobre um banco antigo sem intervenção. A migração do laboratório importou o antigo arquivo \comando{lab-state.json} para as tabelas, marcando instâncias não encerradas como \textit{desconhecidas}, para reconciliação.
+
+O \textbf{\textit{backup} consistente} é feito pelo \textit{script} de atualização com o comando \texttt{.backup} do SQLite, que copia o banco de forma transacional, seguido de \texttt{PRAGMA integrity\_check} na cópia; o serviço é parado antes, para que nenhuma escrita ocorra durante a cópia. A \textbf{compatibilidade ao reverter} é parcial e documentada: colunas novas são ignoradas por versões antigas do código, mas tabelas novas do laboratório não seriam lidas por elas. Por isso, a reversão do código e a restauração do banco são operações separadas, e a segunda exige confirmação explícita de perda dos dados posteriores (\autoref{cap:implantacao}).
+
+A \textbf{preservação da auditoria} é verificada a cada atualização: o \textit{script} compara a quantidade de eventos, o maior identificador e uma impressão digital dos eventos anteriores, antes e depois da troca do código. Nas duas implantações da versão final, em 16 de dezembro, as verificações confirmaram integridade, os mesmos 10 usuários e 18 instâncias e nenhum evento perdido. A integridade do banco de produção foi conferida também na validação final, com \texttt{PRAGMA integrity\_check}, \texttt{quick\_check} e \comando{foreign_key_check} sem erros, e com a coerência entre o banco e o VirtualBox: nenhuma instância ativa no banco e nenhuma VM \texttt{LAB-*} no \textit{host}.

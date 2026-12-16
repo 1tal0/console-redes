@@ -1,0 +1,46 @@
+% Topologia real (VBoxManage showvminfo 16/12/2026; docs/04-infraestrutura.md).
+% Fluxos numerados; a legenda fica abaixo do desenho.
+\begin{tikzpicture}[font=\scriptsize,
+  no/.style={draw, rounded corners=2pt, align=left, font=\scriptsize, inner sep=3pt, fill=white},
+  num/.style={circle, draw, fill=white, inner sep=0.6pt, font=\tiny\bfseries}]
+  \draw[thick, dashed] (0,2.6) -- (10.4,2.6) node[right, align=left] {\textit{host-only}\\192.168.56.0/24};
+  \draw[thick] (0,-2.5) -- (10.4,-2.5) node[right, align=left] {\textit{lab}\\192.168.100.0/24};
+
+  \node[no, fill=black!6, text width=2.7cm, align=center] (agente) at (1.6,1.3) {\textbf{vdi-agent 2.1.0}\\192.168.56.1:4443};
+  \node[no, fill=black!6, text width=2.7cm, align=center] (vbox) at (1.6,-0.3) {\textbf{VirtualBox 7.2.16}};
+  \draw[seta] (agente) -- (vbox);
+  \node[draw, dashed, rounded corners=4pt, fit=(agente)(vbox), inner sep=4pt] (host) {};
+  \node[font=\scriptsize\bfseries, anchor=north] at (host.south) {\textit{host} Windows 11};
+
+  \node[no, text width=4.4cm] (deb) at (7.6,0.5) {\textbf{Debian-Server}\\
+    enp0s8 .100.10 \;|\; enp0s9 .56.10\\
+    Console/API :3443 \;|\; SQLite\\
+    BIND :53 \;|\; Kea :67 \;|\; Chrony :123\\
+    Apache :80 \;|\; vsftpd :21\\
+    Postfix :25 \;|\; Dovecot :143 \;|\; SSH :22};
+
+  \node[no, text width=2.7cm] (ubu) at (1.6,-3.7) {\textbf{Ubuntu}\\.100.20 (reserva)\\Firefox, dig, RDP};
+  \node[no, text width=2.5cm] (lab) at (5.6,-3.7) {\textbf{LAB-*} (clones)\\.100.100 a .150\\xrdp :3389};
+  \node[no, text width=2.4cm, dashed] (base) at (9.2,-3.7) {\textbf{BASE-LINUX-v1}\\desligada, v1.3.0};
+
+  \draw (agente.north) -- (agente.north |- 0,2.6);
+  \draw (deb.north) -- (deb.north |- 0,2.6);
+  \draw (deb.south) -- (deb.south |- 0,-2.5);
+  \draw (ubu.north) -- (ubu.north |- 0,-2.5);
+  \draw (lab.north) -- (lab.north |- 0,-2.5);
+
+  \draw[seta, red!60!black] (deb.west |- agente.east) -- node[num, pos=0.5] {1} (agente.east);
+  \draw[seta, blue!60!black] (ubu.north east) .. controls (3.4,-1.6) and (4.4,-1.0) .. node[num, pos=0.5] {2} (deb.west);
+  \draw[seta, blue!60!black] (ubu.east) -- node[num, pos=0.5] {3} (lab.west);
+  \draw[seta, densely dotted] (vbox.south) .. controls (2.6,-1.8) and (4.4,-2.9) .. node[num, pos=0.55] {4} (lab.north west);
+  \draw[seta, densely dotted] (base.west) -- node[num, pos=0.5] {5} (lab.east);
+  \draw[seta] (deb.south east) .. controls (9.0,-1.8) and (7.2,-2.9) .. node[num, pos=0.45] {6} (lab.north east);
+\end{tikzpicture}
+
+\vspace{4pt}
+{\scriptsize\SingleSpacing
+\begin{tabular}{@{}r@{~}l@{\qquad}r@{~}l@{}}
+1 & \textit{backend} $\rightarrow$ agente: HTTPS 4443, \textit{token} e CA & 4 & agente $\rightarrow$ VirtualBox: clonar, iniciar, desligar, excluir \\
+2 & Ubuntu $\rightarrow$ Debian: HTTPS 3443, DNS, DHCP, NTP, 80, 21, 25, 143 & 5 & \textit{snapshot} da base $\rightarrow$ clone completo \\
+3 & Ubuntu $\rightarrow$ clones: RDP 3389 & 6 & Debian $\rightarrow$ clones: sonda de prontidão 3389 \\
+\end{tabular}\par}

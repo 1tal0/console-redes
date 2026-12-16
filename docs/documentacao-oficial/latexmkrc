@@ -1,0 +1,10 @@
+# Configuração do latexmk para a documentação oficial do Console N2.
+# Uso: latexmk   (gera build/main.pdf; os scripts copiam para Console-N2-Documentacao-Oficial.pdf)
+$pdf_mode = 1;
+$pdflatex = 'pdflatex -interaction=nonstopmode -halt-on-error -file-line-error %O %S';
+$bibtex_use = 2;
+$out_dir = 'build';
+$aux_dir = 'build';
+@default_files = ('main.tex');
+$max_repeat = 6;
+$force_mode = 1;

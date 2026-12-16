@@ -1,0 +1,102 @@
+\chapter{Instalação, implantação e reprodutibilidade}\label{cap:implantacao}
+
+O enunciado exige documentação suficiente para que outra pessoa reproduza e opere a versão entregue, com procedimento de implantação a partir de \textit{clone} limpo, identificação da versão por \textit{commit} e \textit{tag}, atualização com \textit{backup} e retorno à versão anterior, prevendo a compatibilidade do banco \cite[seções 9.4 e 9.5]{ifce2026enunciadon2}. Este capítulo descreve esses procedimentos indicando, em cada etapa, a máquina e o usuário que executam os comandos. Os comandos completos estão no \autoref{ap:comandos}.
+
+\section{Pré-requisitos}
+
+A \autoref{tab:prerequisitos} lista as versões usadas e validadas. As dependências JavaScript têm versões fixadas nos arquivos \arq{package-lock.json} do \textit{backend}, do \textit{frontend} e do agente.
+
+\begin{table}[htbp]
+\caption{Pré-requisitos e versões validadas}\label{tab:prerequisitos}
+\centering\scriptsize
+\begin{tabular}{lll}
+\toprule
+\textbf{Máquina} & \textbf{Componente} & \textbf{Versão} \\
+\midrule
+\textit{Host} & Windows 11 Pro; VirtualBox; Node.js (agente) & 10.0.26300; 7.2.16; 22.20.0 \\
+Debian & Debian; Node.js e npm; SQLite; Python (auxiliares) & 13.7; 20.19.2 e 9.2.0; 3.46.1; 3.13.5 \\
+Debian & Apache; vsftpd; Postfix; Dovecot; OpenSSH & 2.4.68; 3.0.5; 3.10.13; 2.4.1; 10.0p1 \\
+Debian & BIND; Kea DHCPv4; Chrony & 9.20.30; 2.6.3; 4.6.1 \\
+Ubuntu & Ubuntu; Firefox; Chrony; FreeRDP & 26.04 LTS; \textit{snap}; 4.8; 3.33.1 \\
+\bottomrule
+\end{tabular}
+\fonte{\texttt{dpkg-query}, \texttt{node --version} e \arq{/etc/os-release}, 16/12/2026.}
+\end{table}
+
+\section{Preparação do \textit{host}}
+
+No computador físico, com o usuário dono das VMs, instalam-se o VirtualBox e o Node.js; criam-se a rede \textit{host-only} 192.168.56.0/24, com o servidor DHCP do VirtualBox desabilitado, e a rede interna \textit{lab}; e criam-se as VMs com os adaptadores da \autoref{tab:adaptadores}. A autoridade certificadora interna e os certificados do painel e do agente são gerados pelo \textit{script} PowerShell \arq{infra/emitir-certificados.ps1}, que grava as chaves privadas em uma pasta com acesso restrito ao usuário.
+
+\section{Preparação do Debian}
+
+O Debian recebe o endereço estático 192.168.100.10/24 na interface da rede interna e 192.168.56.10/24 na \textit{host-only}, pelo \texttt{ifupdown}. Os serviços da N1 (Apache, vsftpd, Postfix, Dovecot e OpenSSH) são instalados e configurados como na N1.2, e os incrementos (BIND~9, Kea e Chrony) conforme os documentos \arq{docs/DNS_BIND9.md}, \arq{docs/DHCP_KEA.md} e \arq{docs/NTP_CHRONY.md}. A instalação desses serviços é um procedimento manual documentado e validado, como o enunciado admite \cite[seção 9.4]{ifce2026enunciadon2}; a instalação do console é automatizada.
+
+\section{Preparação do Ubuntu}
+
+O Ubuntu tem o adaptador da rede interna com o MAC \comando{08:00:27:22:87:5B}, para corresponder à reserva DHCP, e um adaptador NAT. O perfil \texttt{enp0s3} do NetworkManager fica em DHCP com o domínio de roteamento \texttt{\textasciitilde empresa.test}; o Chrony usa apenas o Debian como fonte; o certificado da autoridade interna é instalado para o Firefox validar o painel; e o cliente \texttt{xfreerdp3} é instalado para o laboratório.
+
+\section{Instalação dos serviços}
+
+A instalação de cada auxiliar privilegiado segue o mesmo padrão: copiar o arquivo de \arq{infra/} para \arq{/usr/local/sbin} com dono \textit{root} e modo 0755, e o módulo de recibo com modo 0644. As regras de \textit{sudo} ficam em um único arquivo, \arq{/etc/sudoers.d/console-n2}, instalado pelo \textit{script} de provisionamento após validação com \comando{visudo -c}. A conferência posterior compara o SHA-256 dos arquivos instalados com os do repositório, como foi feito na entrega.
+
+\section{Instalação do console}
+
+A primeira implantação parte de um \textit{clone} limpo do repositório, na \textit{tag} de entrega, e usa o \textit{script} \arq{infra/provisionar-conta-tecnica.sh}. Ele cria a conta técnica \texttt{console-n2}, sem \textit{shell}; cria \arq{/opt/console-n2} (código, \textit{root}, somente leitura), \arq{/var/lib/console-n2} (dados da conta técnica) e \arq{/etc/console-n2} (segredos, \textit{root} com grupo \texttt{console-n2}); instala o \textit{sudoers} e a unidade \comando{console-n2.service}; e copia o código. O \textit{script} tem uma trava: se o banco de produção já existir, ele recusa a operação com o código 3, porque sua opção de migração copiaria o banco do diretório do código sobre o de produção. Essa trava foi a correção da pendência mais grave da auditoria de 15 de dezembro (\autoref{cap:auditoria}).
+
+Os segredos são gravados diretamente em \arq{/etc/console-n2/backend.env}, a partir do modelo \arq{backend/.env.example}, nunca em um arquivo dentro do diretório do código. O esquema do banco é criado na primeira inicialização, e a primeira conta de administrador é criada com a ferramenta \texttt{account} executada como a conta técnica. A unidade é habilitada com \comando{systemctl enable --now console-n2}, e a saúde é conferida com \comando{curl} em \comando{https://console.empresa.test:3443/api/health}, validando o certificado pela autoridade interna.
+
+\section{Configuração do agente}
+
+No \textit{host}, com o usuário dono das VMs, o diretório \arq{vdi-agent/} é copiado para \texttt{\%LOCALAPPDATA\%/ConsoleN2/agent-runtime}, as dependências são instaladas com \comando{npm ci --omit=dev}, o catálogo da imagem-base é copiado, o arquivo de ambiente \texttt{agent.env} é preenchido com o \textit{token} (o mesmo do \textit{backend}) e os caminhos dos certificados, e a tarefa agendada é registrada com \arq{instalar-tarefa.ps1}. O \textit{script} de início do agente grava um \textit{log} por início e encerra a instância anterior antes de subir a nova; essa forma corrigiu, em 15 de dezembro, uma falha em que o agente não voltava após ser parado porque o \textit{log} diário continuava aberto pelo processo anterior.
+
+\section{Preparação da imagem-base}
+
+A imagem-base é construída uma vez, seguindo \arq{infra/base-image/preparar-base.md}: instalar o Debian com XFCE, xrdp e Guest Additions; instalar os serviços \comando{lab-dhcp-identity} e \texttt{lab-firstboot}; remover identidades e dados pessoais (chaves de \textit{host}, \textit{machine-id}, DUID, concessões, credenciais); desligar; criar o \textit{snapshot} com o nome da versão; calcular o SHA-256 do disco; e registrar a versão no catálogo. Discos de VM não são versionados no Git. Uma nova versão da base vale apenas para novas instâncias.
+
+\section{Configuração de segurança}
+
+Após a instalação, conferem-se: a conta técnica sem \textit{shell} e fora do grupo \textit{sudo}; o \textit{sudoers} com \comando{sudo -l -U console-n2}; os donos e modos de \arq{/etc/console-n2} (0750 no diretório, 0640 nos arquivos); a escuta restrita dos serviços com \comando{ss -ltnup}; e o isolamento dos serviços legados com \arq{infra/isolar-servicos-legados.sh}, executado primeiro em modo de simulação. Os segredos devem ter valores aleatórios: o \texttt{JWT\_SECRET} com pelo menos 32 \textit{bytes}, o \textit{token} do agente com 32 \textit{bytes} e a chave das credenciais com 64 caracteres hexadecimais.
+
+\section{Atualização segura}
+
+A atualização é feita pelo \textit{script} \arq{infra/atualizar-console.sh}, executado pelo administrador com \textit{sudo} no Debian, a partir do repositório local já posicionado no \textit{commit} ou na \textit{tag} desejada. Ele tem um modo de simulação (\texttt{--simular}), que mostra o plano sem alterar nada, e executa as etapas da \autoref{fig:atualizacao}.
+
+\begin{figure}[htbp]
+\centering
+\input{diagramas/fontes/atualizacao}
+\caption{Etapas da atualização segura do console}\label{fig:atualizacao}
+\fonte{elaborado pelo autor a partir de \arq{infra/atualizar-console.sh}.}
+\end{figure}
+
+O princípio é que o banco de produção nunca é substituído por uma atualização. O novo código é extraído com \comando{git archive}, que contém apenas arquivos versionados, portanto sem banco, segredos, \textit{uploads} ou arquivos locais. O \textit{backup} usa a função \texttt{.backup} do SQLite, que produz uma cópia consistente, e é conferido com \comando{integrity_check} e com as mesmas contagens do original antes de prosseguir. Se a saúde do novo código não for confirmada, o \textit{script} volta automaticamente apenas o código anterior. A verificação de preservação compara, antes e depois, a integridade, os usuários (contagem e impressão SHA-256), a auditoria (contagem, maior identificador e impressão dos eventos anteriores) e as instâncias. A etapa final, chamada NV-06, compara o conteúdo de \arq{/opt/console-n2} com o \textit{commit}, e o arquivo \arq{/opt/console-n2/VERSAO} registra o \textit{commit}, a \textit{tag}, o horário e o \textit{backup}.
+
+\section{Reversão}
+
+Há duas operações distintas. A \textbf{reversão do código} (\texttt{--reverter-codigo <backup>}) confere o SHA-256 do \textit{backup} escolhido, grava um \textit{backup} de segurança do estado atual, extrai o código anterior, inicia e confere a saúde e a preservação do banco, sem restaurá-lo. Ela é possível porque as migrações são aditivas: a versão anterior ignora tabelas e colunas novas. A \textbf{restauração do banco} (\texttt{--restaurar-banco <backup> --confirmo-perda-de-dados-posteriores}) substitui o banco pelo do \textit{backup} e descarta tudo o que foi gravado depois; exige a confirmação explícita e grava antes um \textit{backup} do banco atual. As duas operações foram verificadas em uma cópia isolada do ambiente, em 15 de dezembro, por um roteiro executado por usuário sem privilégios em uma porta separada, com 0 falhas em 32 verificações (\arq{tests/e2e/pend-001-atualizacao-isolada.sh}).
+
+\section{Verificação pós-implantação}
+
+Depois de cada implantação, conferem-se: o estado do serviço (\comando{systemctl show console-n2 -p User -p ActiveState}, com \comando{User=console-n2} e \texttt{active}); a saúde HTTPS; o arquivo \texttt{VERSAO}; o \textit{journal} do serviço, sem erros; o painel no Firefox do Ubuntu, sem alerta de certificado; a Observabilidade com métricas e horário; e o Laboratório com o agente disponível. Na implantação da versão de entrega, em 16 de dezembro de 2026, todas as verificações foram confirmadas, e os auxiliares, o \textit{sudoers}, a unidade e os arquivos do agente tinham SHA-256 iguais aos do repositório.
+
+\section{Reprodutibilidade}
+
+O código é publicado em um repositório Git remoto no GitHub, conforme a seção 10 do enunciado e as orientações da plataforma \cite{githubdocs}, com o histórico de desenvolvimento preservado \cite{queiroz2026repositorio}. A reprodução a partir de \textit{clone} limpo foi verificada em 13 de dezembro de 2026, no \textit{host}, em um diretório temporário novo, sem dependências instaladas, arquivo de ambiente ou banco: o \textit{clone} ficou sem alterações; as dependências foram instaladas com \comando{npm ci} nos três pacotes; os 10 testes do \textit{backend} existentes na época passaram; o \textit{build} do \textit{frontend} e seu teste passaram; o teste do auxiliar NTP passou; e a busca por arquivos sensíveis versionados não encontrou nenhum. A implantação real da versão de entrega, em 16 de dezembro, repetiu o caminho de atualização a partir do repositório, com o NV-06 confirmando o código igual ao \textit{commit}.
+
+O \autoref{qua:reproducao} distingue o que foi efetivamente validado do que permanece manual.
+
+\begin{quadro}[htbp]
+\caption{Reprodutibilidade: validado e manual}\label{qua:reproducao}
+\centering\scriptsize
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X}
+\toprule
+\textbf{Validado de forma automatizada ou reproduzível} & \textbf{Procedimento manual documentado} \\
+\midrule
+\textit{clone} limpo, dependências, testes e \textit{build} (13/12) & instalação do Debian, do Ubuntu e dos serviços da N1 \\
+atualização com \textit{backup}, preservação e NV-06 (15 e 16/12) & configuração inicial do BIND, do Kea e do Chrony \\
+reversão de código e restauração do banco em cópia isolada (15/12) & criação das VMs e das redes no VirtualBox \\
+provisionamento das instâncias do laboratório pelo console & preparação e versionamento da imagem-base \\
+geração do dicionário de dados e dos gráficos desta documentação & emissão dos certificados e preenchimento dos segredos \\
+\bottomrule
+\end{tabularx}
+\fonte{elaborado pelo autor a partir de \arq{docs/evidencias/implantacao/}.}
+\end{quadro}

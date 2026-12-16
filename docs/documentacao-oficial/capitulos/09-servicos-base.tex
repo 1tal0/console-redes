@@ -1,0 +1,133 @@
+\chapter{Serviços fundamentais e gerenciamento centralizado}\label{cap:servicos}
+
+Os cinco serviços construídos nas etapas N1.1 e N1.2 foram preservados e integrados ao console. O enunciado exige que cada serviço apresente unidade identificada, estado operacional, saúde de aplicação, últimas operações e \textit{logs}, e que o painel inicie, pare e reinicie os serviços permitidos com verificação posterior \cite[seção 5]{ifce2026enunciadon2}. Este capítulo descreve primeiro os mecanismos comuns, gerenciamento de serviços e configurações versionadas, e depois cada serviço, com finalidade, configuração, integração, validação, segurança e limitações.
+
+\section{Gerenciamento de serviços}
+
+O módulo Gestão de Serviços administra uma lista fechada de cinco unidades: \texttt{apache2}, \texttt{vsftpd}, \texttt{postfix}, \texttt{dovecot} e \texttt{ssh}. As ações são três: iniciar (\texttt{start}), parar (\texttt{stop}) e reiniciar (\texttt{restart}). Serviço e ação são verificados contra essas listas antes de qualquer execução, e a permissão exigida é específica, por exemplo \comando{services.vsftpd.restart}. O \textit{backend} executa \comando{sudo -n systemctl <ação> <unidade>}, e o \textit{sudoers} da conta técnica contém exatamente as quinze combinações permitidas, sem curingas.
+
+A consulta de estado combina duas fontes. A primeira é o \textit{systemd}, lido com \comando{systemctl show} nas propriedades \texttt{ActiveState}, \texttt{SubState}, \texttt{MainPID} e \texttt{Id}. A segunda é um teste de protocolo próprio de cada serviço: requisição HTTP ao Apache, leitura do \textit{banner} \texttt{220} do vsftpd e do Postfix, resposta \texttt{* OK} do Dovecot e \textit{banner} \texttt{SSH-2.0} do OpenSSH. Dessas fontes resultam quatro estados: \textbf{ativo} (unidade ativa), \textbf{inativo} (parada normalmente), \textbf{falha} (\texttt{failed}) e \textbf{desconhecido}, quando o console não obtém resposta. Este último é deliberadamente distinto de inativo: a ausência de comunicação não significa que o serviço esteja parado \cite[seção 5]{ifce2026enunciadon2}. A \autoref{fig:servicos-abas} mostra a tela do serviço com estado em texto e símbolo e as abas Resumo, Operações, Configurações e Logs.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=.9\textwidth]{../evidencias/validacao-final/05-servicos-estado-e-abas.png}
+\caption{Gestão de Serviços: estado, saúde de aplicação e abas do serviço}\label{fig:servicos-abas}
+\fonte{validação final, 16/12/2026 (\arq{docs/evidencias/validacao-final/}).}
+\end{figure}
+
+Toda ação passa pelo diálogo de confirmação, que exibe o servidor, o serviço, a unidade e a consequência, com o foco inicial no botão Cancelar (\autoref{fig:dialogo}). Parar e reiniciar têm textos distintos, como pede o enunciado. Confirmada a ação, a operação segue o fluxo do \autoref{cap:arquitetura}: é registrada antes da execução, executada pela conta técnica e só é declarada concluída depois que o \texttt{systemctl show} confirma o estado esperado. No teste T-BASE de 13 de dezembro, o \texttt{operador1}, com a permissão atribuída, reiniciou o vsftpd, e a operação foi registrada como concluída em cerca de 0,5~s, após a confirmação do estado ativo.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=.9\textwidth]{../evidencias/validacao-final/07-dialogo-confirmacao.png}
+\caption{Diálogo de confirmação com servidor, serviço e consequência}\label{fig:dialogo}
+\fonte{validação final, 16/12/2026.}
+\end{figure}
+
+\section{Configurações validadas e versionadas}
+
+O enunciado proíbe campos livres que executem comandos arbitrários e exige formulários com valores autorizados, cópia da configuração anterior, validação e restauração \cite[seções 5 e 7.2]{ifce2026enunciadon2}. O console permite alterar um parâmetro por serviço, escolhido entre os que o enunciado cita como exemplo, com faixas de valores definidas no código (\autoref{tab:parametros}).
+
+\begin{table}[htbp]
+\caption{Parâmetros configuráveis pelo console}\label{tab:parametros}
+\centering\footnotesize
+\begin{tabularx}{\textwidth}{l l l X}
+\toprule
+\textbf{Serviço} & \textbf{Parâmetro} & \textbf{Faixa aceita} & \textbf{Verificação do efeito} \\
+\midrule
+vsftpd & \texttt{max\_clients} & 5 a 200 & valor efetivo no arquivo e serviço ativo \\
+Postfix & \comando{message_size_limit} & 1\,048\,576 a 52\,428\,800 & \texttt{postconf -h} \\
+Dovecot & \comando{mail_max_userip_connections} & 2 a 50 & \texttt{doveconf -h} \\
+OpenSSH & \texttt{MaxAuthTries} & 2 a 10 & \texttt{sshd -t} e nova conexão SSH \\
+\bottomrule
+\end{tabularx}
+\fonte{\arq{backend/src/services/configService.js}.}
+\end{table}
+
+A aplicação de um valor segue esta sequência: a API valida que o valor é inteiro e está na faixa; registra a operação; invoca o auxiliar \comando{console-redes-config}, que recebe um JSON pela entrada padrão, copia o arquivo atual para \arq{/var/backups/console-redes/}, em uma pasta por serviço, grava o novo valor, executa o validador do serviço e recarrega a unidade; e confere o valor efetivo. Se a validação ou a recarga falham, o arquivo anterior é restaurado automaticamente e a versão é registrada como falha, sem substituir a versão válida. Cada versão bem-sucedida é numerada por serviço em \comando{service_config_versions}, com valor anterior, valor aplicado e caminho da cópia, e pode ser restaurada pelo histórico, o que gera uma nova versão. A auditoria registra a diferença sanitizada, por exemplo \texttt{\{"antes":"10240000","depois":"20971520","parametro":"message\_size\_limit"\}}.
+
+O SSH recebe um tratamento adicional, por ser o canal administrativo: depois de recarregar, o auxiliar abre uma nova conexão SSH por chave e só considera a alteração válida se ela for aceita; caso contrário, reverte. Esse cuidado revelou um defeito real durante o T-BASE de 13 de dezembro: na primeira tentativa, a alteração de \texttt{MaxAuthTries} foi revertida porque o auxiliar lia o estado logo após a recarga do \texttt{ssh.service}, que é do tipo \texttt{notify}, e encontrava um estado transitório. A correção (\commit{7b12d52}) passou a aguardar a estabilização da unidade, e a segunda execução foi aprovada, com nova conexão confirmada tanto na aplicação quanto na restauração.
+
+\section{Apache}
+
+\textbf{Finalidade e configuração.} O Apache~2.4.68 publica o \textit{site} \comando{site.empresa.test} desde a N1.1 e o diretório \texttt{/arquivos/}, alimentado pelo FTP \cite{apachehttpd}. Desde 15 de dezembro, escuta apenas em \comando{192.168.100.10:80} (\texttt{Listen} em \arq{/etc/apache2/ports.conf}), com um complemento de unidade que o faz aguardar a rede estar disponível. O Apache não hospeda o console, servido pelo Node.js na porta 3443, de modo que parar o Apache não interrompe o painel.
+
+\textbf{Integração e operações.} O console exibe o estado, a saúde por requisição HTTP e a latência medida pelo \textit{backend} (\autoref{cap:observabilidade}), permite iniciar, parar e reiniciar e mostra os \textit{logs} de acesso e de erro na aba Logs, disponível também ao perfil leitor. Não há parâmetro configurável do Apache no console, pois o enunciado não o exige.
+
+\textbf{Validação e limitações.} A saúde HTTP 200 foi verificada no T-BASE e na validação final; a publicação de arquivos enviados pelo FTP foi conferida por \textit{hash}. O HTTP não tem TLS e fica restrito à rede interna, o que é declarado como limitação aceitável pelo enunciado para os fluxos legados.
+
+\section{vsftpd}
+
+\textbf{Configuração.} O vsftpd~3.0.5 escuta em \comando{192.168.100.10}, sem acesso anônimo, com escrita habilitada, \textit{chroot} dos usuários locais, raiz em \arq{/srv/portal}, máscara 027, modo passivo na faixa 30000--30010 e \texttt{max\_clients=5} \cite{vsftpdman}. O diretório \arq{/srv/portal/arquivos} pertence a \texttt{ftpuser}, grupo \texttt{portal}, com modo 2750 (SGID), herdado da N1.2.
+
+\textbf{Integração com o console.} O enunciado exige que o navegador use HTTPS e que o \textit{backend} fale FTP com o servidor, e afirma que uma cópia local feita diretamente pelo \textit{backend}, sem usar FTP, não comprova a integração \cite[seção 5.1]{ifce2026enunciadon2}. Por isso, o módulo Arquivos e FTP usa a biblioteca \texttt{basic-ftp} para listar, enviar e baixar arquivos por FTP real, com o usuário do serviço. O envio recebe o arquivo do navegador com limite de tamanho (\texttt{multer}), envia-o por FTP e calcula o SHA-256 do arquivo no servidor e do original, exibindo os dois. Caminhos são validados: nomes com \texttt{..}, barras ou caminhos absolutos são recusados com 400.
+
+\textbf{Validação.} No T-BASE de 13 de dezembro, o \texttt{operador1} enviou um arquivo pelo console; o \textit{hash} do servidor coincidiu com o original (\texttt{93373e01\ldots795a}); o \texttt{leitor1} listou o arquivo; o \textit{download} pelo console produziu o mesmo \textit{hash}; e o arquivo foi servido pelo Apache em \comando{http://site.empresa.test/arquivos/} com HTTP 200 e o mesmo \textit{hash}. As três tentativas de travessia (\comando{../../etc/passwd}, \texttt{/etc/passwd} e \texttt{..}) foram recusadas com 400, e o envio pelo leitor foi recusado com 403. A configuração de \texttt{max\_clients} recusou o valor 999 e aplicou, verificou e restaurou o valor 40.
+
+\textbf{Segurança e limitações.} O FTP não tem TLS; credenciais trafegam em claro na rede interna, isolada. O usuário FTP do \textit{backend} fica em \arq{/etc/console-n2/backend.env}, legível apenas por \textit{root} e pela conta técnica.
+
+\section{Postfix}
+
+\textbf{Configuração e integração.} O Postfix~3.10.13 recebe correio por SMTP na porta 25 (192.168.100.10 e 127.0.0.1) e entrega nas caixas Maildir \cite{postfixdoc}. O console mostra o Postfix separadamente do Dovecot, como exige o enunciado, com estado, saúde pelo \textit{banner} SMTP, operações e \textit{logs}, e um resumo da fila, obtido com \comando{postqueue}, sem expor o conteúdo das mensagens. O envio de mensagens de teste usa a biblioteca \texttt{nodemailer} com uma sessão SMTP real.
+
+\textbf{Configuração validada.} O parâmetro \comando{message_size_limit} foi validado no ambiente em 15 de dezembro (RF-MAIL-02): valores fora da faixa e o valor não inteiro \texttt{"10; rm -rf /"} foram recusados com 400; a alteração de 10\,240\,000 para 20\,971\,520 foi aplicada como versão \#9, conferida com \comando{postconf -h} e restaurada como versão \#11, com o serviço ativo e o \textit{banner} SMTP presente em todas as etapas.
+
+\section{Dovecot}
+
+\textbf{Configuração e integração.} O Dovecot~2.4.1 serve as caixas por IMAP na porta 143 \cite{dovecotdoc}. O módulo Correio E-mail funciona como cliente IMAP próprio: o usuário escolhe uma das caixas que lhe foram atribuídas, informa a senha da caixa, lista as pastas Entrada e Enviados, lê mensagens e envia. O envio grava a cópia em Enviados por IMAP (\texttt{APPEND}), porque o enunciado distingue aceitação SMTP, entrega e histórico \cite[seção 5.2]{ifce2026enunciadon2}. O estado de lida ou não lida é persistido no servidor, e as não lidas são destacadas com contador.
+
+\textbf{Autorização por caixa.} O acesso às caixas é atribuído individualmente, e o papel de administrador não dispensa esse vínculo. No teste de 13 de dezembro, 16 tentativas sem caixa atribuída ou sem permissão foram recusadas com 403 antes de qualquer autenticação no Dovecot, e todas aparecem na auditoria como \textit{negado}, com o motivo.
+
+\textbf{Validação.} Em 14 de dezembro, o administrador, com as caixas \texttt{aluno@} e \texttt{suporte@} atribuídas, enviou pelo console a mensagem \textit{T-BASE NV07 20261214T1643 console}. A cópia apareceu em Enviados de \texttt{aluno@}; ao sair e entrar em \texttt{suporte@}, a mensagem estava na Entrada como não lida e foi marcada como lida ao ser aberta (\autoref{fig:correio}). O parâmetro \comando{mail_max_userip_connections} foi alterado de 10 para 20 e restaurado em 15 de dezembro, com conferência por \comando{doveconf -h}.
+
+\begin{figure}[htbp]
+\centering
+\begin{minipage}{.49\textwidth}\centering
+\includegraphics[width=\textwidth]{../evidencias/base/correio-03-enviados-aluno.png}\\[2pt]
+{\footnotesize (a) cópia em Enviados de \texttt{aluno@}}
+\end{minipage}\hfill
+\begin{minipage}{.49\textwidth}\centering
+\includegraphics[width=\textwidth]{../evidencias/base/correio-05-leitura.png}\\[2pt]
+{\footnotesize (b) leitura em \texttt{suporte@} após nova sessão}
+\end{minipage}
+\caption{Correio pelo console: envio, cópia em Enviados e leitura}\label{fig:correio}
+\fonte{\arq{docs/evidencias/base/}, 14/12/2026.}
+\end{figure}
+
+\section{OpenSSH}
+
+\textbf{Configuração.} O OpenSSH~10.0 escuta na porta 22 em todas as interfaces, por ser o canal administrativo do Debian a partir do \textit{host}; a autenticação usa chave, e a configuração da N1.2 permanece em \arq{/etc/ssh/sshd_config.d/00-n1.conf} \cite{opensshman}. Ele não foi restringido a uma interface para não bloquear o único acesso remoto.
+
+\textbf{Integração com o console.} O módulo Operação SSH conecta-se ao próprio Debian com a biblioteca \texttt{ssh2}, usando a chave da conta \texttt{administrador} guardada em \arq{/etc/console-n2/ssh/} e verificando a chave de \textit{host} conhecida, e executa operações predefinidas: identificação do \textit{host}, usuário e \textit{hostname} atual e a alteração reversível do \textit{hostname}, herdada da N1.2, que troca o nome, confere e restaura o original (\autoref{fig:ssh-operacao}). A conta \texttt{administrador} tem \textit{sudo} apenas para \comando{hostnamectl}.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=.85\textwidth]{../evidencias/finalizacao/etapa-2/ubuntu-ssh-operacao.png}
+\caption{Operação SSH: conexão por chave e alteração reversível do \textit{hostname}}\label{fig:ssh-operacao}
+\fonte{\arq{docs/evidencias/finalizacao/etapa-2/}, 13/12/2026.}
+\end{figure}
+
+\textbf{Recuperação independente.} O enunciado exige explicar como o painel volta a controlar um SSH parado \cite[seção 5.3]{ifce2026enunciadon2}. Como o \textit{backend} executa no próprio Debian e controla o \textit{systemd} localmente por \textit{sudo} restrito, ele não depende do SSH: parar o SSH pelo painel não impede iniciá-lo de novo pelo painel. A contingência documentada é o console da VM no VirtualBox. O ciclo completo foi executado em 15 de dezembro de 2026 (RF-SSH-02), com uma recuperação local previamente armada como salvaguarda, um temporizador do \textit{systemd} que iniciaria o SSH após 300~s. Às 21:14:17 o SSH foi parado pelo painel (operação concluída em 204~ms), a porta 22 passou a recusar conexões e o painel continuou respondendo; às 21:14:18 foi iniciado pelo painel (311~ms) e voltou a apresentar o \textit{banner} \texttt{SSH-2.0}; às 21:14:29 uma nova conexão SSH a partir do \textit{host} foi aceita. A salvaguarda foi desarmada sem disparar. O \texttt{ssh.service} usa \comando{KillMode=process}, de modo que as sessões já estabelecidas não são encerradas pela parada.
+
+\textbf{Limitações.} O SSH permanece acessível pela rede \textit{host-only} e pela rede interna; não foi aplicada restrição por \textit{firewall}.
+
+\section{Síntese dos serviços da base}
+
+O \autoref{qua:servicos-sintese} resume a situação de cada serviço da base na versão de entrega.
+
+\begin{quadro}[htbp]
+\caption{Situação dos serviços da base na versão de entrega}\label{qua:servicos-sintese}
+\centering\scriptsize
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{1.6cm} >{\raggedright\arraybackslash}p{2.8cm} >{\raggedright\arraybackslash}p{3.2cm} X}
+\toprule
+\textbf{Serviço} & \textbf{Saúde verificada por} & \textbf{Operações no console} & \textbf{Evidência principal} \\
+\midrule
+Apache & HTTP 200 em \comando{192.168.100.10} & estado, ciclo de vida, \textit{logs}, latência & T-BASE (13/12); validação final (16/12) \\
+vsftpd & \textit{banner} 220 & ciclo de vida, envio, listagem, \textit{download}, \texttt{max\_clients} & T-BASE passos 1--4 (13/12) \\
+Postfix & \textit{banner} 220 & ciclo de vida, fila, envio, \comando{message_size_limit} & T-BASE; RF-MAIL-02 (15/12) \\
+Dovecot & resposta \texttt{* OK} & ciclo de vida, caixas, leitura, Enviados, \comando{mail_max_userip_connections} & T-BASE passos 5--8 (13--14/12); RF-MAIL-02 \\
+OpenSSH & \textit{banner} \texttt{SSH-2.0} & ciclo de vida com recuperação local, \texttt{MaxAuthTries}, \textit{hostname} reversível & T-BASE (13/12); RF-SSH-02 (15/12) \\
+\bottomrule
+\end{tabularx}
+\fonte{elaborado pelo autor a partir de \arq{docs/evidencias/base/}.}
+\end{quadro}

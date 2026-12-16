@@ -1,0 +1,96 @@
+\chapter{Interface e experiência do usuário}\label{cap:interface}
+
+\section{Concepção visual}
+
+O enunciado define a estrutura obrigatória da interface (login e sessão, menu e contexto, abas por serviço, estado em tempo real e retorno operacional) e afirma que a aparência deve favorecer a operação, porque um painel visualmente completo sem integração real não comprova funcionamento \cite[seções 3 e 4]{ifce2026enunciadon2}. A interface do Console N2 segue essa orientação: um tema escuro de alto contraste, tipografia legível (fonte Google Sans Flex, instalada localmente, sem dependência externa), um menu lateral com os módulos, um cabeçalho fixo que identifica o servidor selecionado, o usuário, o perfil e o estado da conexão, e uma área de trabalho por módulo. As cores reforçam estados, mas nunca são a única forma de comunicá-los.
+
+\section{Navegação}
+
+O menu lateral, retrátil em telas estreitas, lista os módulos na ordem: Observabilidade, Servidores, Gestão de Serviços, Arquivos e FTP, Correio E-mail, Operação SSH (OpenSSH para o leitor), Logs do Servidor, Gerenciamento de Usuários, Trilha de Auditoria, DNS (BIND~9), DHCP (Kea), Sincronização NTP e Laboratório. Cada perfil vê apenas os módulos que pode usar; o leitor, por exemplo, não vê Gestão de Serviços, Usuários, Auditoria e Laboratório. Essa filtragem é apenas conveniência: as rotas do \textit{backend} recusam o acesso independentemente do menu. O servidor selecionado, \textit{Debian 192.168.100.10}, permanece visível no cabeçalho, no topo do menu e em todo diálogo de confirmação, como exige o enunciado \cite[seção 4]{ifce2026enunciadon2}.
+
+\section{Telas}
+
+O \autoref{qua:telas} resume as telas e as operações disponíveis em cada uma. As telas de cada serviço e incremento foram apresentadas nos capítulos correspondentes.
+
+\begin{quadro}[htbp]
+\caption{Telas do console}\label{qua:telas}
+\centering\scriptsize
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3.0cm} X >{\raggedright\arraybackslash}p{2.0cm}}
+\toprule
+\textbf{Tela} & \textbf{Conteúdo e operações} & \textbf{Perfis} \\
+\midrule
+Login & usuário e senha; erro genérico; aviso de sessão expirada & todos \\
+Observabilidade & CPU, memória, disco, \textit{uptime}, latência HTTP, gráfico, estados dos serviços, operações recentes & todos (operações: admin e operador) \\
+Servidores & Debian selecionado; \textit{host} do laboratório não selecionável & todos \\
+Gestão de Serviços & cinco serviços; abas Resumo, Operações, Configurações e Logs; iniciar, parar, reiniciar & admin e operador com \texttt{services.*} \\
+Arquivos e FTP & envio, listagem, \textit{download}, SHA-256; configuração do vsftpd & conforme \texttt{ftp.*} \\
+Correio E-mail & caixas atribuídas, Entrada, Enviados, leitura, envio; configurações do Postfix e do Dovecot; fila & conforme \texttt{mail.*} \\
+Operação SSH & identificação, \textit{hostname} reversível, \texttt{MaxAuthTries}; recuperação local & conforme \texttt{ssh.*} \\
+Logs do Servidor & 14 fontes; período, prioridade, texto, paginação por cursor & todos (leitor: Apache e FTP) \\
+Gerenciamento de Usuários & criar, editar, excluir; papel, permissões do operador, caixas & admin \\
+Trilha de Auditoria & filtros por módulo, resultado, usuário, período e correlação & admin e operador \\
+DNS, DHCP, NTP & ver \autoref{cap:dns}, \autoref{cap:dhcp} e \autoref{cap:ntp} & todos consultam \\
+Laboratório & catálogo, perfis, capacidade, cota, instâncias, histórico, \textit{logs}, dados de conexão & com \texttt{lab.read} \\
+\bottomrule
+\end{tabularx}
+\fonte{elaborado pelo autor a partir de \arq{frontend/src/App.jsx} e dos componentes.}
+\end{quadro}
+
+\section{Estados da interface}
+
+O enunciado exige que a interface comunique os estados carregando, vazio, indisponível, não autorizado, ação pendente, execução concluída e falha, e que só mostre sucesso após a confirmação do resultado \cite[seção 4]{ifce2026enunciadon2}. Todos foram observados na validação final de 16 de dezembro de 2026 (\autoref{fig:estados-interface}): o carregamento mostra a mensagem \textit{Carregando estado dos serviços\ldots} com o servidor selecionado visível; o estado vazio do laboratório mostra \textit{Nenhuma instância ativa} e a política de dados; a indisponibilidade do agente mostra \textit{Agente indisponível desde 07:33:11} e a observação de que isso não significa VMs paradas; a indisponibilidade do console mostra \textit{DESCONECTADO} e \textit{Conexão perdida\ldots Tentando reconectar}; a falta de permissão mostra a recusa na própria tela; e uma operação só aparece como concluída depois que o \textit{backend} confirma o estado do serviço. Os estados dos serviços são escritos em texto e acompanhados de símbolo (por exemplo, \textit{ATIVO} e \textit{aplicação responde}), além da cor.
+
+\begin{figure}[htbp]
+\centering
+\begin{minipage}{.49\textwidth}\centering
+\includegraphics[width=\textwidth]{../evidencias/validacao-final/04-estado-carregando.png}\\[2pt]
+{\footnotesize (a) carregando}
+\end{minipage}\hfill
+\begin{minipage}{.49\textwidth}\centering
+\includegraphics[width=\textwidth]{../evidencias/validacao-final/14-estado-vazio.png}\\[2pt]
+{\footnotesize (b) vazio}
+\end{minipage}\\[6pt]
+\begin{minipage}{.49\textwidth}\centering
+\includegraphics[width=\textwidth]{../evidencias/validacao-final/09-agente-indisponivel.png}\\[2pt]
+{\footnotesize (c) agente indisponível}
+\end{minipage}\hfill
+\begin{minipage}{.49\textwidth}\centering
+\includegraphics[width=\textwidth]{../evidencias/validacao-final/11-console-sem-resposta.png}\\[2pt]
+{\footnotesize (d) console sem resposta}
+\end{minipage}
+\caption{Estados da interface observados na validação final}\label{fig:estados-interface}
+\fonte{validação final, 16/12/2026.}
+\end{figure}
+
+\section{Confirmações}
+
+Toda ação que altera serviços, configurações, DNS, DHCP, NTP, usuários ou instâncias passa pelo componente \arq{ConfirmActionDialog.jsx}, que mostra o servidor, o alvo e a consequência da ação (\autoref{fig:dialogo}, no \autoref{cap:servicos}). O foco inicial fica no botão Cancelar, para que um Enter acidental não confirme a ação, e a tecla Esc fecha o diálogo e devolve o foco ao botão que o abriu. Na validação final, o cancelamento por Esc não criou nenhuma operação nova no banco. Antes de 15 de dezembro, algumas telas usavam os diálogos nativos do navegador (\comando{window.confirm} e \texttt{alert}); todos foram substituídos pelo componente do console (\commit{67cb1b7}).
+
+\section{Acessibilidade}
+
+O enunciado pede que o painel funcione por teclado, tenha rótulos legíveis e comunique estados por texto, além da cor \cite[seção 4]{ifce2026enunciadon2}. Esses requisitos foram verificados na prática: na validação final, o Firefox do Ubuntu foi operado exclusivamente por teclado, com as teclas enviadas pelo VirtualBox, sem mouse. A navegação por Tab e Shift+Tab percorreu o menu com o anel de foco visível em cada item (\autoref{fig:foco}); Enter abriu as rotas; as abas de cada serviço seguem o padrão ARIA, navegáveis pelas setas; o diálogo de confirmação recebeu o foco e o devolveu ao fechar. As regiões da página Servidores têm rótulos (\comando{aria-labelledby}), e as mudanças de estado são anunciadas por \texttt{role="status"}. Não foi feita uma avaliação formal com leitores de tela nem uma verificação sistemática de contraste segundo as diretrizes WCAG.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=.85\textwidth]{../evidencias/validacao-final/01-foco-teclado-menu.png}
+\caption{Foco visível na navegação do menu por teclado}\label{fig:foco}
+\fonte{validação final, 16/12/2026.}
+\end{figure}
+
+\section{Evolução visual}
+
+A interface passou por três momentos. Na N1.1, a página do servidor era estática, servida pelo Apache, e apenas informava os serviços configurados (\autoref{fig:n11-portal}). A primeira versão do console, de 31 de outubro a 2 de novembro, já tinha o tema escuro, o painel de métricas com gráfico e os módulos de FTP, correio e SSH, servida pelo servidor de desenvolvimento do Vite; em 2 de novembro, o menu superior foi substituído pelo menu lateral retrátil, e foram acrescentadas as notificações globais de perda de comunicação. Nas semanas seguintes, a interface ganhou as abas por serviço, os formulários validados com histórico de versões, os módulos dos incrementos, o diálogo de confirmação próprio, os estados em texto e símbolo, a página Servidores e os \textit{logs} do laboratório, sem mudar a identidade visual. A \autoref{fig:evolucao-visual} compara a Observabilidade de 13 de dezembro com a tela de logout da versão de entrega.
+
+\begin{figure}[htbp]
+\centering
+\begin{minipage}{.49\textwidth}\centering
+\includegraphics[width=\textwidth]{../evidencias/finalizacao/etapa-2/ubuntu-login-metricas-permanente.png}\\[2pt]
+{\footnotesize (a) Observabilidade, 13/12/2026}
+\end{minipage}\hfill
+\begin{minipage}{.49\textwidth}\centering
+\includegraphics[width=\textwidth]{../evidencias/validacao-final/15-logout.png}\\[2pt]
+{\footnotesize (b) tela de login após o \textit{logout}, 16/12/2026}
+\end{minipage}
+\caption{Interface do console em duas etapas finais do projeto}\label{fig:evolucao-visual}
+\fonte{\arq{docs/evidencias/finalizacao/etapa-2/} e \arq{docs/evidencias/validacao-final/}.}
+\end{figure}

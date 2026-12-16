@@ -1,0 +1,13 @@
+% Fluxo de uma operação administrativa (operationService.js; enunciado, seção 6).
+\begin{tikzpicture}[font=\scriptsize, node distance=4mm,
+  passo/.style={draw, rounded corners=2pt, align=left, text width=10.8cm, inner sep=3pt, fill=white},
+  dec/.style={draw, rounded corners=2pt, align=left, text width=10.8cm, inner sep=3pt, fill=black!6}]
+  \node[passo] (a) {\textbf{1. Autenticar e autorizar}: JWT + sessão no banco; permissão por ação e serviço; proprietário (laboratório); validação dos parâmetros. Recusa $\rightarrow$ 400/401/403, auditada.};
+  \node[passo, below=of a] (b) {\textbf{2. Registrar antes de executar}: \texttt{INSERT} em \texttt{operations} com estado \textit{solicitada}, \texttt{Idempotency-Key} e \texttt{correlation\_id}. Chave repetida $\rightarrow$ mesma operação (\texttt{replay}). Outra operação ativa no recurso $\rightarrow$ 409.};
+  \node[passo, below=of b] (c) {\textbf{3. Executar com privilégio mínimo}: estado \textit{em execução}; \texttt{sudo -n} com regra exata ou auxiliar com JSON pela entrada padrão; prazo máximo por tipo de operação.};
+  \node[dec, below=of c] (d) {\textbf{4. Verificar o efeito}: reconsultar o serviço (\texttt{systemctl show}, valor efetivo, nova conexão SSH). Confirmado $\rightarrow$ \textit{concluída}; contraditório $\rightarrow$ \textit{falha} (502); sem resposta no prazo $\rightarrow$ \textit{resultado desconhecido} (504).};
+  \node[passo, below=of d] (e) {\textbf{5. Auditar e mostrar}: evento com ator, perfil, recurso, ação, resultado, duração, correlação e diferenças sanitizadas; a interface mostra o estado confirmado.};
+  \node[passo, below=of e, fill=black!3] (f) {\textbf{Reconciliação}: \textit{resultado desconhecido} bloqueia o recurso até \texttt{POST /operations/:id/reconcile} consultar o estado real (no laboratório, automática a cada 5~s).};
+  \foreach \x/\y in {a/b,b/c,c/d,d/e} \draw[seta] (\x) -- (\y);
+  \draw[seta, dashed] (d.east) -- ++(0.4,0) |- (f.east);
+\end{tikzpicture}

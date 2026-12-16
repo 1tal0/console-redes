@@ -1,0 +1,54 @@
+% Gerado por scripts/md-para-tex.py a partir de docs/03-rastreabilidade.md. Não editar à mão.
+
+\textbf{Versão de referência:} tag \texttt{entrega-\allowbreak{}final-\allowbreak{}n2}; o hash está no pacote de entrega. A coluna "Commit" indica onde o requisito foi implementado ou corrigido por último.\par
+
+\textbf{Testes automatizados (15/\allowbreak{}12/\allowbreak{}2026):}\par
+\begin{itemize}
+\item \texttt{npm -\allowbreak{}-\allowbreak{}prefix backend test}: 17/\allowbreak{}17;
+\item \texttt{node -\allowbreak{}-\allowbreak{}test frontend/\allowbreak{}test/\allowbreak{}*.\allowbreak{}mjs}: 1/\allowbreak{}1;
+\item \texttt{python3 -\allowbreak{}I tests/\allowbreak{}unit/\allowbreak{}test\_\allowbreak{}ntp\_\allowbreak{}helper.\allowbreak{}py}: ok;
+\item \texttt{python3 -\allowbreak{}I tests/\allowbreak{}unit/\allowbreak{}test\_\allowbreak{}lab\_\allowbreak{}firstboot.\allowbreak{}py}: 7/\allowbreak{}7.
+\end{itemize}
+
+Roteiros reais em \texttt{tests/\allowbreak{}e2e/\allowbreak{}}. A situação de cada requisito está em 01-requisitos.md.\par
+
+{\SingleSpacing\scriptsize
+\begin{longtable}{>{\raggedright\arraybackslash}p{1.63cm} >{\raggedright\arraybackslash}p{2.64cm} >{\raggedright\arraybackslash}p{3.16cm} >{\raggedright\arraybackslash}p{2.24cm} >{\raggedright\arraybackslash}p{1.29cm} >{\raggedright\arraybackslash}p{2.14cm}}
+\toprule \textbf{Requisito} & \textbf{Componente} & \textbf{Verificação} & \textbf{Evidência} & \textbf{Commit} & \textbf{Situação} \\ \midrule \endfirsthead
+\toprule \textbf{Requisito} & \textbf{Componente} & \textbf{Verificação} & \textbf{Evidência} & \textbf{Commit} & \textbf{Situação} \\ \midrule \endhead
+\bottomrule \endlastfoot
+RF-SES-01 & \texttt{session\allowbreak{}Service.\allowbreak{}js}, \texttt{auth\allowbreak{}Middleware.\allowbreak{}js}, \texttt{api.\allowbreak{}js} & sessões isoladas; logout $\rightarrow$ 401 & sessões, servidores & 50c2782 & Validado \\
+RF-UI-01 & \texttt{polling.\allowbreak{}js}, \texttt{use\allowbreak{}Service\allowbreak{}Poll.\allowbreak{}js}, telas ao vivo & \texttt{frontend/\allowbreak{}test/\allowbreak{}service-\allowbreak{}poll.\allowbreak{}test.\allowbreak{}mjs} & teste automatizado & 8f8f1cd, 562a8ef & Implementado \\
+RF-UI-02 & \texttt{Confirm\allowbreak{}Action\allowbreak{}Dialog.\allowbreak{}jsx} & uso real em DNS, DHCP, NTP, usuários & diálogos & 67cb1b7 & Validado \\
+RF-UI-03 & \texttt{Services\allowbreak{}View.\allowbreak{}jsx}, \texttt{Service\allowbreak{}Config\allowbreak{}Panel.\allowbreak{}jsx}, \texttt{LogViewer.\allowbreak{}jsx} & inspeção & --- & 0091e9e & Implementado \\
+RF-UI-04 & \texttt{Servers\allowbreak{}View.\allowbreak{}jsx}, \texttt{server\allowbreak{}Controller.\allowbreak{}js}, \texttt{lab\allowbreak{}Service.\allowbreak{}agent\allowbreak{}Summary} & \texttt{servers.\allowbreak{}test.\allowbreak{}js}; API real nos três perfis & servidores & 736504e & Validado \\
+RF-LOG-01 & \texttt{log\allowbreak{}Controller.\allowbreak{}js}, \texttt{LogViewer.\allowbreak{}jsx} & \texttt{operations.\allowbreak{}test.\allowbreak{}js} (NV-01) & teste automatizado & 57e8687, 6fc070c & Implementado \\
+RF-SVC-01/\allowbreak{}02 & \texttt{service\allowbreak{}Control\allowbreak{}Service.\allowbreak{}js}, \texttt{operation\allowbreak{}Service.\allowbreak{}js} & \texttt{operations.\allowbreak{}test.\allowbreak{}js}; T-BASE & T-BASE & 21e0416 & Validado \\
+RF-FTP-01 & \texttt{ftpService.\allowbreak{}js}, \texttt{file\allowbreak{}Controller.\allowbreak{}js}, \texttt{config\allowbreak{}Service.\allowbreak{}js} & T-BASE passos 1--4 & T-BASE & 8e07a58, 7b12d52 & Validado \\
+RF-MAIL-01 & \texttt{mailService.\allowbreak{}js}, \texttt{mailbox\allowbreak{}Access.\allowbreak{}js}, \texttt{MailView.\allowbreak{}jsx} & T-BASE passos 5--8 & T-BASE & 3de43e6 & Validado \\
+RF-MAIL-02 & \texttt{config\allowbreak{}Service.\allowbreak{}js}, \texttt{infra/\allowbreak{}console-\allowbreak{}redes-\allowbreak{}config} (postfix/\allowbreak{}dovecot) & API real + \texttt{postconf}/\allowbreak{}\texttt{doveconf} & RF-MAIL-02/\allowbreak{}RF-SSH-02 & 3568b59 & Validado \\
+RF-SSH-01 & \texttt{config\allowbreak{}Service.\allowbreak{}js} (\texttt{confirm\allowbreak{}Ssh\allowbreak{}Connection}), \texttt{sshService.\allowbreak{}js} & T-BASE (\texttt{tbase\_\allowbreak{}cfg.\allowbreak{}json}) & T-BASE, captura & 7b12d52 & Validado \\
+RF-SSH-02 & \texttt{service\allowbreak{}Control\allowbreak{}Service.\allowbreak{}js} (ssh), controle local sem SSH & ciclo real pelo painel; nova conexão & RF-MAIL-02/\allowbreak{}RF-SSH-02 & 21e0416 & Validado \\
+RF-OPS-01 & \texttt{operation\allowbreak{}Service.\allowbreak{}js}, \texttt{operation\allowbreak{}Controller.\allowbreak{}js} & \texttt{operations.\allowbreak{}test.\allowbreak{}js}, \texttt{config-\allowbreak{}recovery.\allowbreak{}test.\allowbreak{}js} & testes automatizados & b62b6be & Implementado \\
+RF-AUD-01 & \texttt{correlation.\allowbreak{}js}, \texttt{audit\allowbreak{}Middleware.\allowbreak{}js}, \texttt{audit\allowbreak{}Service.\allowbreak{}js}, \texttt{auditSchema.\allowbreak{}js} & \texttt{audit-\allowbreak{}polling.\allowbreak{}test.\allowbreak{}js}; correlação real & PEND-004 & 67cb1b7, bf9fcfc & Validado \\
+RF-DNS-01/\allowbreak{}02 & \texttt{dnsService.\allowbreak{}js}, \texttt{infra/\allowbreak{}console-\allowbreak{}redes-\allowbreak{}dns} & T-DNS-01/\allowbreak{}02, NV-02 & prioridade-2, NV-02 & 6a05b3c, 08de8c1 & Validado \\
+RF-DHCP-01 & \texttt{dhcpService.\allowbreak{}js}, \texttt{infra/\allowbreak{}console-\allowbreak{}redes-\allowbreak{}dhcp}, \texttt{kea-\allowbreak{}dhcp4.\allowbreak{}lab.\allowbreak{}json} & T-DHCP-01/\allowbreak{}02, NV-02 & prioridade-1, prioridade-2 & 945b97a, c422282 & Validado \\
+RF-VDI-01 & \texttt{infra/\allowbreak{}base-\allowbreak{}image/\allowbreak{}catalogo.\allowbreak{}json}, \texttt{labService.\allowbreak{}js} & checksum da v1.3.0 conferido antes e depois dos clones & PEND-005 & 726ad1b & Validado \\
+RF-VDI-02/\allowbreak{}05/\allowbreak{}06 & \texttt{labService.\allowbreak{}js}, \texttt{lab\allowbreak{}State\allowbreak{}Machine.\allowbreak{}js}, \texttt{vdi-\allowbreak{}agent/\allowbreak{}agent.\allowbreak{}js} & \texttt{lab.\allowbreak{}test.\allowbreak{}js}; T-VDI-01 e T-VDI-03 reais; ciclo descartável & T-VDI-01, T-VDI-03, PEND-004 & 4ce9cdc, 1c844b0 & Validado \\
+RF-VDI-03 & \texttt{lab-\allowbreak{}firstboot.\allowbreak{}sh}, \texttt{lab-\allowbreak{}dhcp-\allowbreak{}identity.\allowbreak{}service}, \texttt{agent.\allowbreak{}js} (configure) & \texttt{test\_\allowbreak{}lab\_\allowbreak{}firstboot.\allowbreak{}py}; dois clones comparados & base v1.1.0/\allowbreak{}v1.2.0, PEND-005 & 06e49e8, 726ad1b & Validado, com limitação \\
+RF-VDI-04 & \texttt{lab\allowbreak{}Service.\allowbreak{}request\allowbreak{}Instance} & \texttt{lab.\allowbreak{}test.\allowbreak{}js} (T-VDI-02); real & T-VDI-02/\allowbreak{}04 & 4ce9cdc & Validado \\
+RF-VDI-07 & \texttt{labRoutes.\allowbreak{}js}, \texttt{lab\allowbreak{}Service.\allowbreak{}assert\allowbreak{}Access}, \texttt{agent.\allowbreak{}ownedVm} & \texttt{lab.\allowbreak{}test.\allowbreak{}js} (T-VDI-04, T-SEG); real & T-VDI-02/\allowbreak{}04 & 4ce9cdc & Validado \\
+RF-VDI-08 & \texttt{agent.\allowbreak{}js} (\texttt{/\allowbreak{}api/\allowbreak{}agent/\allowbreak{}metrics}), \texttt{lab\allowbreak{}Service.\allowbreak{}metrics} & medições reais & medições & 4cf22ca, 8fa1590 & Validado, com limitação \\
+RF-VDI-09 & \texttt{vdi-\allowbreak{}agent/\allowbreak{}op\allowbreak{}Log.\allowbreak{}js}, \texttt{agent.\allowbreak{}js}, \texttt{lab\allowbreak{}Service.\allowbreak{}agent\allowbreak{}Logs}, \texttt{Lab\allowbreak{}Logs\allowbreak{}Panel.\allowbreak{}jsx} & \texttt{lab-\allowbreak{}logs.\allowbreak{}test.\allowbreak{}js}; ciclo real & PEND-004 & bf9fcfc & Validado \\
+RF-NTP-01 & \texttt{ntpService.\allowbreak{}js}, \texttt{infra/\allowbreak{}console-\allowbreak{}redes-\allowbreak{}ntp} & \texttt{test\_\allowbreak{}ntp\_\allowbreak{}helper.\allowbreak{}py}; T-EXT-01; clientes & prioridade-2, ntp-clientes & ce55088, a48bd30 & Validado \\
+RF-NTP-02 & \texttt{tests/\allowbreak{}carga/\allowbreak{}ntp-\allowbreak{}carga.\allowbreak{}py}, \texttt{ntp-\allowbreak{}experimento.\allowbreak{}sh} & cenários A--E & experimento, ntp-carga & 6a11312, 4771c77 & Validado \\
+RF-NTP-03 & servico-exclusivo.md & --- & captura da aprovação & 4cf22ca & Validado \\
+RNF-SEG-01 & \texttt{agent.\allowbreak{}js}, \texttt{lab\allowbreak{}Service.\allowbreak{}create\allowbreak{}Agent\allowbreak{}Client}, \texttt{index.\allowbreak{}js} & NV-08 & NV-08 & d19c7ed & Validado \\
+RNF-SEG-03 & \texttt{infra/\allowbreak{}provisionar-\allowbreak{}conta-\allowbreak{}tecnica.\allowbreak{}sh}, \texttt{console-\allowbreak{}n2.\allowbreak{}sudoers}, \texttt{console-\allowbreak{}n2.\allowbreak{}service} & NV-05 & NV-05 & 1715b0c & Validado \\
+RNF-SEG-05 & segredos.md, \texttt{.\allowbreak{}gitignore} & conferência com sudo; R2/\allowbreak{}R3 & segredos & c5bf788, be625b9 & Validado \\
+RNF-SEG-06 & \texttt{infra/\allowbreak{}isolar-\allowbreak{}servicos-\allowbreak{}legados.\allowbreak{}sh} & portas a partir do host e do Ubuntu & PEND-002 & 4ff652a & Validado \\
+RNF-OPS-01 & \texttt{package-\allowbreak{}lock.\allowbreak{}json}, migrações em \texttt{init.\allowbreak{}js}/\allowbreak{}\texttt{*Schema.\allowbreak{}js} & clone limpo & reprodução & 4cf22ca & Validado \\
+RNF-OPS-02 & \texttt{infra/\allowbreak{}atualizar-\allowbreak{}console.\allowbreak{}sh}, \texttt{infra/\allowbreak{}console-\allowbreak{}n2-\allowbreak{}banco.\allowbreak{}sh} & cópia isolada (32/\allowbreak{}32) e produção & PEND-001 & 5e8c3d0 & Validado \\
+\end{longtable}}
+
+Cada commit cita o identificador correspondente (\texttt{[PEND-\allowbreak{}xxx]} ou \texttt{[A15-\allowbreak{}PEND-\allowbreak{}xxx]}): \texttt{git log -\allowbreak{}-\allowbreak{}oneline -\allowbreak{}-\allowbreak{}grep PEND}. Pendências, inconclusivos e limitações: CORRECOES.md.\par

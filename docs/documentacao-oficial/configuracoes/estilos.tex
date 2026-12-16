@@ -1,0 +1,61 @@
+% Apresentação gráfica (manual do IFCE, 3. ed., 2020, seção 9).
+% Margens: esquerda e superior 3 cm; direita e inferior 2 cm (padrão abntex2, reafirmado aqui).
+\setlrmarginsandblock{3cm}{2cm}{*}
+\setulmarginsandblock{3cm}{2cm}{*}
+\checkandfixthelayout
+
+% Parágrafo com recuo de 1,25 cm, sem espaço entre parágrafos; espaçamento 1,5.
+\setlength{\parindent}{1.25cm}
+\setlength{\parskip}{0pt}
+\OnehalfSpacing
+
+% Títulos das seções: primária em maiúsculas e negrito; secundária em maiúsculas;
+% terciária em negrito; quaternária em itálico (hierarquia tipográfica).
+\renewcommand{\ABNTEXchapterfont}{\bfseries}
+\renewcommand{\ABNTEXchapterfontsize}{\normalsize}
+\renewcommand{\ABNTEXsectionfont}{\normalfont}
+\renewcommand{\ABNTEXsectionfontsize}{\normalsize}
+\renewcommand{\ABNTEXsubsectionfont}{\bfseries}
+\renewcommand{\ABNTEXsubsectionfontsize}{\normalsize}
+\renewcommand{\ABNTEXsubsubsectionfont}{\itshape}
+\renewcommand{\ABNTEXsubsubsectionfontsize}{\normalsize}
+
+% Legendas e fontes das ilustrações em tamanho menor, espaçamento simples.
+\captionsetup{font={small,stretch=1},labelsep=endash,justification=centering}
+
+% Listas: alíneas com recuo e sem espaço extra.
+\setlist{nosep,leftmargin=1.25cm}
+\setlist[itemize]{label=--}
+
+% Código e configurações: monoespaçado pequeno, quebra de linha, sem cor.
+\lstset{
+  basicstyle=\ttfamily\footnotesize,
+  breaklines=true,
+  breakatwhitespace=false,
+  columns=fullflexible,
+  keepspaces=true,
+  frame=single,
+  framesep=4pt,
+  xleftmargin=4pt,
+  xrightmargin=4pt,
+  showstringspaces=false,
+  upquote=true,
+  extendedchars=true,
+  inputencoding=utf8,
+  literate={á}{{\'a}}1 {à}{{\`a}}1 {ã}{{\~a}}1 {â}{{\^a}}1 {é}{{\'e}}1 {ê}{{\^e}}1
+           {í}{{\'i}}1 {ó}{{\'o}}1 {õ}{{\~o}}1 {ô}{{\^o}}1 {ú}{{\'u}}1 {ç}{{\c c}}1
+           {Á}{{\'A}}1 {É}{{\'E}}1 {Í}{{\'I}}1 {Ó}{{\'O}}1 {Ú}{{\'U}}1 {Ç}{{\c C}}1
+           {Ã}{{\~A}}1 {Õ}{{\~O}}1 {Â}{{\^A}}1 {Ê}{{\^E}}1 {Ô}{{\^O}}1
+           {→}{{$\rightarrow$}}1 {×}{{$\times$}}1 {≈}{{$\approx$}}1 {–}{{--}}1 {—}{{---}}1
+}
+\renewcommand{\lstlistingname}{Código}
+\renewcommand{\lstlistlistingname}{Lista de códigos}
+
+% Tabelas: linhas um pouco mais altas.
+\renewcommand{\arraystretch}{1.15}
+
+% Folga para evitar linhas além da margem com termos técnicos longos.
+\setlength{\emergencystretch}{3em}
+\makeatletter
+\g@addto@macro\UrlBreaks{\do\_\do\-\do\=\do\|}
+\makeatother

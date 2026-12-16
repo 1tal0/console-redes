@@ -1,0 +1,23 @@
+\chapter{Configurações sanitizadas}\label{ap:configuracoes}
+
+Este apêndice reproduz arquivos de configuração versionados no repositório, que não contêm segredos. Os valores de cada ambiente, como \textit{tokens}, senhas e chaves, ficam fora do Git, em \arq{/etc/console-n2/backend.env} e no arquivo de ambiente do agente; o modelo sem valores é \arq{backend/.env.example}. As configurações ativas do BIND e do Chrony estão nos \autoref{cod:bind-options} e \autoref{cod:chrony}.
+
+\section*{Unidade \textit{systemd} do console}
+\addcontentsline{toc}{section}{Unidade systemd do console}
+\lstinputlisting[caption={\texttt{infra/console-n2.service}},label={cod:unidade}]{../../infra/console-n2.service}
+
+\section*{Regras de \textit{sudo} da conta técnica}
+\addcontentsline{toc}{section}{Regras de sudo da conta técnica}
+\lstinputlisting[caption={\texttt{infra/console-n2.sudoers}},label={cod:sudoers}]{../../infra/console-n2.sudoers}
+
+\section*{Modelo de configuração do Kea}
+\addcontentsline{toc}{section}{Modelo de configuração do Kea}
+\lstinputlisting[caption={\texttt{infra/kea-dhcp4.lab.json}},label={cod:kea}]{../../infra/kea-dhcp4.lab.json}
+
+\section*{Catálogo da imagem-base}
+\addcontentsline{toc}{section}{Catálogo da imagem-base}
+\lstinputlisting[caption={\texttt{infra/base-image/catalogo.json}},label={cod:catalogo}]{../../infra/base-image/catalogo.json}
+
+\section*{Modelo do arquivo de ambiente do \textit{backend}}
+\addcontentsline{toc}{section}{Modelo do arquivo de ambiente do backend}
+\lstinputlisting[caption={\texttt{backend/.env.example} (sem valores de segredos)},label={cod:env}]{../../backend/.env.example}

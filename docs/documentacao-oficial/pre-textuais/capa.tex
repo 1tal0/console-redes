@@ -1,0 +1,20 @@
+% Capa conforme o manual do IFCE (3. ed., 2020, seção 3.1.1): logo e nome da instituição, campus e curso;
+% autor; título; local; ano. Centralizado, maiúsculas, negrito, Times 12, espaçamento 1,5.
+% Logo: fornecido pelo desenvolvedor (IFCE Campus Acopiara), usado sem alterações e com proporções preservadas.
+\begin{capa}
+  \centering
+  \OnehalfSpacing
+  \bfseries
+  \includegraphics[height=2.2cm,keepaspectratio]{figuras/institucionais/logo-ifce.png}\par\vspace{0.4cm}
+  \MakeUppercase{\imprimirinstituicao}\par
+  \MakeUppercase{\ifcecampus}\par
+  \MakeUppercase{\ifcecurso}\par
+
+  \vfill
+  \MakeUppercase{\imprimirautor}\par
+  \vfill
+  \MakeUppercase{\imprimirtitulo}\par
+  \vfill
+  \MakeUppercase{\imprimirlocal}\par
+  \imprimirdata\par
+\end{capa}

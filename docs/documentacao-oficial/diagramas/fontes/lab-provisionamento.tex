@@ -1,0 +1,16 @@
+% Etapas do provisionamento (labService.js; vdi-agent/agent.js). Etapas persistidas em lab_tasks.step.
+\begin{tikzpicture}[font=\scriptsize, node distance=2.5mm,
+  et/.style={draw, rounded corners=2pt, align=left, text width=11.4cm, inner sep=3pt, fill=white},
+  ag/.style={et, fill=black!5}]
+  \node[et] (a) {\textbf{1. Admissão (console, transação \texttt{BEGIN IMMEDIATE})}: confere cota e capacidade, cria instância e tarefa, reserva vCPU e RAM; \texttt{requestId} repetido devolve a mesma instância. Resposta 202. Etapa \texttt{reserved}.};
+  \node[et, below=of a] (b) {\textbf{2. Memória do \textit{host}}: livre $\geq$ RAM do perfil + 512 MiB; senão aguarda até 15 min e falha liberando a reserva.};
+  \node[ag, below=of b] (c) {\textbf{3. Clonagem (agente)}: \texttt{VBoxManage clonevm BASE-LINUX-v1 --snapshot v1.3.0 --mode machine}; marcadores \texttt{/Lab/*}; se a marcação falhar, remove o clone. Etapa \texttt{cloning}.};
+  \node[ag, below=of c] (d) {\textbf{4. Configuração (agente)}: CPU e RAM do perfil, MACs novos, \textit{hostname}, usuário e senha como \textit{guest properties}. Etapa \texttt{configuring}.};
+  \node[ag, below=of d] (e) {\textbf{5. Inicialização (agente)}: \texttt{startvm --type headless}; no convidado, \texttt{lab-dhcp-identity} antes da rede e \texttt{lab-firstboot} depois. Etapa \texttt{starting}.};
+  \node[et, below=of e] (f) {\textbf{6. Prontidão (console)}: endereço pelas concessões do Kea, \texttt{/Lab/FirstbootDone} e teste TCP 3389 a partir do Debian. Etapa \texttt{probing}.};
+  \node[et, below=of f] (g) {\textbf{7. Disponível}: \textit{Pronto em N s}; dados de conexão liberados ao proprietário. Etapa \texttt{done}.};
+  \foreach \x/\y in {a/b,b/c,c/d,d/e,e/f,f/g} \draw[seta] (\x) -- (\y);
+\end{tikzpicture}
+
+\vspace{3pt}
+{\scriptsize\SingleSpacing Fundo cinza: executado pelo agente no \textit{host}. Em falha confirmada, o agente remove apenas o clone desta operação e o console libera a reserva; em \textit{timeout}, a tarefa fica como resultado desconhecido e é reconciliada pelo \texttt{operationId}.\par}

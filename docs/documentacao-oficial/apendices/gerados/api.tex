@@ -1,0 +1,85 @@
+% Gerado por scripts/md-para-tex.py a partir de docs/07-api.md. Não editar à mão.
+
+Base: \texttt{https:/\allowbreak{}/\allowbreak{}console.\allowbreak{}empresa.\allowbreak{}test:3443/\allowbreak{}api}. Autenticação: \texttt{Authorization: Bearer \textless{}JWT\textgreater{}} (exceto login e health). Todas as respostas trazem \texttt{X-\allowbreak{}Correlation-\allowbreak{}Id} (o cliente pode enviar um UUID próprio). Erros: JSON \texttt{\{ "error": ".\allowbreak{}.\allowbreak{}.\allowbreak{}" \}} sem detalhes internos; operações incluem \texttt{operation} quando houver.\par
+
+\section*{Códigos comuns}
+{\SingleSpacing\scriptsize
+\begin{longtable}{>{\raggedright\arraybackslash}p{1.29cm} >{\raggedright\arraybackslash}p{12.81cm}}
+\toprule \textbf{Código} & \textbf{Significado} \\ \midrule \endfirsthead
+\toprule \textbf{Código} & \textbf{Significado} \\ \midrule \endhead
+\bottomrule \endlastfoot
+200/\allowbreak{}201/\allowbreak{}202 & sucesso /\allowbreak{} criado /\allowbreak{} tarefa aceita (acompanhar pelo identificador) \\
+400 & validação (nome, tipo, faixa, cursor, sub-rede, etc.) \\
+401 & sem token, token inválido, sessão revogada/\allowbreak{}expirada (\texttt{code: SESSION\_\allowbreak{}INVALID}) \\
+403 & perfil/\allowbreak{}permissão/\allowbreak{}proprietário insuficiente (sempre auditado como ``negado'') \\
+404 & recurso inexistente ou fora do escopo do usuário \\
+409 & operação em andamento, resultado desconhecido pendente de reconciliação, cota/\allowbreak{}capacidade esgotada, estado incompatível \\
+422 & \texttt{Idempotency-\allowbreak{}Key} reutilizada em outra operação \\
+429 & limite de login (10 tentativas/\allowbreak{}15 min por origem; \texttt{Retry-\allowbreak{}After}) \\
+502 & auxiliar/\allowbreak{}agente/\allowbreak{}serviço falhou ou estado real contradiz a ação \\
+503 & dependência local indisponível (journal, chave de credencial) \\
+504 & timeout: \textbf{resultado desconhecido} \\
+\end{longtable}}
+
+\section*{Repetição de solicitações}
+\begin{itemize}
+\item \textbf{Serviços, configurações, DHCP, DNS, NTP:} cabeçalho \texttt{Idempotency-\allowbreak{}Key} (8--80 \texttt{[A-\allowbreak{}Za-\allowbreak{}z0-\allowbreak{}9\_\allowbreak{}-\allowbreak{}]}). Mesma chave $\rightarrow$ mesma operação (200, \texttt{replay: true}), sem nova execução. O frontend mantém a chave até receber resposta.
+\item \textbf{Laboratório:} campo \texttt{requestId} no corpo; mesma chave do mesmo usuário $\rightarrow$ mesma instância (200, \texttt{replay: true}).
+\end{itemize}
+
+\section*{Rotas}
+{\SingleSpacing\scriptsize
+\begin{longtable}{>{\raggedright\arraybackslash}p{3.40cm} >{\raggedright\arraybackslash}p{2.57cm} >{\raggedright\arraybackslash}p{5.48cm} >{\raggedright\arraybackslash}p{2.14cm}}
+\toprule \textbf{Método e rota} & \textbf{Permissão} & \textbf{Descrição} & \textbf{Timeout servidor} \\ \midrule \endfirsthead
+\toprule \textbf{Método e rota} & \textbf{Permissão} & \textbf{Descrição} & \textbf{Timeout servidor} \\ \midrule \endhead
+\bottomrule \endlastfoot
+POST \texttt{/\allowbreak{}auth/\allowbreak{}login} & --- & \texttt{\{username,\allowbreak{}password\}} $\rightarrow$ \texttt{\{token,\allowbreak{}user\}} & --- \\
+POST \texttt{/\allowbreak{}auth/\allowbreak{}logout} $\cdot$ GET \texttt{/\allowbreak{}auth/\allowbreak{}me} & autenticado & revoga sessão $\cdot$ dados do usuário & --- \\
+GET \texttt{/\allowbreak{}health} & --- & \texttt{\{status,\allowbreak{} server,\allowbreak{} timestamp\}} & --- \\
+GET \texttt{/\allowbreak{}metrics} & autenticado & CPU \%, memória MiB, disco GB, uptime s, estados, latência HTTP com \texttt{source} & 3 s (HTTP) \\
+GET \texttt{/\allowbreak{}servers} & autenticado (três perfis) & só leitura: \texttt{managed} (Debian selecionado: nome, IP, rede, SO, kernel, uptime) e \texttt{labHost} (não selecionável: endpoint e estado do agente \texttt{online}/\allowbreak{}\texttt{since}/\allowbreak{}\texttt{checkedAt}/\allowbreak{}\texttt{lastOkAt}, hostname, VirtualBox); sem mensagem de erro, inventário ou segredos; \texttt{Cache-\allowbreak{}Control: no-\allowbreak{}store} & --- (estado do último ciclo de 5 s) \\
+GET \texttt{/\allowbreak{}services} $\cdot$ GET \texttt{/\allowbreak{}services/\allowbreak{}:svc} & autenticado & estado (4 estados), unidade, PID, saúde de protocolo, últimas operações & 5 s \\
+POST \texttt{/\allowbreak{}services/\allowbreak{}:svc/\allowbreak{}:acao} & \texttt{services.\allowbreak{}\textless{}svc\textgreater{}.\allowbreak{}\textless{}acao\textgreater{}} & acao $\in$ start/\allowbreak{}stop/\allowbreak{}restart; verifica estado antes de concluir & 120 s $\rightarrow$ 504 desconhecido \\
+GET \texttt{/\allowbreak{}operations} $\cdot$ GET \texttt{/\allowbreak{}operations/\allowbreak{}:id} & admin (todas), operador (próprias) & acompanhamento por identificador & --- \\
+POST \texttt{/\allowbreak{}operations/\allowbreak{}:id/\allowbreak{}reconcile} & admin ou autor & consulta o estado real e fecha \texttt{unknown} & --- \\
+GET \texttt{/\allowbreak{}configs/\allowbreak{}:svc} $\cdot$ PUT \texttt{/\allowbreak{}configs/\allowbreak{}:svc} $\cdot$ POST \texttt{/\allowbreak{}configs/\allowbreak{}:svc/\allowbreak{}restore/\allowbreak{}:id} & leitura: todos; escrita: admin & \texttt{\{value\}} inteiro na faixa; versão, validação, restauração; SSH confirma nova conexão & 360 s \\
+GET \texttt{/\allowbreak{}configs/\allowbreak{}postfix/\allowbreak{}queue} & autenticado & resumo da fila & 10 s \\
+GET \texttt{/\allowbreak{}logs/\allowbreak{}sources} $\cdot$ GET \texttt{/\allowbreak{}logs} & \texttt{logs.\allowbreak{}read} (leitor: apache/\allowbreak{}ftp) & \texttt{type,\allowbreak{} since,\allowbreak{} until,\allowbreak{} priority(0-\allowbreak{}-\allowbreak{}7),\allowbreak{} q($\leq$100),\allowbreak{} cursor,\allowbreak{} limit(1-\allowbreak{}-\allowbreak{}200)} $\rightarrow$ \texttt{\{entries,\allowbreak{} next\allowbreak{}Cursor\}} & 10 s \\
+GET/\allowbreak{}POST/\allowbreak{}PUT/\allowbreak{}DELETE \texttt{/\allowbreak{}dns}, POST \texttt{/\allowbreak{}dns/\allowbreak{}restore}, GET \texttt{/\allowbreak{}dns/\allowbreak{}query} & leitura: todos; escrita: admin & registros, versões, consulta & 240 s \\
+GET \texttt{/\allowbreak{}dhcp}, \texttt{/\allowbreak{}dhcp/\allowbreak{}leases}; POST/\allowbreak{}PUT/\allowbreak{}DELETE \texttt{/\allowbreak{}dhcp/\allowbreak{}reservations}; POST \texttt{/\allowbreak{}dhcp/\allowbreak{}restore/\allowbreak{}:id} & leitura: todos; escrita: admin & reservas por MAC; concessões reais & 240 s \\
+GET \texttt{/\allowbreak{}ntp}, \texttt{/\allowbreak{}ntp/\allowbreak{}telemetry}; POST \texttt{/\allowbreak{}ntp/\allowbreak{}export} & leitura: todos & estado, fontes, clientes, CSV & 8 s \\
+POST/\allowbreak{}DELETE \texttt{/\allowbreak{}ntp/\allowbreak{}sources}, \texttt{/\allowbreak{}ntp/\allowbreak{}clients}; POST \texttt{/\allowbreak{}ntp/\allowbreak{}restore/\allowbreak{}:id} & admin & \texttt{\{source:\{kind,\allowbreak{}host\}\}} ou \texttt{\{client:\{directive,\allowbreak{}subnet\}\}} & 150 s \\
+POST \texttt{/\allowbreak{}ntp/\allowbreak{}action} & \texttt{ntp.\allowbreak{}\textless{}acao\textgreater{}} & makestep, burst, simulate\_offline, recover\_online & 8 s \\
+GET \texttt{/\allowbreak{}lab/\allowbreak{}overview}, \texttt{/\allowbreak{}lab/\allowbreak{}history}, \texttt{/\allowbreak{}lab/\allowbreak{}metrics} & \texttt{lab.\allowbreak{}read} (operador vê as próprias) & catálogo, perfis, capacidade, cota, instâncias, atribuído $\times$ medido & 6 s (agente) \\
+POST \texttt{/\allowbreak{}lab/\allowbreak{}instances} & \texttt{lab.\allowbreak{}provision} & \texttt{\{profile\allowbreak{}Id,\allowbreak{} ttl\allowbreak{}Minutes(15-\allowbreak{}-\allowbreak{}480),\allowbreak{} request\allowbreak{}Id,\allowbreak{} owner\allowbreak{}Id?(admin)\}} $\rightarrow$ 202 & admissão síncrona \\
+POST \texttt{/\allowbreak{}lab/\allowbreak{}instances/\allowbreak{}:id/\allowbreak{}start}$\cdot$\texttt{/\allowbreak{}stop}; DELETE \texttt{/\allowbreak{}lab/\allowbreak{}instances/\allowbreak{}:id} & \texttt{lab.\allowbreak{}power}/\allowbreak{}\texttt{lab.\allowbreak{}delete} + proprietário & tarefa assíncrona (202) & ver agente \\
+GET \texttt{/\allowbreak{}lab/\allowbreak{}tasks/\allowbreak{}:operation\allowbreak{}Id}, \texttt{/\allowbreak{}lab/\allowbreak{}instances/\allowbreak{}:id/\allowbreak{}transitions} & \texttt{lab.\allowbreak{}read} + proprietário & progresso e histórico & --- \\
+GET \texttt{/\allowbreak{}lab/\allowbreak{}logs} & \texttt{lab.\allowbreak{}read}; admin vê tudo, operador só registros das próprias VMs/\allowbreak{}operações (403 ao filtrar por instância ou operação de outro) & logs operacionais do agente: filtros \texttt{operationId}, \texttt{vm} (nome ou UUID), \texttt{action}, \texttt{outcome}; cursor \texttt{before}; \texttt{limit} 1--100 $\rightarrow$ \texttt{\{entries,\allowbreak{} next\allowbreak{}Before,\allowbreak{} actions,\allowbreak{} outcomes,\allowbreak{} scope\}}; 503 se o agente estiver indisponível & 8 s (agente) \\
+GET \texttt{/\allowbreak{}lab/\allowbreak{}instances/\allowbreak{}:id/\allowbreak{}connection} & \texttt{lab.\allowbreak{}read} + proprietário; só em ``Disponível'' & \texttt{\{host,\allowbreak{} port 3389,\allowbreak{} username,\allowbreak{} password\}} (não auditado o segredo) & --- \\
+GET/\allowbreak{}PUT \texttt{/\allowbreak{}lab/\allowbreak{}quotas/\allowbreak{}:user\allowbreak{}Id} & leitura própria/\allowbreak{}admin; escrita admin & \texttt{\{max\allowbreak{}Vms,\allowbreak{}max\allowbreak{}Vcpu,\allowbreak{}max\allowbreak{}Ram\allowbreak{}Mb\}} & --- \\
+GET \texttt{/\allowbreak{}audit} & admin (global), operador (próprias) & filtros \texttt{module,\allowbreak{}outcome,\allowbreak{}username,\allowbreak{}from,\allowbreak{}to,\allowbreak{}correlation\allowbreak{}Id,\allowbreak{}before} & --- \\
+CRUD \texttt{/\allowbreak{}users} & admin & usuários, permissões de operador, caixas atribuídas & --- \\
+\texttt{/\allowbreak{}files}, \texttt{/\allowbreak{}mail}, \texttt{/\allowbreak{}ssh} & \texttt{ftp.\allowbreak{}*}, \texttt{mail.\allowbreak{}*}, \texttt{ssh.\allowbreak{}*} & base N1 & --- \\
+\end{longtable}}
+
+\section*{Camada remota: vdi-agent (\texttt{https:/\allowbreak{}/\allowbreak{}192.\allowbreak{}168.\allowbreak{}56.\allowbreak{}1:4443})}
+Autenticação: TLS (CA interna; backend pode fixar \texttt{VDI\_\allowbreak{}AGENT\_\allowbreak{}CERT\_\allowbreak{}SHA256}), origem 192.168.56.10 e \texttt{Authorization: Bearer \textless{}VDI\_\allowbreak{}AGENT\_\allowbreak{}TOKEN\textgreater{}} (comparação em tempo constante). Corpo JSON $\leq$ 16 kB.\par
+
+{\SingleSpacing\scriptsize
+\begin{longtable}{>{\raggedright\arraybackslash}p{2.68cm} >{\raggedright\arraybackslash}p{2.98cm} >{\raggedright\arraybackslash}p{5.79cm} >{\raggedright\arraybackslash}p{2.14cm}}
+\toprule \textbf{Rota} & \textbf{Corpo} & \textbf{Efeito} & \textbf{Idempotência /\allowbreak{} timeout} \\ \midrule \endfirsthead
+\toprule \textbf{Rota} & \textbf{Corpo} & \textbf{Efeito} & \textbf{Idempotência /\allowbreak{} timeout} \\ \midrule \endhead
+\bottomrule \endlastfoot
+GET \texttt{/\allowbreak{}health} & --- & \texttt{\{status,\allowbreak{} version\}} (só verificação de origem) & --- \\
+GET \texttt{/\allowbreak{}api/\allowbreak{}agent/\allowbreak{}inventory} & --- & host (CPU, RAM, disco, VirtualBox), imagens, VMs do console, \texttt{LAB-\allowbreak{}*} sem marcador & 60 s/\allowbreak{}comando \\
+GET \texttt{/\allowbreak{}api/\allowbreak{}agent/\allowbreak{}metrics} & --- & CPU do host (amostra 5 s), memória, métricas VBox das VMs & --- \\
+POST \texttt{/\allowbreak{}api/\allowbreak{}agent/\allowbreak{}vms} & \texttt{\{operation\allowbreak{}Id,\allowbreak{} instance\allowbreak{}Name,\allowbreak{} base\allowbreak{}Image,\allowbreak{} owner\}} & \texttt{clonevm -\allowbreak{}-\allowbreak{}snapshot} + marcadores \texttt{/\allowbreak{}Lab/\allowbreak{}*}; remove o clone se a marcação falhar & repetível pela mesma operação; 600 s \\
+POST \texttt{/\allowbreak{}api/\allowbreak{}agent/\allowbreak{}vms/\allowbreak{}:n/\allowbreak{}configure} & \texttt{\{operation\allowbreak{}Id,\allowbreak{} owner,\allowbreak{} cpus,\allowbreak{} memory\allowbreak{}Mb,\allowbreak{} hostname,\allowbreak{} username,\allowbreak{} password\}} & CPU/\allowbreak{}RAM do catálogo, MACs novos, identidade via guest properties & repetível; VM desligada \\
+POST \texttt{/\allowbreak{}api/\allowbreak{}agent/\allowbreak{}vms/\allowbreak{}:n/\allowbreak{}start}$\cdot$\texttt{/\allowbreak{}stop}$\cdot$\texttt{/\allowbreak{}status}$\cdot$\texttt{/\allowbreak{}delete} & \texttt{\{uuid,\allowbreak{} owner\}} (ou \texttt{\{operation\allowbreak{}Id,\allowbreak{} owner\}} na limpeza parcial) & headless, ACPI/\allowbreak{}poweroff, estado + \texttt{firstbootDone}, \texttt{unregistervm -\allowbreak{}-\allowbreak{}delete} & 409 em UUID/\allowbreak{}dono divergente; 403 sem marcador \\
+GET \texttt{/\allowbreak{}api/\allowbreak{}agent/\allowbreak{}operations/\allowbreak{}:operation\allowbreak{}Id} & --- & localiza a VM da operação (reconciliação) e indica se está em andamento & --- \\
+GET \texttt{/\allowbreak{}api/\allowbreak{}agent/\allowbreak{}logs} & query \texttt{operationId}, \texttt{vm}, \texttt{action}, \texttt{outcome}, \texttt{before}, \texttt{limit} (1--200), validados & log operacional JSONL, mais recentes primeiro, \texttt{\{entries,\allowbreak{} next\allowbreak{}Before,\allowbreak{} actions,\allowbreak{} outcomes\}}; sem caminho de arquivo pelo cliente & --- \\
+\end{longtable}}
+
+Cabeçalhos opcionais do backend para o log (não alteram a autorização): \texttt{X-\allowbreak{}Lab-\allowbreak{}Operation-\allowbreak{}Id}, \texttt{X-\allowbreak{}Correlation-\allowbreak{}Id}, \texttt{X-\allowbreak{}Lab-\allowbreak{}Purpose}.\par
+
+Erros do agente: 400 validação, 401 token, 403 origem/\allowbreak{}VM não gerenciada/\allowbreak{}base, 404 VM ausente, 409 conflito/\allowbreak{}lock, 500 falha do VBoxManage (mensagem genérica; detalhe no log do agente).\par

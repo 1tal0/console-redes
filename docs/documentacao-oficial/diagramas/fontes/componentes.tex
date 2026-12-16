@@ -1,0 +1,41 @@
+% Componentes e fronteiras de confiança (docs/05-arquitetura.md).
+\begin{tikzpicture}[font=\scriptsize,
+  no/.style={draw, rounded corners=2pt, align=center, font=\scriptsize, inner sep=3pt, fill=white, text width=#1},
+  no/.default=3.4cm,
+  zona/.style={draw, dashed, rounded corners=5pt, inner sep=5pt},
+  fr/.style={draw=red!60!black, very thick, densely dashdotted}]
+  % Navegador
+  \node[no=5.2cm] (fe) at (0,7.2) {\textbf{Frontend React/Vite} (navegador do Ubuntu)\\sessão, \textit{polling} 5~s, confirmação};
+  \node[zona, fit=(fe), label={[font=\scriptsize\itshape]left:zona não confiável}] {};
+
+  % Debian
+  \node[no=5.2cm] (api) at (0,5.2) {\textbf{API Express (HTTPS 3443)}\\correlação $\cdot$ autenticação $\cdot$ autorização\\validação $\cdot$ auditoria};
+  \node[no=3.0cm] (ops) at (-2.4,3.5) {\textbf{Executor de operações}\\\texttt{operations}, \texttt{lab\_tasks}\\idempotência, bloqueio, reconciliação};
+  \node[no=2.6cm, fill=black!6] (db) at (2.6,3.3) {\textbf{SQLite}\\usuários, sessões, auditoria, versões, laboratório};
+  \node[no=3.0cm] (hlp) at (-2.4,0.8) {\textbf{Auxiliares (root)}\\\texttt{console-redes-}\\\texttt{config, dns, dhcp, ntp}\\JSON pela entrada padrão};
+  \node[no=2.6cm] (svc) at (2.6,0.8) {\textbf{Serviços}\\apache2, vsftpd, postfix, dovecot, ssh, named, kea, chrony};
+  \node[zona, fit=(api)(ops)(db)(hlp)(svc), inner sep=7pt, label={[font=\scriptsize\itshape]left:Debian-Server}] (zdeb) {};
+
+  % Host
+  \node[no=2.8cm] (ag) at (7.6,3.3) {\textbf{vdi-agent (HTTPS 4443)}\\operações fechadas\\confere UUID, dono, marcador};
+  \node[no=2.8cm, fill=black!6] (vb) at (7.6,0.8) {\textbf{VirtualBox}\\BASE-LINUX-v1 $\rightarrow$ LAB-*};
+  \node[zona, fit=(ag)(vb), inner sep=6pt, label={[font=\scriptsize\itshape]above:\textit{host} físico}] (zhost) {};
+
+  \draw[seta] (fe) -- node[rotulo, right] {HTTPS + Bearer} (api);
+  \draw[seta] (api) -- (ops);
+  \draw[seta] (api) -- (db);
+  \draw[seta] (ops) -- (db);
+  \draw[seta] (ops) -- node[rotulo, left] {\texttt{sudo -n}} (hlp);
+  \draw[seta] (hlp) -- (svc);
+  \draw[seta] (ops.south east) -- (svc.north west);
+  \draw[seta] (db.east) -- node[rotulo, above] {HTTPS, \textit{token}, CA} (ag.west);
+  \draw[seta] (ag) -- (vb);
+
+  % Fronteiras numeradas
+  \draw[fr] (-3.2,6.3) -- (3.2,6.3) node[right, text=red!60!black] {\textbf{F1}};
+  \draw[fr] (-4.2,2.05) -- (-0.6,2.05) node[right, text=red!60!black] {\textbf{F2}};
+  \draw[fr] (5.4,4.4) -- (5.4,-0.2) node[below, text=red!60!black] {\textbf{F3}};
+\end{tikzpicture}
+
+\vspace{4pt}
+{\scriptsize\SingleSpacing F1: navegador $\rightarrow$ API (tudo revalidado; esconder botões não é controle). F2: API $\rightarrow$ auxiliares \textit{root} (apenas JSON validado; \textit{sudoers} com comandos exatos). F3: Debian $\rightarrow$ \textit{host} (TLS, \textit{token}, origem 192.168.56.10, operações fechadas e verificação de propriedade no agente).\par}

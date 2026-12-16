@@ -1,0 +1,39 @@
+\chapter{Matriz de permissões}\label{ap:rbac}
+
+A matriz de permissões por perfil, mantida em \arq{docs/08-permissoes.md}, é reproduzida a seguir. Ela é verificada a cada requisição no \textit{backend} e, no laboratório, também por proprietário no serviço e no agente.
+
+\input{apendices/gerados/permissoes}
+
+\section*{Permissões atribuíveis ao operador}
+\addcontentsline{toc}{section}{Permissões atribuíveis ao operador}
+
+O operador não tem nenhuma permissão por padrão. O administrador atribui individualmente as 30 permissões da \autoref{tab:permissoes-operador}, definidas em \arq{backend/src/services/permissions.js}. Dependências são validadas: uma permissão que exige outra não pode ser atribuída sozinha. O leitor tem um conjunto fixo, sem atribuição: \texttt{ftp.read}, \texttt{mail.read}, \texttt{ssh.read} e \texttt{logs.read} (este último restrito, no \textit{backend}, às fontes do Apache e do FTP).
+
+{\SingleSpacing\scriptsize
+\begin{longtable}{>{\raggedright\arraybackslash}p{3.2cm} >{\raggedright\arraybackslash}p{4.8cm} >{\raggedright\arraybackslash}p{4.6cm} >{\raggedright\arraybackslash}p{1.6cm}}
+\caption{Permissões atribuíveis ao operador}\label{tab:permissoes-operador}\\
+\toprule \textbf{Grupo} & \textbf{Permissão} & \textbf{Descrição} & \textbf{Exige} \\ \midrule \endfirsthead
+\toprule \textbf{Grupo} & \textbf{Permissão} & \textbf{Descrição} & \textbf{Exige} \\ \midrule \endhead
+\bottomrule \endlastfoot
+FTP & \texttt{ftp.read} & listar, baixar e verificar arquivos & -- \\
+ & \texttt{ftp.upload} & enviar arquivos & \texttt{ftp.read} \\
+Correio & \texttt{mail.read} & consultar caixas e mensagens & -- \\
+ & \texttt{mail.send} & enviar mensagens & \texttt{mail.read} \\
+SSH & \texttt{ssh.read} & consultar o servidor & -- \\
+ & \texttt{ssh.hostname} & alterar e restaurar o \textit{hostname} & \texttt{ssh.read} \\
+Chrony do Debian & \texttt{ntp.makestep} & ajustar relógio & -- \\
+ & \texttt{ntp.burst} & acelerar amostras & -- \\
+ & \comando{ntp.simulate_offline} & simular indisponibilidade & -- \\
+ & \comando{ntp.recover_online} & recuperar sincronização & -- \\
+Laboratório & \texttt{lab.read} & consultar as próprias instâncias & -- \\
+ & \texttt{lab.provision} & solicitar instância própria & \texttt{lab.read} \\
+ & \texttt{lab.power} & controlar energia da própria instância & \texttt{lab.read} \\
+ & \texttt{lab.delete} & encerrar a própria instância & \texttt{lab.read} \\
+Logs & \texttt{logs.read} & consultar \textit{logs} & -- \\
+apache2 & \texttt{services.apache2.}\allowbreak\texttt{\{start,stop,restart\}} & iniciar, parar, reiniciar & -- \\
+vsftpd & \texttt{services.vsftpd.}\allowbreak\texttt{\{start,stop,restart\}} & iniciar, parar, reiniciar & -- \\
+postfix & \texttt{services.postfix.}\allowbreak\texttt{\{start,stop,restart\}} & iniciar, parar, reiniciar & -- \\
+dovecot & \texttt{services.dovecot.}\allowbreak\texttt{\{start,stop,restart\}} & iniciar, parar, reiniciar & -- \\
+ssh & \texttt{services.ssh.}\allowbreak\texttt{\{start,stop,restart\}} & iniciar, parar, reiniciar & -- \\
+\end{longtable}}
+{\small\SingleSpacing Fonte: \arq{backend/src/services/permissions.js}. As cinco últimas linhas representam 15 permissões (três por serviço).\par}

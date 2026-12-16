@@ -1,0 +1,101 @@
+\chapter{Incremento 4: sincronização temporal com Chrony}\label{cap:ntp}
+
+\section{Serviço exclusivo}
+
+O quarto incremento é um serviço de rede de livre escolha, exclusivo por função entre os projetos da turma, que deve ser registrado e validado pelo professor antes da implementação \cite[seção 8.4]{ifce2026enunciadon2}. A categoria escolhida foi a número 6 da lista do enunciado, \textbf{sincronização de tempo}, com o Chrony como servidor no Debian e como cliente no Ubuntu e nos desktops do laboratório. A escolha foi comunicada ao professor em 23 de novembro de 2026, às 11:51, pelo WhatsApp, com a mensagem \textit{Incremento 4: Opção 6 - Sincronização de tempo}, e o professor respondeu \textit{Certo} no mesmo minuto. A captura dessa conversa, com a foto de perfil coberta e sem número de telefone, está no \autoref{anexo:aprovacao}. A primeira implementação do módulo foi publicada no repositório em 1 de dezembro (\commit{ce55088}), depois da aprovação.
+
+O \autoref{qua:registro-exclusivo} reproduz o registro exigido pelo enunciado.
+
+\begin{quadro}[htbp]
+\caption{Registro do serviço exclusivo}\label{qua:registro-exclusivo}
+\centering\scriptsize
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{2.6cm} X}
+\toprule
+\textbf{Campo} & \textbf{Registro} \\
+\midrule
+Responsável & Italo Renan Ferreira de Queiroz \\
+Categoria & 6, sincronização de tempo (exclusividade por função) \\
+\textit{Software} & Chrony~4.6.1 no Debian (servidor); Chrony~4.8 no Ubuntu e Chrony nos clones (clientes) \\
+Problema & relógios divergentes invalidam auditoria, correlação de \textit{logs}, validade de sessões e certificados; o laboratório precisa de hora interna mesmo sem Internet \\
+Operações do console & consultar estado (\textit{tracking}, fontes, atividade, clientes, \textit{logs}); adicionar e remover fontes; autorizar e negar clientes na rede \textit{lab}; ajuste por salto, aceleração de amostras, simulação de indisponibilidade e recuperação; histórico com restauração; exportação CSV \\
+Recursos & UDP 123 em 192.168.100.10; auxiliar \comando{console-redes-ntp}; \textit{sudoers} mínimo; cliente Chrony no Ubuntu \\
+Testes & T-EXT-01 (operação com efeito no Ubuntu), T-EXT-02 (indisponibilidade e recuperação), regras de clientes, testes do auxiliar e experimento com carga \\
+Validação do professor & mensagem de 23/11/2026, 11:51 (\autoref{anexo:aprovacao}) \\
+\bottomrule
+\end{tabularx}
+\fonte{\arq{docs/servico-exclusivo.md}.}
+\end{quadro}
+
+\section{Problema}
+
+Em um ambiente com vários servidores, a hora é um dado compartilhado. A trilha de auditoria do console registra instantes em UTC; os \textit{logs} do Debian, do Ubuntu, dos clones e do agente no \textit{host} também; as sessões expiram por tempo; as instâncias do laboratório têm validade; e os certificados TLS têm período de validade. Se os relógios divergem, eventos de máquinas diferentes não podem ser ordenados, uma sessão pode expirar antes ou depois do previsto e um certificado pode ser recusado. A rede interna do laboratório não tem acesso direto a servidores de tempo externos, de modo que precisa de uma fonte interna. A utilidade empresarial, pedida no pacote de entrega \cite[seção 14]{ifce2026enunciadon2}, é manter uma fonte de hora interna e monitorada, com contingência quando a Internet falha, e permitir que a equipe verifique e recupere a sincronização e autorize sub-redes sem acesso ao terminal, com cada ação auditada.
+
+Um episódio real do projeto ilustra o problema. Em 15 de dezembro, depois de uma suspensão do \textit{host}, o Debian e o Ubuntu voltaram com 13\,450~s, ou 3~h 44~min, de atraso. Com a configuração padrão \texttt{makestep 1.0 3}, o Chrony só corrige por salto nas três primeiras atualizações após a inicialização, e a correção gradual levaria muito tempo. A diretiva foi alterada nos dois sistemas, com autorização, para \texttt{makestep 1.0 -1}, que permite o salto sempre que o desvio passar de 1~s, e os relógios foram corrigidos no ciclo seguinte. A alteração está registrada em \arq{docs/NTP_CHRONY.md} e no roteiro de contingências da demonstração.
+
+\section{Arquitetura}
+
+O Chrony do Debian sincroniza com o \textit{pool} externo \comando{2.debian.pool.ntp.org} pela interface NAT e serve a rede \textit{lab}, escutando apenas em 192.168.100.10. O Ubuntu usa exclusivamente \texttt{server 192.168.100.10 iburst prefer}, sem outras fontes, para que a seleção do cliente seja atribuível ao Debian. Os clones do laboratório também apontam para o Debian. O console lê o estado com comandos \texttt{chronyc} permitidos no \textit{sudoers} e altera a configuração por meio do auxiliar \comando{console-redes-ntp} (\autoref{fig:ntp-arquitetura}). A escolha do Chrony em relação ao ntpd e ao systemd-timesyncd está no ADR-004: o Chrony é cliente e servidor, recupera rapidamente com \textit{burst}, expõe telemetria detalhada e valida a configuração com \comando{chronyd -p}.
+
+\begin{figure}[htbp]
+\centering
+\input{diagramas/fontes/ntp-arquitetura}
+\caption{Arquitetura do serviço de tempo}\label{fig:ntp-arquitetura}
+\fonte{elaborado pelo autor a partir de \arq{/etc/chrony/chrony.conf} e \arq{ntpService.js}.}
+\end{figure}
+
+\section{Configuração}
+
+O \autoref{cod:chrony} apresenta as diretivas ativas do Debian em 16 de dezembro de 2026, sem comentários.
+
+\begin{lstlisting}[caption={Diretivas ativas do Chrony no Debian},label={cod:chrony}]
+pool 2.debian.pool.ntp.org iburst
+driftfile /var/lib/chrony/chrony.drift
+makestep 1.0 -1
+rtcsync
+logdir /var/log/chrony
+allow 192.168.100.0/24
+bindaddress 192.168.100.10
+local stratum 10
+\end{lstlisting}
+
+A diretiva \texttt{allow} restringe os clientes à rede do laboratório, e \texttt{bindaddress}, a escuta à interface interna. A diretiva \texttt{local stratum 10} é a contingência: se todas as fontes externas ficarem indisponíveis, o Debian pode continuar servindo hora à rede, anunciando-se com \textit{stratum} 10. O experimento comparou o comportamento com e sem essa diretiva (\autoref{cap:experimentos}).
+
+\section{Gerenciamento pelo console}
+
+O módulo Sincronização NTP apresenta o estado do serviço, os dados de \textit{tracking} (fonte selecionada, \textit{stratum}, desvio, frequência, estado de \textit{leap}), as fontes com seu estado, a atividade (fontes \textit{online} e \textit{offline}), os clientes atendidos com contadores de consultas e descartes, os \textit{logs} do serviço e o histórico de versões. A telemetria é atualizada periodicamente e pode ser exportada em CSV. As operações disponíveis são de dois tipos:
+
+\begin{enumerate}[label=\alph*)]
+  \item \textbf{alterações de configuração}, exclusivas do administrador: adicionar e remover fontes \texttt{server} ou \texttt{pool}, e adicionar e remover regras \texttt{allow} e \texttt{deny} para sub-redes contidas em 192.168.100.0/24; cada alteração gera uma versão restaurável;
+  \item \textbf{ações operacionais}, disponíveis ao administrador e ao operador com a permissão correspondente: ajuste imediato por salto (\texttt{makestep}), aceleração de amostras (\texttt{burst 4/4}), simulação de indisponibilidade (\texttt{chronyc offline}) e recuperação (\texttt{online} seguido de \texttt{burst}).
+\end{enumerate}
+
+A simulação de indisponibilidade não altera arquivos: ela coloca as fontes do Chrony em estado \textit{offline} até a recuperação, o que torna o experimento reversível pelo próprio painel. Uma ação só é considerada concluída se o \texttt{chronyc} responder com \texttt{200 OK}. O painel gerencia apenas linhas simples do arquivo principal; linhas com opções adicionais e fontes em arquivos incluídos são preservadas e administradas no sistema.
+
+\section{Métricas temporais}
+
+As métricas exibidas vêm do próprio Chrony. O \textbf{desvio} (\textit{system time offset}) indica quanto o relógio local está adiantado ou atrasado em relação à referência; o \textbf{último \textit{offset}} e o \textbf{RMS} indicam a qualidade das medições recentes; o \textbf{\textit{stratum}} indica a distância até a referência física (Debian em \textit{stratum} 2 ao sincronizar com servidores públicos de \textit{stratum} 1; Ubuntu em \textit{stratum} 3); e o estado de \textbf{\textit{leap}} indica se o relógio está sincronizado (\textit{Normal}). Para cada cliente, o comando \texttt{chronyc clients} informa consultas recebidas e descartadas. A resolução das medições no painel é limitada pelo intervalo de coleta, e os valores do Ubuntu foram coletados no próprio cliente com \texttt{chronyc -c tracking}.
+
+\section{Testes funcionais}
+
+O ciclo T-EXT-01 e T-EXT-02, executado pelo console em 4 de dezembro de 2026 sem carga, mediu três fases: referência, indisponibilidade e recuperação. Durante cerca de 72~s sem fontes externas, o Ubuntu manteve o Debian como referência, com maior desvio absoluto de 0,0215~ms; após a recuperação, o Debian voltou a selecionar uma fonte externa em 5,6~s.
+
+A gestão de clientes foi validada em 15 de dezembro, ligando a ação no painel ao efeito no cliente, como pede o enunciado \cite[seção 8.5]{ifce2026enunciadon2}. O administrador acrescentou pelo painel a regra \texttt{deny 192.168.100.20/32}, que prevalece sobre o \texttt{allow} da sub-rede por ser mais específica. No Ubuntu, um \texttt{chronyc burst 4/4} enviou quatro consultas e não recebeu nenhuma resposta. Removida a regra pelo painel, que restaurou o arquivo ao mesmo SHA-256 original, o mesmo comando recebeu quatro respostas, e o Ubuntu voltou a selecionar o Debian. A auditoria registrou as duas alterações como versões 4 e 5 (\autoref{fig:ntp-clientes}).
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=.9\textwidth]{../evidencias/ntp-clientes/3-regra-removida-historico.png}
+\caption{Histórico de versões dos clientes NTP após remover a regra \texttt{deny}}\label{fig:ntp-clientes}
+\fonte{\arq{docs/evidencias/ntp-clientes/}, 15/12/2026.}
+\end{figure}
+
+\section{Experimento obrigatório}
+
+O enunciado exige que o serviço exclusivo inclua hipótese de desempenho, carga controlada, métricas, comparação e limites observados \cite[seção 8.5]{ifce2026enunciadon2}. A hipótese H1 foi formulada assim: com carga controlada de 50 consultas NTP por segundo de um cliente, cerca de 80 vezes a carga esperada de 40 estações consultando a cada 64~s, e com a fonte externa do Debian indisponível por 60~s, o servidor mantém o Ubuntu com desvio absoluto inferior a 1~ms, responde a pelo menos 99\% das consultas com RTT p95 inferior a 5~ms e volta a selecionar uma fonte externa em menos de 30~s após a recuperação. Os cinco cenários (A a E), executados em 13 de dezembro de 2026, e a análise dos resultados estão no \autoref{cap:experimentos}. Em síntese, três dos quatro critérios foram atingidos, mas o RTT p95 superou 5~ms em todos os cenários com carga, e por isso H1 foi rejeitada.
+
+\section{Segurança}
+
+O Chrony serve apenas a rede \textit{lab}, por \texttt{allow} e \texttt{bindaddress}. As alterações de configuração passam pelo auxiliar, que valida o JSON recebido, restringe as sub-redes a 192.168.100.0/24 (recusando as demais com 400), faz cópia, valida o candidato com \comando{chronyd -p} e reinicia o serviço, restaurando a cópia em caso de falha. As ações operacionais são executadas por regras exatas do \textit{sudoers}, sem argumentos variáveis: \texttt{chronyc -n clients}, \texttt{-a makestep}, \texttt{-a burst 4/4}, \texttt{-a offline}, \texttt{-a online} e a leitura do \textit{journal} do Chrony. As ações exigem permissões específicas (\texttt{ntp.makestep}, \texttt{ntp.burst}, \comando{ntp.simulate_offline}, \comando{ntp.recover_online}), e todas são auditadas; a coleta automática de telemetria só é auditada quando recusada ou com falha, regra implantada em 15 de dezembro depois de se observarem 27 eventos de telemetria em dez minutos.
+
+\section{Evidências}
+
+As evidências do serviço exclusivo estão distribuídas em: \arq{docs/evidencias/prioridade-2/} (T-EXT-01 e T-EXT-02 sem carga, 04/12), \arq{docs/evidencias/ntp-clientes/} (regras de clientes, 15/12), \arq{docs/evidencias/ntp-carga/} (cenários A a E com CSV, telemetria e contadores, 13/12) e \arq{docs/evidencias/servico-exclusivo/} (aprovação do professor). Os testes automatizados do auxiliar estão em \arq{tests/unit/test_ntp_helper.py}, com oito verificações das regras \texttt{allow} e \texttt{deny}.

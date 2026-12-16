@@ -1,0 +1,101 @@
+\chapter{Incremento 1: DNS interno com BIND 9}\label{cap:dns}
+
+\section{Contexto e problema}
+
+Até a N1.2, os nomes \comando{site.empresa.test} e \comando{mail.empresa.test} eram resolvidos por uma entrada manual em \arq{/etc/hosts} no cliente (\autoref{cap:evolucao}). Esse mecanismo não escala: cada cliente precisa da mesma entrada, uma mudança de endereço exige editar todas as máquinas, e não há resolução reversa nem registro de correio. O enunciado define a finalidade do primeiro incremento como substituir essa dependência por resolução de nomes da rede do laboratório, com zona direta, zona reversa, gestão de registros pelo console, validação, versões, restauração e restrição de consultas \cite[seção 8.1]{ifce2026enunciadon2}.
+
+\section{Arquitetura}
+
+O BIND~9.20 executa no Debian como servidor autoritativo das zonas \texttt{empresa.test} e \comando{100.168.192.in-addr.arpa} e como resolvedor recursivo restrito à rede do laboratório \cite{iscbind}. O console não edita os arquivos diretamente: a API valida a solicitação e invoca o auxiliar privilegiado \comando{console-redes-dns}, que é o único componente com escrita nos arquivos de zona. A \autoref{fig:dns-fluxo} mostra o fluxo de uma alteração. A escolha do BIND~9 e do Kea, em vez do dnsmasq ou do DHCP do VirtualBox, está registrada no ADR-002 (\autoref{ap:adr}).
+
+\begin{figure}[htbp]
+\centering
+\input{diagramas/fontes/dns-fluxo}
+\caption{Fluxo de uma alteração de registro DNS}\label{fig:dns-fluxo}
+\fonte{elaborado pelo autor a partir de \arq{dnsService.js} e \arq{infra/console-redes-dns}.}
+\end{figure}
+
+\section{Configuração}
+
+As zonas são declaradas como primárias em \arq{/etc/bind/named.conf.local}, com \texttt{allow-update \{ none; \}} e \texttt{allow-transfer \{ none; \}}, o que impede atualizações dinâmicas e transferências. As restrições de consulta, conferidas com \comando{named-checkconf -p} em 13 de dezembro, estão no \autoref{cod:bind-options}.
+
+\begin{lstlisting}[caption={Restrições do BIND 9 em produção},label={cod:bind-options}]
+acl "redes_lab" { 127.0.0.1/32; 192.168.100.0/24; };
+options {
+    listen-on { 127.0.0.1; 192.168.100.10; };
+    allow-query { "redes_lab"; };
+    recursion yes;
+    allow-recursion { "redes_lab"; };
+};
+\end{lstlisting}
+
+A \autoref{tab:zona} apresenta o conteúdo das zonas em 16 de dezembro de 2026, com o serial \texttt{2026121604}. Os registros exigidos pelo enunciado estão presentes: SOA, NS, registros A para o \textit{site}, o correio e o console, MX para o correio e PTR coerente com o endereço do servidor. A zona reversa contém quatro registros PTR para 192.168.100.10, um para cada nome de serviço, e um para o Ubuntu. Múltiplos PTR para o mesmo endereço são válidos, mas pouco usuais; a documentação Markdown do repositório mostra, como exemplo de instalação, apenas o PTR de \texttt{console}. A situação real foi mantida e está registrada aqui. O TTL padrão das zonas é de 604\,800~s (sete dias); registros criados pelo console recebem o TTL informado no formulário, como os 60~s usados no roteiro de demonstração.
+
+\begin{table}[htbp]
+\caption{Conteúdo das zonas DNS em produção}\label{tab:zona}
+\centering\footnotesize
+\begin{tabular}{l l l >{\raggedright\arraybackslash}p{4.6cm}}
+\toprule
+\textbf{Zona} & \textbf{Nome} & \textbf{Tipo} & \textbf{Valor} \\
+\midrule
+\texttt{empresa.test} & \texttt{@} & SOA & \texttt{ns1.empresa.test. admin.empresa.test.}, serial 2026121604 \\
+ & \texttt{@} & NS & \comando{ns1.empresa.test.} \\
+ & \texttt{@} & MX & 10 \comando{mail.empresa.test.} \\
+ & \texttt{ns1}, \texttt{site}, \texttt{mail}, \texttt{console} & A & 192.168.100.10 \\
+ & \texttt{ubuntu} & A & 192.168.100.20 \\
+\comando{100.168.192.in-addr.arpa} & \texttt{@} & SOA, NS & \comando{ns1.empresa.test.} \\
+ & \texttt{10} & PTR & \texttt{ns1}, \texttt{mail}, \texttt{site}, \texttt{console} \\
+ & \texttt{20} & PTR & \comando{ubuntu.empresa.test.} \\
+\bottomrule
+\end{tabular}
+\fonte{arquivos \arq{/etc/bind/db.empresa.test} e \arq{/etc/bind/db.192.168.100} no Debian, 16/12/2026.}
+\end{table}
+
+\section{Gerenciamento pelo console}
+
+O módulo DNS (BIND~9) mostra o estado do serviço, a porta, as zonas com seus registros, o serial atual, o resultado de uma consulta de teste e os \textit{logs} do \texttt{named}. O administrador pode criar, alterar e remover registros dos tipos A, MX e CNAME e restaurar uma versão anterior pelo histórico; os registros PTR da zona reversa são ajustados pelo auxiliar quando um registro A correspondente muda, e não são editados diretamente; operadores e leitores podem consultar, mas recebem 403 nas alterações. A consulta de teste (\texttt{GET /api/dns/query}) executa \comando{dig} com nome validado e tipo entre A, CNAME, MX, PTR, NS e SOA e devolve a resposta completa, incluindo o código de estado, o que permite ver um NXDOMAIN sem ocultá-lo, como recomenda o enunciado \cite[seção 12.1]{ifce2026enunciadon2}.
+
+Antes de aplicar, a API valida o nome (rótulos DNS válidos, dentro da zona), o tipo (A, MX ou CNAME), o valor (endereço IPv4 válido para A, nome qualificado para CNAME e MX, com prioridade para MX) e a duplicidade. Entradas inválidas são recusadas com 400, sem tocar na zona. Cada alteração recebe uma chave de operação, e apenas uma operação DNS pode estar em andamento por vez, garantido pelo índice \comando{dns_one_active} no banco.
+
+\section{Auxiliar privilegiado}
+
+O auxiliar \arq{/usr/local/sbin/console-redes-dns} é um programa Python executado como \textit{root} por meio de uma regra do \textit{sudoers} sem argumentos: ele recebe toda a solicitação como um documento JSON pela entrada padrão. Para cada alteração, o auxiliar: faz cópia dos dois arquivos de zona em \arq{/var/backups/console-redes/dns}; aplica a mudança; incrementa o serial das zonas afetadas; valida com \comando{named-checkzone} cada zona e com \comando{named-checkconf}; recarrega com \comando{rndc reload}; e confere a resposta. Se qualquer etapa falha, os arquivos anteriores são restaurados e a falha é devolvida ao \textit{backend}. O auxiliar grava um recibo da operação (\arq{console_redes_receipt.py}), um arquivo JSON escrito de forma atômica e durável, com o estado da operação e resumos SHA-256 dos arquivos, usado pela reconciliação: se o \textit{backend} perder a resposta por \textit{timeout}, a operação fica como desconhecida e é resolvida pela consulta ao recibo e ao estado real da zona.
+
+\section{Segurança}
+
+A segurança do DNS apoia-se em quatro medidas. O BIND escuta apenas em 127.0.0.1 e 192.168.100.10 no IPv4, e consultas e recursão são aceitas apenas da ACL \texttt{redes\_lab}; uma consulta feita do \textit{host} pela rede \textit{host-only}, em 13 de dezembro, não obteve resposta, e consultas por IPv6 ou de outras redes recebem REFUSED, conferido em 15 de dezembro. Atualizações dinâmicas e transferências estão desabilitadas. A escrita nas zonas é exclusiva do auxiliar, e a API só aceita dados validados. Toda alteração é auditada com a diferença entre os instantâneos anterior e posterior. O servidor, portanto, não é um resolvedor aberto, exigência explícita do enunciado.
+
+\section{Testes}
+
+O ciclo completo foi executado pelo painel em 4 de dezembro de 2026 e conferido no Ubuntu com \comando{dig @192.168.100.10}, com o resolvedor do sistema e com \comando{getent} (\autoref{qua:dns-testes}). Em 13 de dezembro, a verificação NV-02 repetiu as consultas obrigatórias sobre a configuração real, e em 15 de dezembro o ensaio técnico da demonstração mediu o ciclo criar, consultar e restaurar em 3,2~s.
+
+\begin{quadro}[htbp]
+\caption{Testes do DNS no ambiente real}\label{qua:dns-testes}
+\centering\scriptsize
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{2.6cm} >{\raggedright\arraybackslash}p{4.2cm} X}
+\toprule
+\textbf{Teste} & \textbf{Ação} & \textbf{Resultado obtido} \\
+\midrule
+T-DNS-01 criar & \comando{teste-dns.empresa.test} A 192.168.100.211, TTL 5~s; operação 16, HTTP 201 & serial 2026120403; resolvido por \comando{@192.168.100.10}, pelo resolvedor local e por \texttt{getent} \\
+T-DNS-01 alterar & alteração para 192.168.100.212; operação 18 & serial 2026120404; as três formas de consulta retornaram .212 \\
+T-DNS-02 excluir & exclusão; operação 20 & serial 2026120405; \texttt{status: NXDOMAIN} \\
+T-DNS-02 restaurar & restauração da versão anterior à operação 20; operação 21 & serial 2026120406; nome voltou a resolver para .212 \\
+T-DNS-02 inválido & registro duplicado; IP \texttt{999.1.1.1}; domínio fora da zona & 400 nos três casos; zona preservada no serial 2026120403 \\
+Autorização & operador e leitor: consulta e \texttt{POST /api/dns} & consulta 200; alteração 403, auditada \\
+NV-02 (13/12) & A, MX, PTR, consulta TCP, nome inexistente, \texttt{getent}, \textit{site} pelo nome & respostas do .10; NXDOMAIN; \texttt{getent} sem \texttt{/etc/hosts}; HTTP 200 \\
+Resolvedor aberto & consulta do \textit{host} e por IPv6 & sem resposta (13/12); REFUSED (15/12) \\
+\bottomrule
+\end{tabularx}
+\fonte{\arq{docs/evidencias/prioridade-2/} (04/12/2026), \arq{docs/evidencias/dns-dhcp/} (13/12/2026) e \arq{docs/evidencias/seguranca/pend-002/} (15/12/2026).}
+\end{quadro}
+
+\section{Evidências}
+
+A integração com o cliente foi confirmada pelo resolvedor normal do Ubuntu, e não apenas por \comando{dig @servidor}: o \arq{/etc/hosts} não tem mais as entradas antigas (a linha da N1.2 foi comentada), o perfil do NetworkManager entrega o DNS 192.168.100.10 com o domínio de roteamento \texttt{\textasciitilde empresa.test}, e \comando{resolvectl} mostra essa configuração. Assim, uma entrada antiga em \arq{/etc/hosts} ou uma resposta em \textit{cache} não mascara o teste, como exige o enunciado. A \autoref{fig:dns-painel} mostra o módulo DNS no painel ao final do ciclo de testes. Os arquivos de saída de cada etapa (\comando{dns-criado.txt}, \comando{dns-alterado.txt}, \comando{dns-excluido.txt}, \comando{dns-restaurado.txt}) estão em \arq{docs/evidencias/prioridade-2/}.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=.9\textwidth]{../evidencias/prioridade-2/dns-painel.png}
+\caption{Módulo DNS no painel após o ciclo de testes}\label{fig:dns-painel}
+\fonte{\arq{docs/evidencias/prioridade-2/}, 04/12/2026.}
+\end{figure}

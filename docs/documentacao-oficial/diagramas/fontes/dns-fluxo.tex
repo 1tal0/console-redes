@@ -1,0 +1,16 @@
+% Fluxo de alteração DNS (dnsService.js; infra/console-redes-dns).
+\begin{tikzpicture}[font=\scriptsize, node distance=3mm and 5mm,
+  b/.style={draw, rounded corners=2pt, align=center, text width=2.5cm, inner sep=3pt, fill=white, minimum height=1.1cm}]
+  \node[b] (u) {\textbf{Administrador}\\formulário DNS e confirmação};
+  \node[b, right=of u] (api) {\textbf{API}\\valida nome, tipo, valor, duplicidade; registra operação};
+  \node[b, right=of api] (h) {\textbf{console-redes-dns}\\cópia, serial +1, \texttt{named-checkzone}, \texttt{named-checkconf}};
+  \node[b, right=of h] (bind) {\textbf{BIND 9}\\\texttt{rndc reload}\\zonas direta e reversa};
+  \node[b, below=8mm of bind] (ub) {\textbf{Ubuntu}\\\texttt{dig}, \texttt{getent}, navegador};
+  \node[b, below=8mm of api, fill=black!6] (db) {\textbf{SQLite}\\\texttt{dns\_operations}, versões, auditoria};
+  \draw[seta] (u) -- (api);
+  \draw[seta] (api) -- node[rotulo, above=5mm] {JSON (\textit{sudo})} (h);
+  \draw[seta] (h) -- (bind);
+  \draw[seta] (bind) -- node[rotulo, right] {DNS 53} (ub);
+  \draw[seta] (api) -- (db);
+  \draw[seta, dashed] (h.south) |- node[rotulo, pos=0.25, right] {falha: restaura cópia} (db.east);
+\end{tikzpicture}

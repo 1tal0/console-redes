@@ -1,0 +1,75 @@
+\chapter{Comandos de instalação, atualização e conferência}\label{ap:comandos}
+
+\section*{Implantação, atualização, \textit{backup} e reversão}
+\addcontentsline{toc}{section}{Implantação, atualização, backup e reversão}
+
+O procedimento completo, com a máquina e o usuário de cada bloco de comandos, foi convertido de \arq{docs/implantacao.md}.
+
+\input{apendices/gerados/implantacao}
+
+\section*{Comandos de conferência adaptados ao ambiente}
+\addcontentsline{toc}{section}{Comandos de conferência adaptados ao ambiente}
+
+Os comandos a seguir adaptam os exemplos da seção 12 do enunciado \cite{ifce2026enunciadon2} aos caminhos, interfaces e endereços reais do projeto. Eles não substituem a integração pelo console; servem para conferir, no sistema, o efeito das operações.
+
+\begin{lstlisting}[caption={Conferência do DNS (Debian, administrador; Ubuntu, usuário)},label={cod:conf-dns}]
+# Debian
+sudo named-checkconf /etc/bind/named.conf
+sudo named-checkzone empresa.test /etc/bind/db.empresa.test
+sudo named-checkzone 100.168.192.in-addr.arpa /etc/bind/db.192.168.100
+sudo ss -lntup | grep ':53 '
+# Ubuntu
+dig @192.168.100.10 site.empresa.test A +noall +answer
+dig @192.168.100.10 empresa.test MX +noall +answer
+dig @192.168.100.10 -x 192.168.100.10 +noall +answer
+dig +tcp @192.168.100.10 site.empresa.test A
+dig @192.168.100.10 inexistente.empresa.test A        # conferir status: NXDOMAIN
+getent hosts site.empresa.test
+curl --fail --max-time 5 http://site.empresa.test/
+\end{lstlisting}
+
+\begin{lstlisting}[caption={Conferência do DHCP (Debian e Ubuntu)},label={cod:conf-dhcp}]
+# Debian
+sudo kea-dhcp4 -t /etc/kea/kea-dhcp4.conf
+systemctl list-unit-files 'kea*'
+sudo ss -lunp | grep ':67 '
+sudo journalctl -u kea-dhcp4-server -n 30 --no-pager
+# Ubuntu (interface enp0s3 administrada pelo NetworkManager)
+ip -br addr
+ip route
+resolvectl status enp0s3
+nmcli -t -f DHCP4.OPTION device show enp0s3 | grep -E 'server_identifier|domain_name_servers|ip_address'
+nmcli connection up enp0s3 ifname enp0s3                # renovar pelo gerenciador em uso
+\end{lstlisting}
+
+\begin{lstlisting}[caption={Conferência do Chrony (Debian e Ubuntu)},label={cod:conf-ntp}]
+# Debian
+grep -nE '^(server|pool|allow|deny|local|bindaddress|makestep)' /etc/chrony/chrony.conf
+chronyc -n tracking
+chronyc -n sources -v
+sudo chronyc -n clients
+# Ubuntu
+grep -nE '^(server|pool|sourcedir|confdir)' /etc/chrony/chrony.conf
+chronyc -n sources
+chronyc tracking
+\end{lstlisting}
+
+\begin{lstlisting}[caption={Estado, \textit{logs}, integridade e versão},label={cod:conf-geral}]
+systemctl show vsftpd -p Id -p ActiveState -p SubState
+sudo journalctl -u vsftpd -n 30 --no-pager
+sha256sum original.txt copia-baixada.txt
+cat /opt/console-n2/VERSAO
+git -C /home/italo/console-redes rev-parse HEAD
+git ls-remote origin "refs/tags/entrega-final-n2^{}"
+\end{lstlisting}
+
+\begin{lstlisting}[caption={Operações de apoio no VirtualBox (host, dono das VMs, PowerShell)},label={cod:conf-vbox}]
+& "C:\Program Files\Oracle\VirtualBox\VBoxManage.exe" --version
+VBoxManage list vms
+VBoxManage list runningvms
+VBoxManage showvminfo BASE-LINUX-v1 --machinereadable | Select-String VMState
+VBoxManage snapshot BASE-LINUX-v1 list
+(Get-ScheduledTask ConsoleN2-vdi-agent).State
+\end{lstlisting}
+
+A clonagem, a configuração, o início, o desligamento e a exclusão das instâncias são feitos pelo agente, após autorização e reserva de capacidade pelo console, e não devem ser executados manualmente durante a operação normal.

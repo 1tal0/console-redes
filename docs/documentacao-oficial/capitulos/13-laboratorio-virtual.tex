@@ -1,0 +1,200 @@
+\chapter{Incremento 3: laboratório virtual sob demanda}\label{cap:laboratorio}
+
+\section{Problema e objetivo}
+
+O terceiro incremento, o de maior peso na avaliação \cite[seção 8.3]{ifce2026enunciadon2}, pede um laboratório de desktops virtuais: o sistema operacional e as aplicações executam em VMs no servidor físico, e o terminal do usuário apenas transmite teclado e mouse e exibe a sessão remota. O cenário de aplicação é uma demanda do IFCE \textit{Campus} Acopiara: um servidor potente forneceria CPU, memória e disco sob demanda, e estações leves acessariam desktops padronizados pela rede. O enunciado deixa claro que se trata do cenário de aplicação, não de uma implantação realizada, e que o protótipo deve ser validado no computador e nas VMs disponíveis.
+
+O objetivo do incremento foi, portanto, permitir que um usuário autorizado solicite pelo console um desktop a partir de uma imagem-base versionada e de um perfil de recursos, com reserva de capacidade, cota, criação automática da VM, identidade própria, verificação de prontidão, acesso por RDP a partir do Ubuntu, controle de energia, exclusão controlada e recuperação de falhas.
+
+\section{Arquitetura}
+
+A arquitetura segue a divisão de responsabilidades proposta no enunciado, mostrada no \autoref{qua:lab-componentes}. O ponto central é a separação entre o console, que decide (admissão, cota, estado, autorização, auditoria), e o agente, que executa no \textit{host} um conjunto fechado de operações sobre o VirtualBox. O VirtualBox não foi instalado dentro do Debian.
+
+\begin{quadro}[htbp]
+\caption{Componentes do laboratório virtual}\label{qua:lab-componentes}
+\centering\scriptsize
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3.2cm} X}
+\toprule
+\textbf{Componente} & \textbf{Responsabilidade no projeto} \\
+\midrule
+Computador físico & executa o VirtualBox~7.2.16, o agente e as VMs; fornece CPU, memória e disco reais \\
+Debian (console) & catálogo, perfis, cotas, admissão transacional, fila de tarefas (\texttt{lab\_tasks}), máquina de estados, verificação de prontidão, auditoria e interface \\
+Agente \texttt{vdi-agent} 2.1.0 & no \textit{host}, recebe pedidos autenticados e executa: inventariar, clonar, configurar, iniciar, consultar, desligar e excluir \\
+Imagem-base \texttt{BASE-LINUX-v1} & Debian~13 com XFCE e xrdp; desligada; versão em uso: \textit{snapshot} v1.3.0 \\
+Instâncias \texttt{LAB-*} & clones completos individuais, com identidade própria, na rede \textit{lab} \\
+Ubuntu & cliente de teste: solicita a VM pelo navegador e acessa o desktop com \texttt{xfreerdp3} \\
+\bottomrule
+\end{tabularx}
+\fonte{\cite[seção 8.3]{ifce2026enunciadon2} e implementação do projeto.}
+\end{quadro}
+
+\section{Agente de provisionamento}
+
+O agente é uma aplicação Node.js~22 com Express, versionada em \arq{vdi-agent/}, que executa no Windows como tarefa agendada no \textit{logon} do usuário dono das VMs (\comando{ConsoleN2-vdi-agent}). A escolha de tarefa agendada, em vez de serviço do Windows, decorre de o processo VBoxSVC do VirtualBox ser por usuário: um serviço em outra conta não enxergaria as VMs do projeto (ADR-003). A contrapartida, documentada como limitação, é que o agente depende da sessão desse usuário.
+
+O agente escuta apenas em 192.168.56.1:4443, na rede \textit{host-only}, com TLS~1.2 ou superior e certificado emitido pela autoridade certificadora interna; aceita conexões apenas do Debian (192.168.56.10); exige um \textit{token} de serviço, comparado em tempo constante; e limita o corpo das requisições a 16~kB. Os comandos do VirtualBox são executados com \texttt{execFile}, com argumentos separados e prazo máximo, sem \textit{shell}. O agente só opera VMs cujo nome começa com \texttt{LAB-} e que tenham a propriedade \comando{/Lab/ManagedBy=console-n2}; exige que o UUID e o proprietário informados coincidam com os gravados na VM; recusa qualquer imagem do catálogo como alvo de alteração; aceita CPU e memória apenas nas combinações dos perfis; e usa uma trava por instância, respondendo 409 a chamadas concorrentes para a mesma VM. O \textit{backend} pode ainda fixar a impressão SHA-256 do certificado do agente, o que impede que outro serviço com certificado válido da mesma autoridade se passe por ele.
+
+Desde a versão 2.1.0, de 15 de dezembro, o agente grava um \textit{log} operacional em JSON por linha, com rotação diária ou a cada 5~MiB e retenção de 14 arquivos. Cada registro tem instante, ação, motivo informado pelo \textit{backend}, identificador da operação e de correlação, VM, UUID, estado resultante, resultado, código e duração. O registro nunca contém cabeçalhos, corpo das requisições, \textit{token}, senhas ou a credencial do desktop. Esses registros são consultados no painel, na aba Logs do Laboratório, filtráveis por operação, VM, ação e resultado (\autoref{sec:lab-logs}).
+
+\section{Imagem-base}
+
+A imagem-base \texttt{BASE-LINUX-v1} é uma VM Debian~13 com XFCE, xrdp, Guest Additions e o serviço de primeira inicialização do projeto. Ela permanece desligada, e as instâncias são clonadas de um \textit{snapshot} nomeado e registrado no catálogo versionado \arq{infra/base-image/catalogo.json}, com o SHA-256 do disco. A cadeia de versões é \texttt{v1.0.0} $\rightarrow$ \texttt{v1.1.0} $\rightarrow$ \texttt{v1.2.0} $\rightarrow$ \texttt{v1.3.0}, cada uma corrigindo um problema observado em teste real (\autoref{qua:base-versoes}). Um \textit{snapshot} adicional, \comando{estado-pos-v1.2.0-preservado}, guarda o estado em que a base havia sido deixada antes da v1.3.0 e fica fora do catálogo. Discos de VM não são versionados no Git; o repositório contém a receita de construção (\arq{infra/base-image/preparar-base.md}), as versões e os \textit{checksums}, como pede o enunciado \cite[seção 10]{ifce2026enunciadon2}.
+
+\begin{quadro}[htbp]
+\caption{Versões da imagem-base}\label{qua:base-versoes}
+\centering\scriptsize
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{1.2cm} >{\raggedright\arraybackslash}p{1.8cm} X}
+\toprule
+\textbf{Versão} & \textbf{Data} & \textbf{Motivo e conteúdo} \\
+\midrule
+v1.0.0 & 13/12/2026 & primeira versão registrada com SHA-256 e UUID do \textit{snapshot} \\
+v1.1.0 & 13/12/2026 & primeira inicialização com identidade própria; a primeira inicialização travava esperando o reinício do xrdp \\
+v1.2.0 & 13/12/2026 & correção da ordem do xrdp; T-VDI-01 aprovado (micro 103~s, power 89~s); SHA-256 \texttt{DB9CDACE\ldots E939} \\
+v1.3.0 & 15/12/2026 & identidade DHCP própria (DUID gerada pelo clone antes da rede); SHA-256 \texttt{483A9CE1\ldots4166}; versão em uso \\
+\bottomrule
+\end{tabularx}
+\fonte{\arq{infra/base-image/catalogo.json} e \arq{infra/base-image/preparar-base.md}.}
+\end{quadro}
+
+A proteção da base contra alterações de usuários tem três camadas: o agente recusa a base como alvo de qualquer operação; o \textit{snapshot} torna o disco de origem somente leitura para os clones; e o \textit{checksum} da versão é conferido antes e depois dos testes de clonagem. Em 15 de dezembro, uma parada forçada do agente durante uma sessão de cliente do VirtualBox deixou a base marcada como \textit{aborted} sem ter sido ligada; o estado foi normalizado em 16 de dezembro com \comando{VBoxManage snapshot BASE-LINUX-v1 restore v1.3.0}, com os \textit{checksums} intactos, e o procedimento entrou nas contingências da demonstração.
+
+\section{Perfis de provisionamento}
+
+O enunciado sugere perfis de 1~vCPU com 2~GiB e de 2~vCPUs com 4~GiB e pede que sejam ajustados e justificados conforme o \textit{host} \cite[seção 8.3]{ifce2026enunciadon2}. Como a memória física livre medida com o Debian e o Ubuntu ligados é de cerca de 2,5~GiB, um perfil de 4~GiB não caberia. Os perfis adotados estão na \autoref{tab:perfis}.
+
+\begin{table}[htbp]
+\caption{Perfis do catálogo do laboratório}\label{tab:perfis}
+\centering\footnotesize
+\begin{tabular}{lcccl}
+\toprule
+\textbf{Perfil} & \textbf{vCPU} & \textbf{RAM} & \textbf{Uso previsto} & \textbf{Compatibilidade com o \textit{host}} \\
+\midrule
+micro & 1 & 1024 MiB & desktop XFCE e navegador leve & cabe (1024 + 512 de margem) \\
+standard & 1 & 1536 MiB & IDE leve & cabe, com folga reduzida \\
+power & 2 & 2048 MiB & compilação & no limite; testado com sucesso \\
+\bottomrule
+\end{tabular}
+\fonte{\arq{infra/base-image/catalogo.json} e \arq{docs/laboratorio/capacidade.md}.}
+\end{table}
+
+\section{Processo de clonagem}
+
+O provisionamento é uma tarefa assíncrona dividida em etapas persistidas: reservada, clonagem, configuração, inicialização, sonda de prontidão e concluída (\autoref{fig:lab-provisionamento}). A solicitação \texttt{POST /api/lab/instances} recebe o perfil, a validade (15 a 480 minutos) e um \texttt{requestId} gerado pelo navegador. A admissão é síncrona e transacional: dentro de uma transação \texttt{BEGIN IMMEDIATE}, o \textit{backend} confere a cota do proprietário e a capacidade global, cria a instância e a tarefa e reserva vCPU e memória. Se a mesma solicitação chegar de novo, o índice único de \texttt{requestId} devolve a instância já criada (\texttt{replay: true}), sem nova clonagem. A resposta é 202, e o progresso passa a ser acompanhado pela tarefa.
+
+Antes de clonar, o \textit{backend} consulta a memória física livre do \textit{host} pelo agente e só prossegue se ela for maior ou igual à memória do perfil mais 512~MiB de margem; caso contrário, espera até 15 minutos e falha liberando a reserva. Na clonagem, o agente executa \comando{VBoxManage clonevm --snapshot v1.3.0 --mode machine} para criar um clone completo e grava como \textit{guest properties} os marcadores \comando{/Lab/ManagedBy}, \texttt{/Lab/Owner}, \comando{/Lab/OperationId} e \comando{/Lab/ImageVersion}, e o \textit{backend} registra o UUID atribuído pelo VirtualBox; se a marcação falhar, o próprio agente remove o clone. Na configuração, aplica CPU e memória do perfil e gera MACs novos, e grava como \textit{guest properties} o \textit{hostname}, o usuário e a senha da instância. Em seguida, inicia a VM em modo \textit{headless}.
+
+\begin{figure}[htbp]
+\centering
+\input{diagramas/fontes/lab-provisionamento}
+\caption{Etapas do provisionamento de uma instância}\label{fig:lab-provisionamento}
+\fonte{elaborado pelo autor a partir de \arq{labService.js}, \arq{labStateMachine.js} e \arq{vdi-agent/agent.js}.}
+\end{figure}
+
+A escolha de clones completos, em vez de clones vinculados, foi registrada no ADR-003: um clone vinculado prende a cadeia de discos da base, o que impediria excluir instâncias de forma independente e dificultaria a evolução das versões. A consequência é o uso de disco. Há uma inconsistência não resolvida nas fontes sobre esse valor: o ADR-003 e o documento de capacidade estimam cerca de 8~GB por clone, enquanto a tabela de medições registra clones de cerca de 100~MB sobre o \textit{snapshot}. Nenhuma das duas estimativas foi confirmada por medição direta do arquivo de disco de um clone, e não havia clone existente para medir na data desta documentação.
+
+\section{Identidade individual dos clones}\label{sec:lab-identidade}
+
+Um clone completo copia tudo o que identifica a base: \textit{hostname}, \textit{machine-id}, chaves de \textit{host} SSH, certificado do xrdp, usuários e o identificador DHCP. O enunciado exige personalização de primeira inicialização para \textit{hostname}, identidade de máquina, chaves SSH e credenciais próprias \cite[seção 8.3.1]{ifce2026enunciadon2}. O projeto implementa essa personalização em dois serviços do convidado, versionados em \arq{infra/base-image/}.
+
+O \textbf{\comando{lab-dhcp-identity.service}}, acrescentado na v1.3.0, executa no início da inicialização, antes de qualquer serviço de rede, uma única vez por instância. Ele remove a DUID do cliente \texttt{dhcpcd}, o segredo dos endereços IPv6 privados e as concessões herdadas da base. O problema que motivou o serviço foi diagnosticado em 15 de dezembro: a DUID gerada na base em 6 de dezembro, com o MAC da base, era reutilizada por todos os clones, que se apresentavam ao Kea com o mesmo identificador. A causa era a ordem de inicialização: a personalização executava depois de a rede subir.
+
+O \textbf{\comando{lab-firstboot.service}} lê as \textit{guest properties} gravadas pelo agente e aplica \textit{hostname}, novo \textit{machine-id}, novas chaves de \textit{host} SSH, novo certificado do xrdp e a conta do proprietário com a senha da instância; em seguida, apaga a credencial do canal \textit{host}--convidado e sinaliza \comando{/Lab/FirstbootDone}. O resultado foi conferido com dois clones da v1.3.0 criados em sequência, que apresentaram MAC, DUID, \textit{hostname}, \textit{machine-id}, chaves SSH e certificado xrdp diferentes entre si e diferentes da base. Uma limitação permanece: a primeira concessão DHCP do clone ainda registra o \textit{hostname} da base, porque o nome definitivo só é aplicado depois; a partir da renovação seguinte, cerca de 5 minutos depois, a concessão passa a mostrar o nome da instância. A DUID, que é o identificador relevante para o servidor, já é própria desde a primeira concessão.
+
+\section{Ciclo de vida}
+
+O enunciado define os estados mínimos: solicitada, em criação, iniciando, disponível, desligada, falha e em exclusão \cite[seção 8.3.1]{ifce2026enunciadon2}. A máquina de estados do console (\arq{labStateMachine.js}) implementa esses estados, acrescidos de \textit{excluída} e \textit{resultado desconhecido}, e só permite as transições da \autoref{fig:lab-estados}. A espera por memória do \textit{host} não é um estado próprio: a instância permanece \textit{em criação}, com o motivo registrado no campo \comando{waiting_reason} e exibido no painel. Uma transição fora da tabela é recusada com 409. Cada transição gera uma linha em \comando{lab_transitions}, com instante, ator, motivo e identificador de correlação. Em 16 de dezembro, o banco registrava 119 transições, todas as 18 instâncias tinham histórico, e as 44 tarefas estavam encerradas (39 concluídas e 5 com falha).
+
+\begin{figure}[htbp]
+\centering
+\input{diagramas/fontes/lab-estados}
+\caption{Máquina de estados das instâncias do laboratório}\label{fig:lab-estados}
+\fonte{elaborado pelo autor a partir de \arq{backend/src/services/labStateMachine.js}.}
+\end{figure}
+
+\section{Acesso remoto}
+
+Uma VM ligada não significa desktop disponível \cite[seção 8.3.1]{ifce2026enunciadon2}. Depois de iniciar a instância, o \textit{backend} obtém o endereço da VM pelas concessões do Kea, aguarda o sinal \comando{/Lab/FirstbootDone} e testa a porta TCP 3389 a partir do Debian. Só então a instância passa a \textit{disponível}, e a rota \texttt{GET /api/lab/instances/:id/connection} passa a entregar ao proprietário o endereço, a porta, o usuário e a senha; antes disso, ela responde 409. A credencial é gerada por instância, guardada no banco cifrada com AES-256-GCM, com a chave fora do banco, e não é gravada na auditoria, que registra apenas o fato da entrega.
+
+O acesso usa RDP, servido pelo xrdp no convidado \cite{xrdpdoc}, com o cliente \texttt{xfreerdp3} no Ubuntu. Em 14 de dezembro de 2026, uma sessão RDP real foi aberta do Ubuntu em uma instância micro do \texttt{operador1}: o desktop XFCE abriu, e um terminal dentro da sessão gráfica executou \comando{hostname}, \comando{id} e \comando{nproc} (1 vCPU, 967~MiB) e criou um arquivo exibido na área de trabalho (\autoref{fig:rdp}). O acesso pelo navegador, com Apache Guacamole \cite{guacamoledoc}, é opcional no enunciado e não foi implementado.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=.85\textwidth]{../evidencias/laboratorio/T-VDI-01/rdp-02-tarefa-no-desktop.png}
+\caption{Sessão RDP real a partir do Ubuntu com tarefa executada no desktop}\label{fig:rdp}
+\fonte{\arq{docs/evidencias/laboratorio/T-VDI-01/}, 14/12/2026.}
+\end{figure}
+
+\section{Gerenciamento de capacidade}
+
+A alocação dinâmica, no sentido do enunciado, consiste em escolher e reservar recursos na solicitação, admitir ou negar novas instâncias conforme a capacidade e liberar recursos após o encerramento \cite[seção 8.3]{ifce2026enunciadon2}. Os limites adotados foram definidos a partir do inventário do \textit{host} (\autoref{tab:capacidade}).
+
+\begin{table}[htbp]
+\caption{Limites de capacidade do laboratório}\label{tab:capacidade}
+\centering\footnotesize
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3.4cm} c X}
+\toprule
+\textbf{Limite} & \textbf{Valor} & \textbf{Justificativa} \\
+\midrule
+VMs do laboratório, inclusive desligadas & 2 & disco e teste com três VMs ativas (Debian, Ubuntu e um desktop) \\
+vCPUs reservadas & 4 & 12 \textit{threads} menos 3 vCPUs já atribuídas, com margem para o Windows \\
+Memória reservada & 3072 MiB & teto teórico; a memória física livre é medida antes de cada clonagem \\
+Margem do \textit{host} & 512 MiB & a clonagem só começa com memória livre $\geq$ perfil + 512 MiB \\
+Cota padrão por usuário & 1 VM, 2 vCPU, 2048 MiB & uma sessão por pessoa no protótipo; ajustável pelo administrador \\
+\bottomrule
+\end{tabularx}
+\fonte{\arq{docs/laboratorio/capacidade.md} e \arq{backend.env} (nomes das variáveis conferidos em 15/12/2026).}
+\end{table}
+
+A reserva passa pelos estados \textit{reservada}, \textit{efetivada} e \textit{liberada}. Desligar uma instância libera a reserva de CPU e memória, mas o disco continua ocupado e a instância continua contando no limite de VMs; excluir libera tudo. O painel mostra a capacidade usada e a cota do usuário e distingue recursos atribuídos (vCPU e memória do perfil) de consumo medido (CPU e memória da VM e do \textit{host}, coletados pelo agente com \texttt{os.cpus}, \texttt{os.freemem} e \texttt{VBoxManage metrics}), como pede o enunciado (\autoref{fig:lab-painel}).
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=.9\textwidth]{../evidencias/validacao-final/03-laboratorio-v1.3.0.png}
+\caption{Laboratório no painel: imagem v1.3.0, capacidade, cota e medições}\label{fig:lab-painel}
+\fonte{validação final, 16/12/2026.}
+\end{figure}
+
+\section{Expiração e retenção}
+
+O desktop é descartável. Cada instância tem disco próprio, e os arquivos do usuário permanecem nele até a exclusão. A validade é escolhida na solicitação, entre 15 e 480 minutos (padrão 120); a partir de 15 minutos antes do fim, o painel avisa que a instância expira em breve. Ao expirar, a instância é excluída pelo mesmo caminho controlado da exclusão manual, com conferência de UUID e proprietário e auditoria com o ator \texttt{SYSTEM}. Sair do painel não apaga nem desliga a VM. Novas versões da base valem apenas para novas instâncias; uma instância existente deve ser excluída e solicitada de novo para usar a versão nova.
+
+\section{Reconciliação}
+
+Toda tarefa tem um \texttt{operationId}, gravado na própria VM como \textit{guest property}. Se o agente ficar inacessível ou o \textit{backend} reiniciar durante uma tarefa, ela passa a \textit{resultado desconhecido}, e a instância não é dada como parada. Um ciclo do \textit{backend}, a cada 5~s, consulta o agente pela rota \texttt{GET /api/agent/operations/:operationId}, localiza a VM da operação e retoma da etapa correta, sem clonar de novo. Em falha confirmada, o agente remove apenas o clone daquela operação e o \textit{backend} libera a reserva. VMs \texttt{LAB-*} sem registro no banco são detectadas pelo inventário, registradas na auditoria e mantidas para decisão humana. O teste T-VDI-03, de 13 de dezembro, validou o mecanismo: o agente foi encerrado durante a clonagem e o \textit{backend} foi reiniciado; a tarefa ficou como desconhecida, nenhuma clonagem foi repetida nos 30~s seguintes, e, com o agente de volta, a tarefa foi reconciliada pelo UUID e retomada na configuração, com uma única VM no VirtualBox.
+
+\section{\textit{Logs} operacionais}\label{sec:lab-logs}
+
+O enunciado separa três tipos de registro no laboratório, e o projeto os mantém em locais distintos: a \textbf{auditoria} registra as ações dos usuários e as decisões de autorização, no banco do console; o \textbf{histórico e as transições} registram o ciclo de vida das instâncias, também no banco; os \textbf{\textit{logs} do agente} registram a execução no \textit{host}, nos arquivos JSONL. Os três compartilham o identificador de correlação e o de operação, o que permite reconstruir uma operação de ponta a ponta. Essa ligação foi validada em 15 de dezembro com uma VM descartável: os eventos da auditoria, as transições e as linhas do \textit{log} do agente da mesma operação apareceram com os mesmos identificadores. Na consulta pelo painel, o administrador vê todos os registros; o operador vê apenas os das próprias VMs e operações e recebe 403 ao filtrar por instância de outro usuário; o leitor não acessa o laboratório.
+
+\section{Segurança}
+
+A segurança do laboratório combina controles no console e no agente. No console, cada rota exige a permissão correspondente (\texttt{lab.read}, \texttt{lab.provision}, \texttt{lab.power}, \texttt{lab.delete}), e cada operação sobre uma instância confere o proprietário, exceto para o administrador. No agente, independentemente do console, a operação só é executada se a VM for gerenciada pelo console e o UUID e o proprietário coincidirem. O canal entre os dois usa TLS, \textit{token} e restrição de origem. As credenciais das instâncias são cifradas no banco, e a chave de cifragem, \comando{LAB_CREDENTIAL_KEY}, fica no arquivo de ambiente, fora do banco; ela foi trocada em 15 de dezembro, sem instâncias ativas, depois de aparecer na saída de uma ferramenta de diagnóstico (\autoref{cap:seguranca}).
+
+\section{Testes}
+
+O \autoref{qua:lab-testes} resume os testes reais do laboratório. Os testes automatizados de \arq{backend/test/lab.test.js} cobrem, com um VirtualBox simulado, a admissão concorrente, a cota, a idempotência, a autorização por proprietário, a espera por memória e a reconciliação.
+
+\begin{quadro}[htbp]
+\caption{Testes do laboratório no ambiente real}\label{qua:lab-testes}
+\centering\scriptsize
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{2.0cm} >{\raggedright\arraybackslash}p{4.4cm} X}
+\toprule
+\textbf{Teste} & \textbf{Ação} & \textbf{Resultado} \\
+\midrule
+T-VDI-01 & solicitar perfil, aguardar prontidão, acessar por RDP & micro em 103~s e power em 89~s (base v1.2.0, 14/12); sessão RDP real com tarefa no desktop (14/12) \\
+T-VDI-02 & repetir \texttt{requestId}; segunda VM do usuário; capacidade global & mesma instância (\texttt{replay}); 409 cota; 409 capacidade (2/2 VMs) \\
+T-VDI-03 & derrubar o agente e reiniciar o \textit{backend} durante a clonagem & estado desconhecido; reconciliado pelo UUID; nenhuma VM duplicada \\
+T-VDI-04 & outro operador acessa instância alheia; leitor acessa o laboratório & 403 em 4 de 4 operações; 403 ao leitor; eventos \textit{negado} \\
+Identidade (v1.3.0) & dois clones em sequência & todos os identificadores distintos entre si e da base \\
+\textit{Logs} do agente & ciclo completo com VM descartável & correlação entre auditoria, transições e \textit{log} \\
+Ensaio (15/12) & provisionamento para a demonstração & VM pronta em cerca de 133~s (169~s com outra clonagem em andamento) \\
+\bottomrule
+\end{tabularx}
+\fonte{\arq{docs/evidencias/laboratorio/} e \arq{docs/evidencias/demonstracao/ensaio-20261215.md}.}
+\end{quadro}
+
+Os testes T-VDI-01 só foram aprovados na quarta tentativa do perfil micro, e as três primeiras registraram problemas reais que levaram a correções: a leitura transitória de uma \textit{guest property} logo após a inicialização encerrava a VM; a coleta de métricas era configurada antes de a VM existir; e a primeira inicialização da base v1.1.0 travava esperando o reinício do xrdp, ordenado depois dela. As medições completas e sua análise estão no \autoref{cap:experimentos}.
+
+\section{Evidências}
+
+As evidências do laboratório estão em \arq{docs/evidencias/laboratorio/}: \arq{T-VDI-01/} (tentativas, saídas JSON e capturas da sessão RDP), \arq{T-VDI-02-04/}, \arq{T-VDI-03/} (registro completo da reconciliação), \arq{pend-004/} (registro operacional do agente correlacionado), \arq{pend-005/} (identidade DHCP e v1.3.0), \arq{base-v1.1.0/} e \arq{medicoes.md}. O enunciado pede que se indique quantas sessões foram efetivamente testadas: foram duas instâncias completas em sequência, micro e power, uma ativa por vez, com autenticação pela credencial do console, e uma terceira instância micro com sessão gráfica RDP real. A capacidade para uma turma inteira não foi demonstrada, limite que o próprio enunciado reconhece para um único \textit{host}.

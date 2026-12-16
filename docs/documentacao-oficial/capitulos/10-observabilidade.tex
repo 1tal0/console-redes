@@ -1,0 +1,93 @@
+\chapter{Observabilidade}\label{cap:observabilidade}
+
+\section{Objetivos}
+
+A observabilidade no Console N2 tem um objetivo prático: permitir que o operador saiba, com dados de origem e atualidade conhecidas, se o servidor e seus serviços estão funcionando, e localizar a causa quando não estão. O enunciado define o mínimo: CPU, memória, disco, tempo de atividade e latência, com origem da medida, unidade, horário da coleta e indicação de dados desatualizados; atualização automática com intervalo de até 5~s; marcação de desatualização após três ciclos sem resposta; e \textit{logs} com filtros e paginação \cite[seções 2 e 4]{ifce2026enunciadon2}. Este capítulo descreve como cada item foi implementado e quais são os limites das medidas.
+
+\section{Métricas}
+
+As métricas do servidor são coletadas pelo \textit{backend} no próprio Debian, com a biblioteca \comando{systeminformation} e o \texttt{systemctl show}, e entregues pela rota \texttt{GET /api/metrics}. A resposta inclui um campo \texttt{source} que descreve, para cada medida, a origem e a unidade; a interface exibe essa descrição sob o título da tela, como na \autoref{fig:observabilidade}. A \autoref{tab:metricas} resume as medidas.
+
+\begin{table}[htbp]
+\caption{Métricas do servidor exibidas na Observabilidade}\label{tab:metricas}
+\centering\scriptsize
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{2.0cm} >{\raggedright\arraybackslash}p{3.6cm} >{\raggedright\arraybackslash}p{1.7cm} X}
+\toprule
+\textbf{Métrica} & \textbf{Origem e método} & \textbf{Unidade} & \textbf{Significado e limitação} \\
+\midrule
+CPU & \comando{systeminformation.currentLoad} no Debian & \% & carga média desde a coleta anterior; reflete a VM, não o \textit{host} \\
+Memória & \comando{systeminformation.mem}, memória ativa sobre total & \% e MiB & memória ativa da VM; exclui \textit{cache} recuperável \\
+Disco & \comando{systeminformation.fsSize}, partição \texttt{/} & \% e GB & ocupação da raiz; outras partições não são exibidas \\
+Tempo de atividade & tempo desde a inicialização do Debian & s (formatado) & reinicia a cada \textit{boot} da VM \\
+Latência HTTP & duração de um \texttt{GET http://192.168.100.10/} feito pelo \textit{backend}, com prazo de 3~s & ms & mede o Apache a partir do próprio servidor; não é a latência do navegador nem de toda a aplicação \\
+Estado dos serviços & \texttt{systemctl show} e teste de protocolo & ativo, inativo, falha, desconhecido & falta de resposta é \textit{desconhecido}, nunca \textit{parado} \\
+\bottomrule
+\end{tabularx}
+\fonte{\arq{backend/src/services/metricsService.js}.}
+\end{table}
+
+A distinção entre medidas de latência é intencional. O enunciado exige que a latência indique o que foi medido e não seja apresentada como latência de toda a aplicação \cite[seção 6]{ifce2026enunciadon2}. Por isso, a tela rotula a medida como \textit{Latência HTTP (Apache)} e mostra o texto \textit{HTTP GET http://192.168.100.10/ a partir do backend (Debian)}, o código HTTP obtido e o horário do teste. A saúde de cada serviço, exibida em Gestão de Serviços, é outra medida: o tempo de um teste de protocolo específico. O laboratório tem métricas próprias, do \textit{host} e das VMs, coletadas pelo agente e descritas no \autoref{cap:laboratorio}, que distinguem recursos atribuídos de consumo medido.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=.9\textwidth]{../evidencias/finalizacao/etapa-2/ubuntu-https-20261213-0904.png}
+\caption{Observabilidade: métricas com origem, unidade e horário da última atualização}\label{fig:observabilidade}
+\fonte{\arq{docs/evidencias/finalizacao/etapa-2/}, 13/12/2026.}
+\end{figure}
+
+\section{Coleta periódica}
+
+As telas atualizam os dados por \textit{polling} a cada 5~s. A função comum \texttt{startPolling} (\arq{frontend/src/services/polling.js}) faz a primeira consulta imediatamente, repete a cada ciclo sem sobrepor consultas pendentes e arma um temporizador de 15~s, ou três ciclos, que marca os dados como desatualizados se nenhuma resposta válida chegar nesse intervalo. Os últimos valores válidos continuam exibidos, acompanhados do horário da última coleta, e a marcação é removida assim que uma nova resposta chega. Uma recusa 403 encerra o ciclo, porque repeti-la não mudaria o resultado e geraria uma recusa auditada a cada 5~s; essa regra foi acrescentada em 16 de dezembro, após a observação de 497 recusas em 40 minutos no perfil leitor (\autoref{cap:auditoria}).
+
+A validação final de 16 de dezembro verificou esse comportamento no ambiente real. O serviço do console foi parado por cerca de 24~s, com religamento automático previamente armado: a tela mostrou \textit{DESCONECTADO} e, após três ciclos, a mensagem \textit{Dados desatualizados: sem resposta do console há mais de 3 ciclos (15 s). Última coleta válida: 07:34:18} (\autoref{fig:desatualizado}); com o retorno do serviço, voltou a \textit{CONECTADO}, com nova coleta e a sessão preservada.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=.9\textwidth]{../evidencias/validacao-final/12-dados-desatualizados-15s.png}
+\caption{Aviso de dados desatualizados após três ciclos sem resposta}\label{fig:desatualizado}
+\fonte{validação final, 16/12/2026.}
+\end{figure}
+
+A tela de Observabilidade tem uma implementação própria de coleta, anterior à função comum, com o mesmo intervalo de 5~s e um limiar de desatualização de 10~s, ou seja, dois ciclos. A marcação nessa tela ocorre, portanto, um ciclo antes do previsto no enunciado. A diferença não esconde dados antigos, mas é uma inconsistência entre telas, registrada no \autoref{cap:limitacoes}.
+
+As consultas automáticas são marcadas com o cabeçalho \texttt{X-Console-Polling: 1} a partir da segunda repetição. O \textit{backend} não grava essas consultas na auditoria quando bem-sucedidas, mas grava as recusas e falhas. A primeira carga de cada tela é sempre auditada, por ser uma consulta iniciada pelo usuário. Antes dessa regra, cerca de 2\,000 dos 2\,316 eventos de 24 horas, entre 14 e 15 de dezembro, eram leituras repetidas.
+
+\section{Página de servidores}
+
+A página Servidores, acrescentada em 15 de dezembro para atender ao item de menu exigido pelo enunciado \cite[seção 4]{ifce2026enunciadon2}, mostra os dois computadores envolvidos (\autoref{fig:servidores}). O \textbf{Debian} aparece como servidor selecionado, com nome, endereço, rede, sistema operacional, \textit{kernel}, tempo de atividade, última coleta válida e estado de comunicação; sem resposta, o estado é \textit{desconhecido}, nunca \textit{desligado}. O \textbf{\textit{host} do laboratório} aparece como não selecionável, com o endereço do agente, o estado do agente (disponível, indisponível desde um horário, ou ainda não verificado), a última verificação bem-sucedida e a versão do VirtualBox, além do aviso de que um agente sem resposta não significa VMs desligadas.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=.9\textwidth]{../evidencias/validacao-final/02-servidores-por-teclado.png}
+\caption{Página Servidores: Debian selecionado e \textit{host} do laboratório}\label{fig:servidores}
+\fonte{validação final, 16/12/2026.}
+\end{figure}
+
+A página é somente de consulta e está disponível aos três perfis. A rota \texttt{GET /api/servers} usa os dados do último ciclo de verificação do agente, sem uma nova chamada ao \textit{host}, e não devolve mensagens de erro, inventário de VMs nem segredos. O servidor selecionado também permanece visível no cabeçalho do painel e em todo diálogo de confirmação.
+
+\section{\textit{Logs}}
+
+O console trata cinco tipos de registro, com finalidades distintas, resumidos no \autoref{qua:logs}.
+
+\begin{quadro}[htbp]
+\caption{Tipos de registro tratados pelo console}\label{qua:logs}
+\centering\scriptsize
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{2.6cm} >{\raggedright\arraybackslash}p{3.8cm} X}
+\toprule
+\textbf{Tipo} & \textbf{Origem} & \textbf{Acesso no console} \\
+\midrule
+\textit{Logs} de serviços & \textit{journal} do \textit{systemd} e arquivos do Apache no Debian & Logs do Servidor e aba Logs de cada serviço; filtros de período, prioridade (0 a 7), texto (até 100 caracteres) e paginação por cursor (1 a 200 entradas) \\
+\textit{Logs} operacionais do console & unidade \comando{console-n2.service} no \textit{journal} & fonte \textit{Console N2} em Logs do Servidor (administrador) \\
+\textit{Logs} do agente & JSONL rotativo no \textit{host} (5~MiB por arquivo, 14 arquivos) & aba Logs do Laboratório, filtrável por operação, VM, ação e resultado \\
+Histórico de tarefas & tabelas \texttt{operations}, \texttt{lab\_tasks} e \comando{lab_transitions} & aba Operações de cada serviço, Operações recentes e Histórico do laboratório \\
+Auditoria & tabela \texttt{audit\_events} & Trilha de Auditoria (\autoref{cap:seguranca}) \\
+\bottomrule
+\end{tabularx}
+\fonte{\arq{backend/src/controllers/logController.js}, \arq{vdi-agent/opLog.js} e \arq{docs/auditoria.md}.}
+\end{quadro}
+
+As fontes de \textit{log} do servidor são catorze: sistema, autenticação (sshd e sudo), vsftpd, correio, Postfix, Dovecot, OpenSSH, Apache (serviço, acesso e erro), BIND, Kea, Chrony e o próprio console. O leitor acessa apenas os registros de acesso do Apache e do vsftpd, conforme a matriz de permissões. A leitura do \textit{journal} é feita com \texttt{journalctl -o json} e argumentos fixos, sem \textit{shell}; os arquivos do Apache são lidos com limite de 4~MiB. Uma busca textual sem período é limitada às últimas 24 horas, para não percorrer o \textit{journal} inteiro, e consultas que excedem 20~s retornam 504. As linhas são exibidas como texto, sem interpretação de HTML, o que impede XSS a partir de conteúdo de \textit{log}.
+
+\section{Evidências visuais}
+
+As capturas da validação final, de 16 de dezembro de 2026, registram os estados de observabilidade no ambiente real, com o Firefox do Ubuntu operado apenas por teclado: carregamento com o servidor selecionado visível, estados dos serviços em texto e símbolo, agente indisponível e recuperado, console sem resposta, dados desatualizados após 15~s, recuperação com a sessão preservada e estado vazio do laboratório. Elas estão em \arq{docs/evidencias/validacao-final/} e são reproduzidas ao longo dos capítulos de serviços, laboratório e interface. Uma observação da validação, registrada como O1, refere-se a este tema: durante uma indisponibilidade apenas do agente, a interface mostrou também a notificação de perda de comunicação com o console, porque a consulta de métricas do laboratório espera o agente por até 15~s, mais que o prazo de 4,9~s do navegador. O selo do console permaneceu \textit{CONECTADO}, e a correção mínima, reduzir a espera do \textit{backend} ou ampliar o prazo dessa chamada, não foi aplicada na versão de entrega.

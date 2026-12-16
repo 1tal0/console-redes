@@ -1,0 +1,16 @@
+% Serviço de tempo (/etc/chrony/chrony.conf no Debian, 16/12/2026; ntpService.js).
+\begin{tikzpicture}[font=\scriptsize, node distance=6mm and 8mm,
+  b/.style={draw, rounded corners=2pt, align=center, text width=2.9cm, inner sep=3pt, fill=white, minimum height=1.1cm}]
+  \node[b, fill=black!6] (pool) {\textbf{2.debian.pool.ntp.org}\\servidores públicos\\(\textit{stratum} 1)};
+  \node[b, right=of pool] (deb) {\textbf{Chrony no Debian}\\\textit{stratum} 2\\192.168.100.10:123\\contingência: \textit{local stratum} 10};
+  \node[b, right=of deb] (ubu) {\textbf{Ubuntu}\\\texttt{server 192.168.100.10 iburst prefer}\\\textit{stratum} 3};
+  \node[b, below=of ubu] (lab) {\textbf{Clones LAB-*}\\fonte: Debian};
+  \node[b, below=of deb] (cons) {\textbf{Console N2}\\telemetria, ações, versões, auditoria};
+  \node[b, below=of pool] (aux) {\textbf{console-redes-ntp}\\\texttt{chronyd -p}, cópia, reinício};
+  \draw[seta] (deb) -- node[rotulo, above=2pt] {NTP via NAT} (pool);
+  \draw[seta] (ubu) -- node[rotulo, above=2pt] {NTP (UDP 123)} (deb);
+  \draw[seta] (lab) -- (deb);
+  \draw[seta] (cons) -- node[rotulo, right] {\texttt{chronyc} (\textit{sudo})} (deb);
+  \draw[seta] (cons) -- node[rotulo, above] {JSON} (aux);
+  \draw[seta] (aux) -- node[rotulo, pos=0.4, left] {\texttt{chrony.conf}} (deb.south west);
+\end{tikzpicture}

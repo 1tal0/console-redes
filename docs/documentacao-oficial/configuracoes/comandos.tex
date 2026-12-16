@@ -1,0 +1,28 @@
+% Comandos auxiliares.
+% Comandos e caminhos com quebra de linha em / . _ - (pacote url).
+\DeclareUrlCommand\comando{\urlstyle{tt}\def\UrlLeft{}\def\UrlRight{}}
+\DeclareUrlCommand\arq{\urlstyle{tt}\def\UrlLeft{}\def\UrlRight{}}
+\newcommand{\estrangeiro}[1]{\textit{#1}}
+\newcommand{\commit}[1]{\texttt{#1}}
+
+% Fonte das ilustrações (NBR 14724): usar \fonte{...} da classe abntex2.
+
+% Quadro (texto) x Tabela (dados numéricos), conforme IBGE e NBR 14724 (receita do modelo abnTeX2).
+\newcommand{\quadroname}{Quadro}
+\newcommand{\listofquadrosname}{Lista de quadros}
+\newfloat[chapter]{quadro}{loq}{\quadroname}
+\newlistof{listofquadros}{loq}{\listofquadrosname}
+\newlistentry{quadro}{loq}{0}
+\counterwithout{quadro}{chapter}
+\renewcommand{\cftquadroname}{\quadroname\space}
+\renewcommand*{\cftquadroaftersnum}{\hfill\textendash\hfill}
+
+% Hash ou identificador longo, quebrável em qualquer caractere.
+\newcommand{\hash}[1]{\texttt{\seqsplit{#1}}}
+
+% Situação de requisitos/testes, sempre em texto (não só cor).
+\newcommand{\validado}{Validado}
+\newcommand{\implementado}{Implementado}
+
+% Diagramas TikZ: estilos comuns em configuracoes/tikz-estilos.tex (usado também na exportação isolada).
+\input{configuracoes/tikz-estilos}

@@ -1,0 +1,180 @@
+\chapter{Arquitetura de software}\label{cap:arquitetura}
+
+O enunciado propõe uma arquitetura lógica de referência com seis elementos: \textit{frontend} no navegador, \textit{backend} com autorização e validação, banco de dados, executor de tarefas com fila e reconciliação, camada de comunicação e servidor gerenciado \cite[seção 6]{ifce2026enunciadon2}. O Console N2 implementa esses elementos com responsabilidades separadas, mesmo quando compartilham uma VM. Este capítulo descreve a arquitetura efetivamente implantada, os fluxos de comunicação, o contrato da API e as decisões registradas.
+
+\section{Visão arquitetural}
+
+A arquitetura distribui-se por três máquinas. No \textbf{navegador} do Ubuntu executa o \textit{frontend} React, responsável pela apresentação, pela sessão e pela atualização periódica dos dados. No \textbf{Debian} executam a API Express, servida em HTTPS na porta 3443 sob a conta técnica \texttt{console-n2}; o banco SQLite; o executor de operações, implementado como tabelas de operações e tarefas no próprio banco; os auxiliares privilegiados em Python, invocados por \textit{sudo} com regras exatas; e os serviços de rede administrados. No \textbf{\textit{host} físico} executa o agente do laboratório, que recebe pedidos autenticados do \textit{backend} e controla o VirtualBox, onde ficam a imagem-base e os clones.
+
+O enunciado esclarece que uma fila pode ser implementada no banco e que não é obrigatório adotar microsserviços ou mensageria. Essa foi a escolha do projeto: as tabelas \texttt{operations} e \texttt{lab\_tasks} cumprem o papel de fila, com idempotência, bloqueio por recurso e reconciliação, sem introduzir um produto adicional (ADR-001, \autoref{ap:adr}).
+
+\section{Diagramas arquiteturais}
+
+A \autoref{fig:componentes} apresenta os componentes e as fronteiras de confiança. Há três fronteiras, nas quais toda entrada é revalidada: entre o navegador e a API, porque o navegador está fora do controle do servidor; entre a API e os auxiliares que executam como \textit{root}, porque um erro nesse ponto daria privilégio total; e entre o Debian e o \textit{host}, porque o agente controla o hipervisor.
+
+\begin{figure}[htbp]
+\centering
+\input{diagramas/fontes/componentes}
+\caption{Componentes do Console N2 e fronteiras de confiança}\label{fig:componentes}
+\fonte{elaborado pelo autor a partir de \arq{docs/05-arquitetura.md} e do código.}
+\end{figure}
+
+A \autoref{fig:implantacao} mostra a implantação física: quais processos executam em cada máquina, sob qual conta e com quais arquivos.
+
+\begin{figure}[htbp]
+\centering
+\input{diagramas/fontes/implantacao}
+\caption{Diagrama de implantação}\label{fig:implantacao}
+\fonte{elaborado pelo autor a partir de \arq{infra/console-n2.service}, \arq{docs/09-implementacao.md} e da inspeção do ambiente em 16/12/2026.}
+\end{figure}
+
+\section{Frontend}
+
+O \textit{frontend} é uma aplicação React~19 construída com Vite e estilizada com Tailwind CSS~4. Após a construção, os arquivos estáticos ficam em \arq{frontend/dist} e são servidos pela própria API, de modo que o navegador acessa uma única origem, \comando{https://console.empresa.test:3443}. O componente \arq{App.jsx} define o menu, as rotas e o controle de sessão; cada módulo é um componente \texttt{*View.jsx} (Observabilidade, Servidores, Serviços, Arquivos, Correio, SSH, Logs, Usuários, Auditoria, DNS, DHCP, NTP e Laboratório). Componentes transversais incluem o diálogo de confirmação (\arq{ConfirmActionDialog.jsx}), o visualizador de \textit{logs} com filtros (\arq{LogViewer.jsx}) e o painel de configurações versionadas (\arq{ServiceConfigPanel.jsx}).
+
+A comunicação com a API passa por um cliente Axios único (\arq{services/api.js}), que acrescenta o \textit{token} da sessão a cada requisição, marca a atividade do usuário e trata globalmente três situações: falha de rede, sinalizada como perda de comunicação com o console; resposta 401 com código \comando{SESSION_INVALID}, que encerra a sessão e volta ao login sem repetir a ação; e recusa 403 por permissão em ações do usuário, que gera uma notificação. A navegação mostra apenas os itens permitidos ao perfil, mas isso é conveniência, não controle de acesso: o \textit{backend} recusa a ação de qualquer forma.
+
+A atualização automática usa uma função comum de \textit{polling} (\arq{services/polling.js}) com ciclo de 5~s. A primeira consulta de uma tela é tratada como ação do usuário; as repetições levam o cabeçalho \texttt{X-Console-Polling: 1}, que as exclui da auditoria quando bem-sucedidas. Após três ciclos sem resposta, um temporizador marca os dados como desatualizados. Uma consulta recusada com 403 encerra o ciclo, porque repeti-la não mudaria o resultado. As operações que alteram estado enviam uma \comando{Idempotency-Key} mantida até a resposta (\arq{configRequest.js}), o que impede duplicação em caso de clique repetido ou nova tentativa.
+
+\section{Backend}
+
+O \textit{backend} é uma aplicação Node.js com Express~5 organizada em camadas, como mostra o \autoref{qua:backend}.
+
+\begin{quadro}[htbp]
+\caption{Organização do \textit{backend}}\label{qua:backend}
+\centering\scriptsize
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3.6cm} X}
+\toprule
+\textbf{Caminho} & \textbf{Responsabilidade} \\
+\midrule
+\arq{src/index.js}, \arq{src/app.js} & servidor HTTPS na porta 3443, montagem das rotas, entrega do \textit{frontend} e início do ciclo do laboratório \\
+\arq{src/middleware/} & \texttt{correlation} (identificador por requisição), \comando{authMiddleware} (JWT, sessão e permissão), \comando{auditMiddleware} (registro de cada requisição) \\
+\arq{src/routes/}, \arq{src/controllers/} & rotas REST por módulo e validação dos parâmetros de entrada \\
+\arq{src/services/} & regras de negócio: \comando{operationService} (contrato de operações), \comando{serviceControlService}, \texttt{configService}, \texttt{dnsService}, \texttt{dhcpService}, \texttt{ntpService}, \texttt{labService} e \comando{labStateMachine}, \comando{sessionService}, \texttt{auditService}, \texttt{permissions}, \texttt{mailService}, \texttt{ftpService}, \texttt{sshService}, \comando{metricsService} \\
+\arq{src/database/} & conexão SQLite, esquemas e migrações idempotentes \\
+\arq{src/utils/} & sanitização de dados sensíveis e utilidades \\
+\arq{scripts/} & \texttt{account}: criação e troca de senha de administrador pelo console local \\
+\arq{test/} & 17 testes com \texttt{node --test} \\
+\bottomrule
+\end{tabularx}
+\fonte{elaborado pelo autor a partir do código-fonte.}
+\end{quadro}
+
+Cada requisição atravessa a mesma cadeia: o \textit{middleware} de correlação atribui ou aceita um \comando{X-Correlation-Id}; o de autenticação confere a assinatura do JWT e a existência da sessão no banco; o de autorização confere a permissão da ação e, quando aplicável, do serviço; o controlador valida os parâmetros contra listas permitidas e faixas; o serviço aplica a regra de negócio, inclusive a verificação de propriedade no laboratório; e o \textit{middleware} de auditoria registra o resultado ao final, inclusive quando a requisição é recusada. A persistência usa consultas parametrizadas. Comandos externos são executados com \comando{child_process.execFile}, que recebe o programa e os argumentos como lista, sem interpretação por \textit{shell}.
+
+As falhas são tratadas conforme a camada. Erros de validação retornam 400 com mensagem genérica; falta de permissão retorna 403 e é auditada como \textit{negado}; falha confirmada de um auxiliar, do agente ou do serviço retorna 502; e um \textit{timeout} de execução retorna 504, com a operação marcada como \textit{resultado desconhecido}, porque a execução pode ter ocorrido. Mensagens internas, caminhos de arquivo e saídas de comandos não são devolvidos ao cliente.
+
+\section{Comunicação entre componentes}
+
+O \autoref{qua:fluxos} documenta cada fluxo, com protocolo, autenticação e fronteira atravessada.
+
+\begin{quadro}[htbp]
+\caption{Fluxos de comunicação entre componentes}\label{qua:fluxos}
+\centering\scriptsize
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{2.6cm} >{\raggedright\arraybackslash}p{3.0cm} >{\raggedright\arraybackslash}p{3.3cm} X}
+\toprule
+\textbf{Fluxo} & \textbf{Protocolo} & \textbf{Autenticação} & \textbf{Limite de confiança e controle} \\
+\midrule
+Navegador $\rightarrow$ API & HTTPS 3443, JSON & JWT em \texttt{Authorization: Bearer} com sessão no banco & fronteira 1: tudo revalidado; permissão por ação e recurso a cada requisição \\
+API $\rightarrow$ banco & SQLite local (arquivo) & permissões do sistema de arquivos (\texttt{console-n2}, 0750) & consultas parametrizadas; transações nas reservas \\
+API $\rightarrow$ auxiliares & \texttt{execFile("sudo", ["-n", auxiliar])}, JSON pela entrada padrão & regra exata no \textit{sudoers}, sem argumentos & fronteira 2: auxiliar valida o JSON, faz cópia, valida com a ferramenta do serviço e recarrega \\
+API $\rightarrow$ \textit{systemd} & \texttt{sudo -n systemctl start|stop|restart <unidade>} & regra exata por serviço e ação & lista permitida de cinco serviços e três ações \\
+Auxiliares $\rightarrow$ serviços & arquivos de configuração e \texttt{systemctl}, \texttt{rndc} ou \texttt{chronyc} & execução como \textit{root} & validadores próprios antes de aplicar; restauração em caso de falha \\
+API $\rightarrow$ agente & HTTPS 4443 na rede \textit{host-only}, JSON até 16~kB & \textit{token} de serviço comparado em tempo constante; CA interna e fixação opcional do certificado; origem 192.168.56.10 & fronteira 3: o agente confere UUID, proprietário e marcador da VM \\
+Agente $\rightarrow$ VirtualBox & \texttt{execFile(VBoxManage, [...])} & conta do usuário dono das VMs & operações fechadas: clonar, configurar, iniciar, desligar, consultar, excluir \\
+Cliente $\rightarrow$ serviços & DNS, DHCP, NTP, HTTP, FTP, SMTP, IMAP, RDP & próprios de cada serviço & restritos à rede \textit{lab} \\
+\bottomrule
+\end{tabularx}
+\fonte{elaborado pelo autor a partir de \arq{docs/05-arquitetura.md}, \arq{docs/07-api.md} e do código.}
+\end{quadro}
+
+\section{Contrato da API}
+
+A API tem como base \comando{https://console.empresa.test:3443/api}. Todas as rotas, exceto o login e a verificação de saúde, exigem o cabeçalho \texttt{Authorization: Bearer} com um JWT de sessão válida. Toda resposta inclui \comando{X-Correlation-Id}. Os erros têm a forma \texttt{\{"error": "..."\}}, sem detalhes internos. A \autoref{tab:codigos-http} resume o uso dos códigos de estado; a lista completa de rotas, com permissões, parâmetros e \textit{timeouts}, está no \autoref{ap:api}. O projeto não tem especificação OpenAPI; a documentação das rotas foi produzida a partir do código e mantida em \arq{docs/07-api.md}.
+
+\begin{table}[htbp]
+\caption{Códigos de resposta da API}\label{tab:codigos-http}
+\centering\scriptsize
+\begin{tabularx}{\textwidth}{c X}
+\toprule
+\textbf{Código} & \textbf{Significado no Console N2} \\
+\midrule
+200, 201, 202 & sucesso; recurso criado; tarefa aceita, a acompanhar pelo identificador \\
+400 & entrada inválida: nome, tipo, faixa, cursor, sub-rede \\
+401 & sem \textit{token}, \textit{token} inválido ou sessão revogada ou expirada (\texttt{code: SESSION\_INVALID}) \\
+403 & perfil, permissão ou proprietário insuficiente; sempre auditado como \textit{negado} \\
+404 & recurso inexistente ou fora do escopo do usuário \\
+409 & operação em andamento, resultado desconhecido pendente, cota ou capacidade esgotada, estado incompatível \\
+422 & \comando{Idempotency-Key} reutilizada em outra operação \\
+429 & limite de tentativas de login (com \texttt{Retry-After}) \\
+502 & auxiliar, agente ou serviço falhou, ou o estado real contradiz a ação \\
+503 & dependência local indisponível (\textit{journal}, chave de credenciais, agente nos \textit{logs}) \\
+504 & \textit{timeout}: resultado desconhecido \\
+\bottomrule
+\end{tabularx}
+\fonte{\arq{docs/07-api.md}.}
+\end{table}
+
+O \autoref{cod:api-exemplo} mostra o formato de uma interação: o pedido de reinício do vsftpd por um operador com a permissão \comando{services.vsftpd.restart}. O formato segue \arq{serviceController.js} e a função \comando{publicOperation} de \arq{operationService.js}; o \textit{token}, os identificadores e os valores variáveis foram substituídos por marcadores.
+
+\begin{lstlisting}[caption={Reinício de serviço pela API (exemplo sanitizado)},label={cod:api-exemplo}]
+POST /api/services/vsftpd/restart HTTP/1.1
+Authorization: Bearer eyJ...(omitido)
+Idempotency-Key: svc-vsftpd-restart-7f3a2c
+X-Correlation-Id: 3f8d...e21
+
+HTTP/1.1 200 OK
+X-Correlation-Id: 3f8d...e21
+{"serviceName": "vsftpd", "action": "restart", "replay": false,
+ "operation": {"id": "<uuid>", "correlationId": "3f8d...e21", "resourceType": "service",
+   "resourceId": "vsftpd", "action": "restart", "state": "succeeded", "actor": "operador1",
+   "params": null, "result": {...}, "error": null, "requestedAt": "<ISO 8601>",
+   "startedAt": "<ISO 8601>", "finishedAt": "<ISO 8601>", "durationMs": <ms>},
+ ...campos do estado reconsultado da unidade (systemctl show)...}
+\end{lstlisting}
+
+\section{Execução de operações administrativas}
+
+O fluxo de uma alteração segue as quatro etapas do enunciado \cite[seção 6]{ifce2026enunciadon2}, ilustradas na \autoref{fig:fluxo-operacao}. Primeiro, a requisição é autenticada e autorizada por ação, servidor e recurso, e os parâmetros são validados. Segundo, a operação é registrada no banco com estado \textit{solicitada} e um identificador próprio antes de qualquer execução; a \comando{Idempotency-Key} faz com que uma repetição devolva a mesma operação, e um índice único parcial impede duas operações ativas no mesmo recurso. Terceiro, a execução ocorre com a conta técnica, por meio de \textit{sudo} restrito ou do auxiliar correspondente, com registro de resultado e duração; antes de declarar sucesso, o serviço é consultado de novo (\comando{systemctl show}, valor efetivo da configuração ou, no SSH, uma nova conexão). Quarto, a auditoria registra o evento com o identificador de correlação, e a interface mostra o estado confirmado, não o estado pretendido.
+
+\begin{figure}[htbp]
+\centering
+\input{diagramas/fontes/fluxo-operacao}
+\caption{Fluxo de uma operação administrativa}\label{fig:fluxo-operacao}
+\fonte{elaborado pelo autor a partir de \arq{operationService.js} e do enunciado \cite[seção 6]{ifce2026enunciadon2}.}
+\end{figure}
+
+\section{Concorrência e consistência}
+
+As operações distinguem cinco estados: \textit{solicitada}, \textit{em execução}, \textit{concluída}, \textit{falha} e \textit{resultado desconhecido}. Os mecanismos de consistência são os seguintes.
+
+\begin{enumerate}[label=\alph*)]
+  \item \textbf{Prevenção de duplicidade}: o par (ator, \comando{Idempotency-Key}) é único no banco; repetir a chave devolve a operação já registrada com a indicação \texttt{replay: true}. No laboratório, o campo \texttt{requestId} cumpre o mesmo papel.
+  \item \textbf{Bloqueio por recurso}: um índice único parcial impede duas operações ativas sobre o mesmo serviço, zona ou configuração, inclusive após reinício do \textit{backend}, já que o bloqueio está no banco e não na memória.
+  \item \textbf{Transações}: a reserva de capacidade do laboratório é feita em transação \texttt{BEGIN IMMEDIATE}, o que impede que duas solicitações simultâneas reservem a mesma capacidade.
+  \item \textbf{\textit{Timeout} e resultado desconhecido}: quando o prazo se esgota sem confirmação, a operação fica como \textit{resultado desconhecido} e novas operações no mesmo recurso são recusadas com 409.
+  \item \textbf{Reconciliação}: a rota \texttt{POST /api/operations/:id/reconcile} consulta o estado real do recurso e fecha a operação como concluída ou falha. No laboratório, a reconciliação é automática a cada 5~s, usando o \texttt{operationId} gravado como propriedade da VM no VirtualBox.
+  \item \textbf{Recuperação após reinício}: operações e tarefas que estavam em execução quando o \textit{backend} parou passam a \textit{resultado desconhecido} na inicialização e são reconciliadas.
+\end{enumerate}
+
+Esses mecanismos são exercitados pelos testes automatizados \arq{operations.test.js}, \arq{config-recovery.test.js} e \arq{lab.test.js} (\autoref{cap:testes}). No ambiente real, a reconciliação do laboratório foi validada pelo teste T-VDI-03, em que o agente foi interrompido durante um provisionamento e a tarefa foi retomada da etapa correta, sem nova clonagem.
+
+\section{Decisões arquiteturais}
+
+Quatro decisões foram registradas como ADRs no repositório, em \arq{docs/adr/}, cobrindo os temas exigidos pelo enunciado \cite[seção 9.3]{ifce2026enunciadon2}. O \autoref{qua:adr-resumo} resume cada uma; o texto completo, com contexto, alternativas, justificativa e consequências, está no \autoref{ap:adr}. Os ADRs foram escritos em 13 de dezembro de 2026, durante a consolidação da documentação, e descrevem decisões já implementadas nas semanas anteriores. Trata-se, portanto, de um registro retrospectivo das decisões, feito a partir do código e do histórico, e não de atas produzidas no momento de cada escolha.
+
+\begin{quadro}[htbp]
+\caption{Resumo das decisões arquiteturais}\label{qua:adr-resumo}
+\centering\scriptsize
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{2.6cm} >{\raggedright\arraybackslash}p{3.8cm} X}
+\toprule
+\textbf{Decisão} & \textbf{Alternativas consideradas} & \textbf{Escolha e consequência principal} \\
+\midrule
+ADR-001 Comunicação e execução remota & tudo por SSH; \textit{backend} local com auxiliares e agente HTTPS; mensageria externa & \textit{backend} local no Debian com auxiliares por \textit{sudoers} restrito e agente HTTPS no \textit{host}; parar o SSH não remove o canal de controle \\
+ADR-002 DNS e DHCP & dnsmasq; BIND~9 e Kea; DHCP do VirtualBox & BIND~9 e Kea DHCPv4, com validadores próprios e escuta restrita; dois serviços a operar \\
+ADR-003 Provisionamento de VMs & clones vinculados ou completos; ISO de personalização ou \textit{guest properties}; serviço do Windows ou tarefa agendada & clone completo do \textit{snapshot} do catálogo, personalização por \textit{guest properties}, agente como tarefa agendada; cerca de 8~GB de disco por instância \\
+ADR-004 Serviço exclusivo & ntpd; systemd-timesyncd; Chrony; outra categoria & Chrony como servidor e cliente, pela telemetria e pela recuperação rápida \\
+\bottomrule
+\end{tabularx}
+\fonte{\arq{docs/adr/ADR-001} a \arq{ADR-004}.}
+\end{quadro}

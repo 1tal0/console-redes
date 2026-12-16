@@ -1,0 +1,244 @@
+\chapter{Engenharia de requisitos}\label{cap:requisitos}
+
+Os requisitos do Console N2 foram extraídos do enunciado do projeto final \cite{ifce2026enunciadon2}, identificados pela seção e página de origem e registrados no repositório (\arq{docs/01-requisitos.md}). Este capítulo apresenta a visão do sistema, os atores, os requisitos funcionais e não funcionais, as regras de negócio efetivamente implementadas, os casos de uso e a relação entre requisitos e evidências. As versões completas das matrizes estão nos \autoref{ap:requisitos}, \autoref{ap:rastreabilidade} e \autoref{ap:casos-uso}.
+
+\section{Visão do sistema}
+
+O \textbf{propósito} do Console N2 é permitir que usuários autorizados operem os serviços de rede de um servidor Debian por um console \textit{web} único, com efeito verificável no servidor real, autorização aplicada no \textit{backend} e no executor, auditoria persistente e recuperação de falhas. Os \textbf{usuários} são administradores, operadores e leitores, com as responsabilidades descritas na \autoref{sec:atores}. O \textbf{ambiente} é o laboratório virtualizado descrito no \autoref{cap:infraestrutura}, cujo cenário de aplicação é o laboratório do IFCE \textit{Campus} Acopiara: estações leves acessando desktops executados em um servidor \cite[seção 8.3]{ifce2026enunciadon2}.
+
+As \textbf{fronteiras} do sistema são três. O console compreende o \textit{frontend} executado no navegador, a API, o banco de dados e os auxiliares privilegiados no Debian. Os serviços administrados (Apache, vsftpd, Postfix, Dovecot, OpenSSH, BIND~9, Kea e Chrony) são sistemas externos, operados por interfaces bem definidas. O laboratório virtual depende de um componente fora do Debian, o agente no \textit{host} físico, que controla o VirtualBox. As \textbf{dependências} externas são o SQLite local, o agente e os próprios serviços; o console não depende do SSH nem do Apache para funcionar. As \textbf{restrições} são a execução em um único \textit{host} físico com 16~GB de memória, a rede interna sem \textit{gateway}, a obrigação de usar dados reais na demonstração e a proibição de campos livres que executem comandos arbitrários \cite[seções 3 e 5]{ifce2026enunciadon2}.
+
+\section{Atores}\label{sec:atores}
+
+O \autoref{qua:atores} distingue os atores humanos, que interagem pelo navegador, dos sistemas externos, que interagem com o console por protocolos.
+
+\begin{quadro}[htbp]
+\caption{Atores do sistema}\label{qua:atores}
+\centering\footnotesize
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3cm} >{\raggedright\arraybackslash}p{2.2cm} X}
+\toprule
+\textbf{Ator} & \textbf{Tipo} & \textbf{Responsabilidade e interação} \\
+\midrule
+Administrador & humano & gerencia usuários e permissões, altera configurações, opera todos os serviços, consulta a auditoria global, solicita instâncias para qualquer proprietário \\
+Operador & humano & executa apenas as ações explicitamente atribuídas (por ação e serviço), usa o laboratório conforme suas permissões e consulta a auditoria das próprias ações \\
+Leitor & humano & consulta métricas, estados, servidores e \textit{logs} autorizados (Apache e FTP); não executa ações nem consulta a auditoria \\
+Agente do laboratório (\texttt{vdi-agent}) & sistema externo & recebe pedidos autenticados do \textit{backend} pela rede \textit{host-only}, confere a propriedade das VMs e executa um conjunto fechado de operações no VirtualBox \\
+Serviços Linux & sistema externo & Apache, vsftpd, Postfix, Dovecot, OpenSSH, BIND~9, Kea e Chrony, controlados pelo \textit{systemd} e por auxiliares privilegiados \\
+Infraestrutura virtualizada & sistema externo & VirtualBox, imagem-base e clones \texttt{LAB-*}, operados exclusivamente pelo agente \\
+Cliente Ubuntu & sistema externo & consome DNS, DHCP, NTP e os serviços da base e acessa os desktops por RDP; é onde os efeitos das operações são observados \\
+\bottomrule
+\end{tabularx}
+\fonte{elaborado pelo autor a partir de \arq{docs/00-visao.md} e da matriz de permissões.}
+\end{quadro}
+
+\section{Requisitos funcionais}
+
+Cada requisito tem prioridade \textbf{M} (obrigatório no enunciado) ou \textbf{D} (desejável) e uma situação, com os quatro valores definidos no \autoref{cap:metodologia}. A \autoref{tab:rf-resumo} resume os requisitos funcionais por módulo. Três requisitos receberam identificador nesta documentação porque correspondiam a exigências do enunciado sem identificador próprio no repositório; estão marcados com asterisco. Nenhum identificador existente foi renumerado.
+
+{\SingleSpacing
+\begin{longtable}{>{\raggedright\arraybackslash}p{2.1cm} >{\raggedright\arraybackslash}p{7.6cm} c >{\raggedright\arraybackslash}p{2.9cm}}
+\caption{Requisitos funcionais por módulo}\label{tab:rf-resumo}\\
+\toprule
+\textbf{ID} & \textbf{Requisito (origem no enunciado)} & \textbf{Pr.} & \textbf{Situação} \\
+\midrule
+\endfirsthead
+\multicolumn{4}{l}{\small\itshape (continuação)}\\
+\toprule
+\textbf{ID} & \textbf{Requisito (origem no enunciado)} & \textbf{Pr.} & \textbf{Situação} \\
+\midrule
+\endhead
+\midrule\multicolumn{4}{r}{\small\itshape (continua)}\\
+\endfoot
+\bottomrule
+\endlastfoot
+\multicolumn{4}{l}{\textit{Autenticação, usuários e interface}}\\
+RF-SES-01 & Login, perfil visível, \textit{logout} e sessão expirada voltando ao login (4) & M & Validado (12--16/12) \\
+RF-USR-01* & Criar usuários e atribuir permissões, restrito ao administrador (7) & M & Implementado \\
+RF-UI-01 & Atualização em até 5~s e aviso de dados desatualizados após 3 ciclos (4) & M & Validado (16/12) \\
+RF-UI-02 & Confirmação com servidor, serviço e consequência (4) & M & Validado (15/12) \\
+RF-UI-03 & Abas Resumo, Operações, Configurações e Logs por serviço (4) & M & Validado (16/12) \\
+RF-UI-04 & Menu com visão geral, servidores, serviços, auditoria e usuários; servidor selecionado visível (4) & M & Validado (15/12) \\
+\multicolumn{4}{l}{\textit{Observabilidade, serviços e configurações}}\\
+RF-MON-01* & Métricas de CPU, memória, disco, \textit{uptime} e latência com origem, unidade e horário (2) & M & Validado (16/12) \\
+RF-LOG-01 & \textit{Logs} com filtros e paginação (4) & M & Implementado \\
+RF-SVC-01 & Estados ativo, inativo, falha e desconhecido, mais saúde de aplicação (5) & M & Validado (13/12) \\
+RF-SVC-02 & Iniciar, parar e reiniciar com verificação posterior (5) & M & Validado (13/12) \\
+RF-CFG-01* & Configuração por formulário validado, com cópia anterior e restauração (5; 7.2) & M & Validado (13--15/12) \\
+RF-OPS-01 & Registro antes da execução, idempotência, concorrência, resultado desconhecido e reconciliação (6) & M & Implementado \\
+RF-AUD-01 & Auditoria de todas as ações com correlação e diferenças (7.3) & M & Validado (13--15/12) \\
+\multicolumn{4}{l}{\textit{Serviços da base}}\\
+RF-FTP-01 & Envio, listagem e \textit{download} por FTP, \textit{hash}, publicação, limite de conexões, travessia (5.1) & M & Validado (13/12) \\
+RF-MAIL-01 & Postfix e Dovecot separados, fila, SMTP, IMAP, Enviados, nova sessão, caixas atribuídas (5.2) & M & Validado (13--14/12) \\
+RF-MAIL-02 & Configuração validada do Postfix e do Dovecot (5.2) & M & Validado (15/12) \\
+RF-SSH-01 & Chave, \textit{host} verificado, \texttt{MaxAuthTries} validado e nova conexão (5.3) & M & Validado (13/12) \\
+RF-SSH-02 & Parar e iniciar o SSH pelo painel com recuperação independente (5.3; 6) & M & Validado (15/12) \\
+\multicolumn{4}{l}{\textit{Incremento 1: DNS}}\\
+RF-DNS-01 & Zona direta e reversa, gestão de registros, versões e restauração (8.1) & M & Validado (04 e 13/12) \\
+RF-DNS-02 & Resolução pelo resolvedor do cliente, NXDOMAIN, sem resolvedor aberto (8.1) & M & Validado (13 e 15/12) \\
+\multicolumn{4}{l}{\textit{Incremento 2: DHCP}}\\
+RF-DHCP-01 & Sub-rede, faixa, concessões, reservas, restauração e renovação (8.2) & M & Validado (04--13/12) \\
+\multicolumn{4}{l}{\textit{Incremento 3: laboratório virtual}}\\
+RF-VDI-01 & Catálogo versionado e ao menos dois perfis compatíveis com o \textit{host} (8.3) & M & Validado (15/12) \\
+RF-VDI-02 & Criação automática, proprietário, estado, início, desligamento e exclusão (8.3) & M & Validado (14--15/12) \\
+RF-VDI-03 & Identidade própria do clone (8.3.1, itens 3 e 6) & M & Validado, com limitação \\
+RF-VDI-04 & Reserva transacional, cota, recusa ou espera, idempotência (8.3.1, item 5) & M & Validado (13/12) \\
+RF-VDI-05 & Prontidão verificada antes de liberar a conexão (8.3.1, item 7) & M & Validado (14/12) \\
+RF-VDI-06 & Estados mínimos, transições e reconciliação após reinício (8.3.1, item 8) & M & Validado (13/12) \\
+RF-VDI-07 & Autorização por proprietário e perfil (8.3) & M & Validado (13/12) \\
+RF-VDI-08 & Medições de prontidão e de recursos com perfis distintos (8.3.1, item 10) & M & Validado, com limitação \\
+RF-VDI-09 & \textit{Logs} operacionais do executor do laboratório (8.5) & M & Validado (15/12) \\
+\multicolumn{4}{l}{\textit{Incremento 4: sincronização de tempo}}\\
+RF-NTP-01 & Fontes e clientes, ações operacionais, versões e auditoria (8.4) & M & Validado (04--15/12) \\
+RF-NTP-02 & Experimento com hipótese, carga, métricas, comparação e limites (8.5) & M & Validado (13/12) \\
+RF-NTP-03 & Escolha do serviço registrada e validada pelo professor (8.4; 14) & M & Validado (aprovação de 23/11) \\
+\end{longtable}}
+\vspace{-6pt}
+{\small\SingleSpacing Fonte: elaborado pelo autor a partir de \arq{docs/01-requisitos.md} e da validação final de 16/12/2026. * Identificador introduzido nesta documentação.\par}
+
+\medskip
+Dois requisitos estão como \textit{implementados}, e não validados no ambiente, por natureza: RF-LOG-01 e RF-OPS-01 descrevem comportamentos (paginação por cursor, idempotência, bloqueio concorrente, resultado desconhecido) cuja demonstração exige provocar condições de concorrência e \textit{timeout} que os testes automatizados reproduzem de forma controlada (\autoref{cap:testes}). Os dois requisitos validados com limitação têm a restrição descrita no \autoref{cap:limitacoes}: em RF-VDI-03, a primeira concessão DHCP de um clone registra o \textit{hostname} da base até a renovação seguinte; em RF-VDI-08, o uso de disco foi registrado apenas qualitativamente e o limite por memória do \textit{host} não foi exercido.
+
+Em relação à documentação Markdown do repositório, três situações foram atualizadas com base na validação final de 16 de dezembro (\autoref{cap:auditoria}): RF-UI-01, que passou a ter verificação visual do aviso de dados desatualizados após 15~s; RF-UI-03, verificado no painel por teclado; e RF-NTP-03, com o comprovante da aprovação anexado.
+
+\section{Requisitos não funcionais}
+
+Os requisitos não funcionais do \autoref{qua:rnf} tratam de qualidades transversais. Os identificadores RNF-SEG, RNF-OPS e RNF-DISP vêm do repositório; os demais itens explicitam qualidades exigidas pelo enunciado e atendidas por mecanismos descritos nos capítulos indicados.
+
+\begin{quadro}[htbp]
+\caption{Requisitos não funcionais}\label{qua:rnf}
+\centering\scriptsize
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{1.9cm} >{\raggedright\arraybackslash}p{2.2cm} X >{\raggedright\arraybackslash}p{2.4cm}}
+\toprule
+\textbf{ID} & \textbf{Qualidade} & \textbf{Requisito e critério} & \textbf{Situação} \\
+\midrule
+RNF-SEG-01 & segurança & HTTPS no painel e no agente; TLS 1.2 ou superior; CA interna; fixação do certificado do agente & Validado (13/12) \\
+RNF-SEG-02 & segurança & senhas com bcrypt; 10 tentativas por 15 min por origem; expiração absoluta (8~h) e por inatividade (30 min) & Validado em parte (16/12) \\
+RNF-SEG-03 & segurança & conta técnica sem \textit{shell}, com \textit{sudoers} mínimo; aplicação não executa como \textit{root} & Validado (13 e 16/12) \\
+RNF-SEG-04 & segurança & listas permitidas, argumentos separados, nenhuma execução por \textit{shell} & Implementado \\
+RNF-SEG-05 & segurança & segredos fora do Git, do \textit{frontend} e dos \textit{logs}; armazenamento documentado & Validado (15/12) \\
+RNF-SEG-06 & segurança & fluxos sem TLS restritos à rede \textit{lab}; rede administrativa restrita & Validado (15/12) \\
+RNF-OPS-01 & reprodutibilidade & reprodução a partir de \textit{clone} limpo: dependências, migrações, \textit{build} e testes & Validado (13/12) \\
+RNF-OPS-02 & recuperação & atualização com \textit{backup} e reversão sem perda de dados & Validado (15 e 16/12) \\
+RNF-DISP-01 & disponibilidade & falta de comunicação não é tratada como serviço parado & Validado (16/12) \\
+-- & desempenho & coleta a cada 5~s; \textit{timeouts} explícitos por chamada (4,9~s no painel; 15~s no agente) & Implementado \\
+-- & usabilidade e acessibilidade & operação por teclado, foco visível, estados em texto e símbolo, confirmação com foco inicial em Cancelar & Validado (16/12) \\
+-- & persistência e integridade & banco íntegro e coerente com o VirtualBox após as atualizações; transações nas reservas & Validado (16/12) \\
+-- & auditabilidade & trilha somente inserção, com correlação e sem segredos & Validado (16/12) \\
+-- & manutenibilidade & código em camadas, testes automatizados, ADRs e documentação versionada & Implementado \\
+\bottomrule
+\end{tabularx}
+\fonte{elaborado pelo autor a partir de \arq{docs/01-requisitos.md} e da validação final.}
+\end{quadro}
+
+A situação de RNF-SEG-02 foi ajustada em relação ao repositório, que a registrava como implementada: a validação de 16 de dezembro confirmou no ambiente a expiração por inatividade (resposta 401 após 30 minutos sem atividade) e a revogação no \textit{logout}; o limite de tentativas de login foi verificado apenas por inspeção do código. A reação visual da interface à expiração, porém, não foi observada ao vivo, o que está registrado como limitação.
+
+\section{Regras de negócio}
+
+As regras do \autoref{qua:regras} foram verificadas no código e são aplicadas no \textit{backend}; quando envolvem o laboratório, são verificadas também no agente.
+
+\begin{quadro}[htbp]
+\caption{Regras de negócio implementadas}\label{qua:regras}
+\centering\scriptsize
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3.2cm} X}
+\toprule
+\textbf{Regra} & \textbf{Comportamento implementado} \\
+\midrule
+Permissões por perfil & administrador pode tudo; leitor consulta métricas, servidores e \textit{logs} do Apache e do FTP; operador só o que lhe foi atribuído \\
+Permissões por recurso & ações de serviço são autorizadas por serviço e ação (\comando{services.vsftpd.restart}); caixas de correio são atribuídas individualmente, inclusive ao administrador \\
+Dependência entre permissões & \texttt{lab.provision}, \texttt{lab.power} e \texttt{lab.delete} exigem \texttt{lab.read}; \texttt{ftp.upload} exige \texttt{ftp.read}; \texttt{mail.send} exige \texttt{mail.read} \\
+Limites do laboratório & no máximo 2 VMs, 4 vCPUs e 3072~MiB atribuídos no total, com margem de 512~MiB de memória livre no \textit{host} \\
+Cotas & por usuário, 1 VM, 2 vCPUs e 2048~MiB por padrão; o administrador pode alterar a cota de um usuário \\
+Propriedade de instâncias & operador vê e opera apenas as próprias instâncias; o agente confere UUID, marcador e proprietário antes de alterar ou excluir \\
+Validade das instâncias & entre 15 e 480 min (padrão 120), com aviso 15 min antes; ao expirar, a instância é excluída \\
+Reservas DHCP & IP dentro da sub-rede e fora da faixa dinâmica; MAC e IP sem duplicidade; endereços de infraestrutura recusados \\
+Validação DNS & nome, tipo (A, CNAME, MX, PTR), valor e duplicidade validados; serial incrementado; zona validada antes da recarga \\
+Restrição de configuração & apenas parâmetros listados, em faixas definidas (por exemplo, \texttt{max\_clients} do vsftpd, \comando{message_size_limit} do Postfix, \texttt{MaxAuthTries} do SSH) \\
+Operações simultâneas & uma única operação ativa por recurso, garantida por índice único no banco, inclusive após reinício \\
+Repetição de solicitações & a mesma \comando{Idempotency-Key} devolve a operação já registrada, sem nova execução \\
+Resultado desconhecido & após \textit{timeout}, novas operações no recurso são recusadas (409) até a reconciliação \\
+Confirmações & toda ação que altera serviço, configuração, DNS, DHCP, NTP, usuário ou instância passa por diálogo de confirmação \\
+Expiração de sessões & absoluta em 8~h e por inatividade em 30 min; só interações reais renovam a atividade \\
+Tentativas de login & até 10 tentativas por origem em 15 min \\
+\bottomrule
+\end{tabularx}
+\fonte{elaborado pelo autor a partir de \arq{backend/src/services/permissions.js}, \arq{labService.js}, \arq{sessionService.js} e \arq{docs/08-permissoes.md}.}
+\end{quadro}
+
+\section{Casos de uso}
+
+O enunciado pede casos de uso dos quatro incrementos, da auditoria e da recuperação \cite[seção 9.1]{ifce2026enunciadon2}. A \autoref{fig:casos-uso} apresenta o diagrama, e o \autoref{qua:casos-uso-resumo} resume cada caso. A descrição completa, com pré-condições, fluxo principal, fluxos de falha e pós-condições, está no \autoref{ap:casos-uso}.
+
+\begin{figure}[htbp]
+\centering
+\input{diagramas/fontes/casos-de-uso}
+\caption{Diagrama de casos de uso do Console N2}\label{fig:casos-uso}
+\fonte{elaborado pelo autor.}
+\end{figure}
+
+\begin{quadro}[htbp]
+\caption{Resumo dos casos de uso}\label{qua:casos-uso-resumo}
+\centering\scriptsize
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{1.6cm} >{\raggedright\arraybackslash}p{3.6cm} >{\raggedright\arraybackslash}p{2.4cm} X}
+\toprule
+\textbf{ID} & \textbf{Objetivo} & \textbf{Ator} & \textbf{Resultado esperado e requisitos} \\
+\midrule
+UC-DNS-01 & criar ou alterar registro interno & administrador & \texttt{dig} no Ubuntu retorna o valor aplicado; auditoria com diferença (RF-DNS-01/02) \\
+UC-DHCP-01 & criar reserva e obter endereço & administrador; Ubuntu & cliente com IP reservado e DNS entregue pelo DHCP (RF-DHCP-01) \\
+UC-VDI-01 & solicitar e usar um desktop & operador com \texttt{lab.*} & VM com UUID, proprietário e identidade próprios; acesso por RDP (RF-VDI-01 a 07) \\
+UC-VDI-02 & excluir desktop & proprietário ou administrador & VM removida após conferência de UUID e dono; reservas liberadas (RF-VDI-02/07) \\
+UC-NTP-01 & simular indisponibilidade da fonte e recuperar & administrador ou operador com \texttt{ntp.*} & desvio e \textit{stratum} acompanhados; recuperação medida; CSV exportado (RF-NTP-01/02) \\
+UC-NTP-02 & autorizar clientes NTP & administrador & efeito observável no Ubuntu ao adicionar e remover \texttt{allow} (RF-NTP-01) \\
+UC-AUD-01 & consultar a trilha & administrador (global) ou operador (próprias) & eventos filtráveis e imutáveis pelo painel (RF-AUD-01) \\
+UC-REC-01 & recuperar o SSH parado & administrador & SSH iniciado pelo painel sem depender do próprio SSH (RF-SSH-02) \\
+UC-REC-02 & retomar após queda do agente ou do \textit{backend} & sistema & tarefa reconciliada e retomada sem clonar de novo (RF-VDI-06) \\
+\bottomrule
+\end{tabularx}
+\fonte{elaborado pelo autor a partir de \arq{docs/02-casos-de-uso.md}.}
+\end{quadro}
+
+\section{Matriz de rastreabilidade}
+
+A rastreabilidade relaciona cada requisito com a seção do enunciado que o origina, o componente que o implementa, a verificação realizada, a evidência, o \textit{commit} e a situação. O \autoref{ap:rastreabilidade} contém a matriz completa. Como exemplo, o requisito RF-DNS-01 origina-se na seção 8.1 do enunciado, é implementado por \arq{backend/src/services/dnsService.js} e pelo auxiliar \arq{infra/console-redes-dns}, foi verificado pelos testes T-DNS-01 e T-DNS-02 e pela verificação NV-02 com consultas do Ubuntu, tem evidências em \arq{docs/evidencias/prioridade-2/} e \arq{docs/evidencias/dns-dhcp/} e foi implementado nos \textit{commits} \commit{6a05b3c} e \commit{08de8c1}. Todos os \textit{commits} posteriores a 13 de dezembro citam a pendência que tratam, o que permite consultar o histórico com \comando{git log --grep PEND}.
+
+\section{Cobertura dos requisitos do professor}
+
+A \autoref{tab:cobertura} indica onde cada seção do enunciado está documentada. A seção 11, testes de aceitação, é marcada no próprio enunciado como optativa para o quarto semestre; ainda assim, os testes previstos foram executados e estão descritos no \autoref{cap:testes}.
+
+{\SingleSpacing
+\begin{longtable}{>{\raggedright\arraybackslash}p{5.6cm} >{\raggedright\arraybackslash}p{8.6cm}}
+\caption{Correspondência entre o enunciado e esta documentação}\label{tab:cobertura}\\
+\toprule
+\textbf{Seção do enunciado} & \textbf{Onde está documentada} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Seção do enunciado} & \textbf{Onde está documentada} \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+1 Desafio e contexto & \autoref{cap:introducao} \\
+2 Escopo do produto & \autoref{cap:introducao}; \autoref{cap:requisitos} \\
+3 Condições de aceitação & \autoref{cap:arquitetura}; \autoref{cap:testes} \\
+4 Interface e estrutura obrigatória & \autoref{cap:observabilidade}; \autoref{cap:interface} \\
+5 Integração com os serviços existentes (5.1 FTP, 5.2 correio, 5.3 SSH) & \autoref{cap:servicos} \\
+6 Arquitetura e execução das operações & \autoref{cap:arquitetura}; \autoref{cap:servicos} (recuperação do SSH) \\
+7 Segurança e controle de acesso (7.1 a 7.3) & \autoref{cap:seguranca}; \autoref{ap:rbac} \\
+8.1 DNS & \autoref{cap:dns} \\
+8.2 DHCP e migração controlada & \autoref{cap:dhcp} \\
+8.3 Laboratório virtual (8.3.1 passo a passo) & \autoref{cap:laboratorio}; \autoref{sec:exp-lab} \\
+8.4 Serviço exclusivo & \autoref{cap:ntp}; \autoref{anexo:aprovacao} \\
+8.5 Contrato comum e experimento & \autoref{cap:ntp}; \autoref{cap:experimentos} \\
+9.1 Visão, requisitos e rastreabilidade & \autoref{cap:requisitos}; \autoref{ap:requisitos}; \autoref{ap:rastreabilidade} \\
+9.2 Infraestrutura e VMs & \autoref{cap:infraestrutura} \\
+9.3 Arquitetura, dados e decisões & \autoref{cap:arquitetura}; \autoref{cap:dados}; \autoref{ap:api}; \autoref{ap:dicionario}; \autoref{ap:adr} \\
+9.4 Implementação e configuração & \autoref{cap:arquitetura}; \autoref{cap:implantacao}; \autoref{ap:configuracoes} \\
+9.5 Testes, implantação e operação & \autoref{cap:testes}; \autoref{cap:implantacao}; \autoref{cap:operacao} \\
+10 Repositório remoto & \autoref{cap:implantacao}; \autoref{cap:resultados} \\
+11 Testes de aceitação (optativo no S4) & \autoref{cap:testes}; \autoref{ap:casos-teste} \\
+12 Comandos de conferência & \autoref{cap:operacao}; \autoref{ap:comandos} \\
+13 Apresentação final & \autoref{ap:roteiro}; \autoref{ap:checklist} \\
+14 Pacote final de entrega & \autoref{cap:resultados}; \autoref{cap:limitacoes} \\
+\end{longtable}}
+\vspace{-6pt}
+{\small\SingleSpacing Fonte: elaborado pelo autor.\par}

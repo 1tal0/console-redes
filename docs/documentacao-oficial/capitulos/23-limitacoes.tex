@@ -1,0 +1,49 @@
+\chapter{Limitações e trabalhos futuros}\label{cap:limitacoes}
+
+Este capítulo reúne as limitações reais da versão entregue, verificadas durante o desenvolvimento e a validação. Requisitos opcionais do enunciado que não foram implementados, como o acesso ao desktop pelo navegador com Apache Guacamole e a suíte formal de testes da seção 11, não são tratados como pendências \cite[seções 8.3 e 11]{ifce2026enunciadon2}.
+
+\section{Limitações de escopo e escala}
+
+\begin{enumerate}[label=\alph*)]
+  \item \textbf{Um único \textit{host}}: todo o ambiente executa em um computador com 16~GB de memória. O laboratório comporta no máximo duas instâncias, uma por usuário; não há alta disponibilidade, migração entre \textit{hosts} nem demonstração de capacidade para uma turma, limite que o próprio enunciado reconhece. Foram testadas duas instâncias completas em sequência e uma sessão RDP gráfica real.
+  \item \textbf{Agente dependente da sessão do usuário}: por ser uma tarefa agendada no \textit{logon} do dono das VMs, o agente não executa sem essa sessão.
+  \item \textbf{Instalação dos serviços manual}: a instalação do Debian, do Ubuntu e dos serviços da N1 e dos incrementos é um procedimento manual documentado; apenas a instalação e a atualização do console são automatizadas.
+\end{enumerate}
+
+\section{Limitações funcionais observadas}
+
+\begin{enumerate}[label=\alph*)]
+  \item \textbf{Identidade DHCP dos clones}: a primeira concessão de um clone registra o \textit{hostname} da base até a renovação seguinte, cerca de 5 minutos depois; a DUID já é própria desde o início.
+  \item \textbf{Medições de disco do laboratório}: o uso de disco foi registrado apenas como sem variação perceptível, e as fontes divergem sobre o tamanho de um clone completo (cerca de 8~GB no ADR-003, cerca de 100~MB nas medições); nenhuma das estimativas foi confirmada por medição direta.
+  \item \textbf{Espera por memória do \textit{host}}: o caminho de espera de até 15 minutos por memória livre foi exercido apenas em teste automatizado; no ambiente real, o limite global recusou antes.
+  \item \textbf{Notificação durante indisponibilidade do agente (O1)}: quando só o agente está indisponível, aparece também a notificação de perda de comunicação com o console, porque a consulta de métricas do laboratório espera o agente por até 15~s, mais que o prazo de 4,9~s do navegador. O selo de conexão permanece correto.
+  \item \textbf{Limiar de desatualização da Observabilidade}: essa tela marca os dados como desatualizados após 10~s (dois ciclos), enquanto as demais usam 15~s (três ciclos), como pede o enunciado.
+  \item \textbf{Leitor na tela OpenSSH}: o \textit{backend} concede ao leitor a leitura de informações do SSH, mas a tela não as exibe para esse perfil.
+  \item \textbf{Contingência NTP}: o efeito da diretiva \texttt{local stratum 10} não foi observado, porque interrupções de 60~s não chegaram a acioná-la.
+  \item \textbf{Zona reversa}: há quatro registros PTR para o endereço do servidor, situação válida mas pouco usual, diferente do exemplo de instalação documentado.
+\end{enumerate}
+
+\section{Riscos de segurança residuais}
+
+\begin{enumerate}[label=\alph*)]
+  \item o \textit{token} de sessão fica em \texttt{localStorage} e pode ser lido em caso de XSS; não há \textit{Content-Security-Policy}, HSTS nem \comando{X-Frame-Options}, e a API usa CORS sem restrição de origem;
+  \item os protocolos legados (HTTP, FTP, SMTP e IMAP) não têm TLS, mitigados pelo isolamento na rede interna;
+  \item a trilha de auditoria não é inviolável para quem administra o sistema ou o banco;
+  \item o limite de tentativas de login é por origem, sem bloqueio por conta, e foi verificado apenas por inspeção;
+  \item os auxiliares privilegiados executam como \textit{root}, mitigados pelo contrato JSON fechado e pelas regras exatas do \textit{sudoers};
+  \item o DHCP não autentica clientes, característica do protocolo mitigada pelo isolamento da rede.
+\end{enumerate}
+
+\section{Limitações de validação}
+
+\begin{enumerate}[label=\alph*)]
+  \item a volta automática da interface ao login quando a sessão expira por inatividade não foi observada ao vivo, embora a expiração tenha sido confirmada pela API;
+  \item cada cenário do experimento NTP teve uma única execução, e cliente, servidor e hipervisor compartilharam a mesma CPU;
+  \item não foi registrada uma captura de pacotes DHCP com o fluxo DORA completo; o servidor que respondeu foi identificado pelo campo do cliente e pelo \textit{log} do Kea;
+  \item a duração da fala da apresentação depende de um ensaio com cronômetro, ainda não realizado; os tempos de sistema do roteiro foram medidos;
+  \item não foi feita avaliação formal de acessibilidade com leitores de tela nem de contraste segundo a WCAG.
+\end{enumerate}
+
+\section{Trabalhos futuros}
+
+As limitações indicam as evoluções mais úteis, em ordem aproximada de esforço: corrigir as observações O1, o limiar de 10~s e a tela OpenSSH do leitor; acrescentar cabeçalhos de segurança HTTP e restringir o CORS; mover o \textit{token} para \textit{cookie} \texttt{HttpOnly} com proteção CSRF; exportar a auditoria para armazenamento externo assinado; automatizar a instalação dos serviços com uma ferramenta de configuração; medir o disco dos clones e repetir os experimentos com mais execuções e instrumentação separada; oferecer acesso ao desktop pelo navegador; e, no cenário de aplicação do \textit{campus}, avaliar a execução em mais de um \textit{host}.

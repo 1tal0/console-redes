@@ -1,0 +1,134 @@
+\chapter{Auditorias, problemas e correções}\label{cap:auditoria}
+
+O projeto passou por duas auditorias técnicas e por uma validação final antes da entrega. Elas confrontaram o código, a documentação e o ambiente com o enunciado e geraram pendências identificadas, cada uma tratada em \textit{commits} que citam o seu identificador. Este capítulo descreve a metodologia, os problemas encontrados ao longo do desenvolvimento, as correções e o estado final. O registro completo, com \textit{commits} e evidências por item, está em \arq{docs/CORRECOES.md}.
+
+\section{Metodologia de auditoria}
+
+As auditorias seguiram o mesmo roteiro: ler o enunciado item a item; para cada requisito, localizar no código a implementação e na documentação a afirmação correspondente; conferir no ambiente, por comandos somente de leitura, se a afirmação era verdadeira; e classificar cada divergência por gravidade, de P0 (impede a entrega) a P3 (documentação desatualizada). Ações que alterassem o ambiente, como apagar arquivos, desativar serviços, trocar segredos ou restaurar a imagem-base, só foram executadas com autorização explícita do desenvolvedor, registrada no item correspondente. Cada correção foi validada no ambiente, e não apenas no código, antes de ser considerada concluída.
+
+\section{Problemas históricos}
+
+Antes das auditorias, o próprio desenvolvimento revelou problemas reais, registrados nas evidências e no histórico. O \autoref{qua:problemas-historicos} reúne os mais relevantes, todos resolvidos.
+
+\begin{quadro}[htbp]
+\caption{Problemas encontrados durante o desenvolvimento}\label{qua:problemas-historicos}
+\centering\scriptsize
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{4.0cm} X}
+\toprule
+\textbf{Problema} & \textbf{Causa e solução} \\
+\midrule
+Primeira consulta DNS falhava no Ubuntu após a migração para DHCP (04/12) & o resolvedor do sistema não encaminhava o domínio interno; definido o domínio de roteamento \texttt{\textasciitilde empresa.test} no perfil do NetworkManager \\
+Alteração de \texttt{MaxAuthTries} revertida indevidamente (13/12) & leitura do estado logo após recarregar uma unidade \texttt{Type=notify}; o auxiliar passou a aguardar a estabilização (\commit{7b12d52}) \\
+VM do laboratório encerrada logo após iniciar (13/12) & falha transitória ao ler uma \textit{guest property} durante o \textit{boot} era tratada como fatal; passou a ser tolerada (\commit{8e07a58}) \\
+Primeira inicialização da base v1.1.0 travava (13/12) & o serviço esperava o reinício do xrdp, ordenado depois dele; ordem corrigida na v1.2.0 (\commit{81cf149}) \\
+Métricas das VMs indisponíveis (13/12) & coleta configurada antes de a VM existir; passou a ser configurada no momento da consulta (\commit{8fa1590}) \\
+Agente não executava fora da sessão interativa (14/12) & tarefa agendada passou a usar \texttt{conhost --headless} (\commit{24694be}) \\
+Credenciais de teste presentes no histórico do Git & valores de exemplo de versões antigas; as credenciais foram trocadas, e o console e o FTP recusaram os valores antigos (401 e 530, NV-03) \\
+Auditoria dominada por leituras automáticas (14--15/12) & cerca de 2\,000 de 2\,316 eventos em 24~h eram \textit{polling}; repetições bem-sucedidas passaram a ser excluídas (\commit{67cb1b7}, \commit{40fc934}) \\
+Relógios 3~h 44~min atrasados após suspensão do \textit{host} (15/12) & \texttt{makestep 1.0 3} só corrige por salto no início; alterado para \texttt{makestep 1.0 -1} \\
+Imagem-base marcada como \textit{aborted} (15/12) & parada forçada do agente durante uma sessão de cliente do VirtualBox; normalizada com \textit{snapshot restore} \\
+\bottomrule
+\end{tabularx}
+\fonte{\arq{docs/CORRECOES.md}, evidências e histórico Git.}
+\end{quadro}
+
+\section{Auditoria interna de 13 de dezembro}
+
+A primeira auditoria completa, feita em 13 de dezembro, gerou 27 pendências (PEND-001 a PEND-027) e oito verificações no ambiente (NV-01 a NV-08). As pendências cobriam lacunas de implementação e de documentação: agente, sessões, HTTPS e evidências não versionados; laboratório sem máquina de estados persistida, reserva transacional, reconciliação e identidade dos clones; serviços e configurações fora de um contrato de operações; auditoria sem correlação; conta técnica com \textit{sudo} amplo; \textit{logs} sem filtros e paginação; telas sem confirmação, abas e indicação de dados desatualizados; experimento NTP sem carga; e documentação de engenharia incompleta. Elas foram tratadas em 53 \textit{commits} entre 13 e 14 de dezembro. As verificações NV confirmaram no ambiente a configuração real do BIND e do Kea (NV-02), a revogação de credenciais antigas (NV-03), a base com xrdp e primeira inicialização corrigida (NV-04), os privilégios efetivos da conta técnica (NV-05), a correspondência entre o código implantado e o repositório (NV-06), a regressão dos serviços da base (NV-07) e a autenticação do agente (NV-08).
+
+\section{Auditoria técnica final de 15 de dezembro}
+
+A segunda auditoria, de 15 de dezembro, usou numeração própria (A15-PEND-001 a 009) e encontrou nove pendências: nenhuma P0, uma P1, quatro P2 e quatro P3. Além delas, cinco requisitos foram classificados como inconclusivos, por falta de evidência suficiente (NV-A a NV-E). Os achados estão no \autoref{qua:a15}.
+
+\begin{quadro}[htbp]
+\caption{Pendências da auditoria técnica final de 15/12/2026}\label{qua:a15}
+\centering\scriptsize
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{2.0cm} c >{\raggedright\arraybackslash}X}
+\toprule
+\textbf{ID} & \textbf{Gravidade} & \textbf{Achado} \\
+\midrule
+A15-PEND-001 & P1 & o procedimento documentado de atualização usava uma opção que copiava o banco antigo do diretório do código sobre o banco de produção; o procedimento seguro usado na prática não estava versionado \\
+A15-PEND-002 & P2 & Apache e Samba escutavam em todas as interfaces, inclusive na rede administrativa; redirecionamentos NAT antigos \\
+A15-PEND-003 & P2 & o menu não tinha o item Servidores exigido pelo enunciado \\
+A15-PEND-004 & P2 & o executor do laboratório não tinha \textit{logs} operacionais consultáveis pelo painel \\
+A15-PEND-005 & P2 & clones apresentavam ao DHCP o mesmo identificador (DUID) herdado da base \\
+A15-PEND-006 & P3 & documentação desatualizada em relação às evidências (versões, situações, caminhos) \\
+A15-PEND-007 & P3 & documentação de segredos e da estratégia de sessão incompleta; cópias de segredos fora do lugar; \textit{token} do agente curto \\
+A15-PEND-008 & P3 & ausência da \textit{tag} de entrega e do registro do \textit{hash} \\
+A15-PEND-009 & P3 & preparação da demonstração: resíduo de teste no DNS, capacidade ocupada, ensaio \\
+\bottomrule
+\end{tabularx}
+\fonte{\arq{docs/CORRECOES.md}.}
+\end{quadro}
+
+\section{Correções finais}
+
+As nove pendências foram corrigidas e validadas no ambiente entre 15 e 16 de dezembro, cada uma com autorização do desenvolvedor para as ações que alteravam o ambiente.
+
+\textbf{A15-PEND-001: atualização sem substituir o banco.} Foram criados \arq{infra/atualizar-console.sh} e \arq{infra/console-n2-banco.sh}, descritos no \autoref{cap:implantacao}, e o \textit{script} de provisionamento passou a recusar a opção de migração quando o banco de produção existe. A correção foi verificada em cópia isolada (32 verificações, 0 falhas) e aplicada em produção, de \commit{f7494f6} para \commit{5e8c3d0}, com os mesmos 10 usuários e 12 instâncias e nenhum evento de auditoria perdido.
+
+\textbf{A15-PEND-002: isolamento dos serviços de rede.} O Apache passou a escutar só na rede interna, o Samba foi desativado (pacotes e compartilhamentos preservados) e os redirecionamentos NAT residuais foram removidos. A conferência a partir do \textit{host} mostrou apenas o SSH acessível pela rede administrativa.
+
+\textbf{A15-PEND-003: página Servidores.} Foram criados a rota \texttt{GET /api/servers} e a página correspondente, com dois testes automatizados, validadas com os três perfis.
+
+\textbf{A15-PEND-004: \textit{logs} do agente.} O agente 2.1.0 passou a gravar o \textit{log} operacional JSONL, consultável pela aba Logs do Laboratório, com dois testes automatizados e um ciclo real com VM descartável correlacionado à auditoria.
+
+\textbf{A15-PEND-005: identidade DHCP dos clones.} O diagnóstico, feito em um clone descartável, mostrou que a DUID gerada na base era reutilizada por todos os clones porque a personalização executava depois da rede. Foi criado o serviço \comando{lab-dhcp-identity}, executado antes da rede, e gerada a base v1.3.0, sem alterar o \textit{checksum} das versões anteriores. Dois clones da nova versão tiveram identidades distintas.
+
+\textbf{A15-PEND-006 e 007: documentação.} A documentação foi revista contra as evidências, e o documento de segredos passou a registrar caminhos, donos, modos e rotação reais, além da estratégia de sessão. Os riscos R2, R3 e R4 foram tratados (\autoref{cap:seguranca}). Também foram removidas cópias antigas do banco no diretório do administrador, com autorização.
+
+\textbf{A15-PEND-009: preparação da demonstração.} O registro DNS residual de testes foi removido pelo painel, a capacidade foi liberada, o roteiro de dez minutos foi refeito com tempos medidos em um ensaio técnico e foi criado o \textit{checklist} do dia (\autoref{ap:roteiro}).
+
+\textbf{A15-PEND-008: versão final.} Depois das demais, o \textit{commit} final \commit{0388f7b} foi implantado e validado, a \textit{tag} anotada \comando{entrega-final-n2} foi criada nesse \textit{commit} e publicada, e o \textit{hash} foi registrado em um \textit{commit} posterior, só de documentação (\autoref{cap:resultados}).
+
+\section{Verificações NV-A a NV-E}
+
+Os cinco itens inconclusivos foram verificados em 16 de dezembro de 2026 (\autoref{qua:nv}). Na mesma validação, três observações foram registradas: O1, a notificação de perda de comunicação com o console quando apenas o agente está indisponível, não corrigida; O2, a notificação de permissão insuficiente repetida a cada 5~s na Observabilidade do perfil leitor; e O3, senhas de teste salvas no Firefox do Ubuntu.
+
+\begin{quadro}[htbp]
+\caption{Resultado da validação final NV-A a NV-E}\label{qua:nv}
+\centering\scriptsize
+\begin{tabularx}{\textwidth}{c >{\raggedright\arraybackslash}p{3.8cm} >{\raggedright\arraybackslash}p{2.2cm} X}
+\toprule
+\textbf{ID} & \textbf{Requisito} & \textbf{Resultado} & \textbf{Evidência} \\
+\midrule
+NV-A & serviço exclusivo validado pelo professor & validado & captura da mensagem de 23/11/2026, anexada em 16/12 \\
+NV-B & parar o SSH pelo painel e recuperá-lo sem o SSH & validado & ciclo de 15/12 na mesma versão implantada \\
+NV-C & integridade do banco e coerência com o VirtualBox & validado & verificações de integridade; 18 instâncias excluídas e nenhuma VM \texttt{LAB-*}; nenhum segredo na auditoria \\
+NV-D & interface, estados, sessão, \textit{logout} e revogação & validado, com um item inconclusivo & 18 capturas por teclado; reação visual à expiração não observada \\
+NV-E & privilégio mínimo da conta técnica & validado & \textit{sudoers}, auxiliares e unidade iguais ao repositório; escrita só nos dados \\
+\bottomrule
+\end{tabularx}
+\fonte{\arq{docs/evidencias/validacao-final/README.md}.}
+\end{quadro}
+
+A observação O2 foi investigada e corrigida no mesmo dia. O bloco Operações recentes da Observabilidade consultava a cada 5~s uma rota restrita a administradores e operadores, e cada recusa gerava uma notificação e um evento \textit{negado}: foram 497 recusas em 40 minutos. Uma varredura das recusas registradas na auditoria desde 8 de dezembro, por perfil e rota, mostrou que era o único caso repetido. A correção (\commit{9d389e1}) deixou de montar o bloco para o leitor, fez qualquer consulta periódica parar no primeiro 403 e retirou a notificação de leituras automáticas. Implantada, a correção eliminou as recusas repetidas, conferido na auditoria.
+
+\section{Comparação antes e depois}
+
+O \autoref{qua:antes-depois} compara pontos críticos antes da primeira auditoria e na versão de entrega.
+
+\begin{quadro}[htbp]
+\caption{Situação antes e depois das auditorias}\label{qua:antes-depois}
+\centering\scriptsize
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3.0cm} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X}
+\toprule
+\textbf{Aspecto} & \textbf{Antes (até 12/12)} & \textbf{Versão de entrega (16/12)} \\
+\midrule
+Transporte & HTTP (Vite 5173 e API 3000) & HTTPS 3443 com CA interna; agente em HTTPS \\
+Execução & processo do usuário do administrador & unidade \textit{systemd} com conta técnica sem \textit{shell} e \textit{sudoers} mínimo \\
+Sessão & JWT sem registro no servidor & sessão revogável com expiração absoluta e por inatividade \\
+Banco & dentro do diretório do código & em \arq{/var/lib/console-n2}, preservado em atualizações \\
+Operações & execução direta & registro antes, idempotência, bloqueio, resultado desconhecido e reconciliação \\
+Auditoria & sem correlação, com \textit{polling} & correlação, diferenças, somente inserção, sem leituras repetidas \\
+Laboratório & estado em arquivo JSON & máquina de estados, reserva transacional, reconciliação, identidade própria, \textit{logs} \\
+Rede & Apache e Samba em todas as interfaces & serviços legados só na rede interna \\
+Versão & sem \textit{tag} & \textit{tag} \comando{entrega-final-n2} implantada e conferida \\
+\bottomrule
+\end{tabularx}
+\fonte{elaborado pelo autor a partir de \arq{docs/CORRECOES.md} e do histórico Git.}
+\end{quadro}
+
+\section{Lições aprendidas}
+
+Quatro lições do processo merecem registro. A primeira é que a documentação envelhece mais rápido que o código: a pendência mais grave da auditoria final não era um defeito do console, e sim um procedimento documentado que, se seguido, apagaria os dados de produção. A segunda é que o teste real revela o que o teste simulado não alcança: a leitura transitória do estado do SSH, a ordem de inicialização dos clones e a DUID herdada só apareceram no ambiente. A terceira é que observabilidade também gera ruído: as leituras automáticas encheram a auditoria e, no perfil leitor, geraram recusas repetidas, e as duas situações exigiram distinguir consultas do usuário de consultas automáticas. A quarta é que operações destrutivas exigem salvaguardas prévias: parar o SSH, atualizar o banco e trocar segredos só foram feitos com recuperação armada, \textit{backup} conferido e autorização explícita.

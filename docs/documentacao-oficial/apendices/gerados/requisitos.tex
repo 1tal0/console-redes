@@ -1,0 +1,68 @@
+% Gerado por scripts/md-para-tex.py a partir de docs/01-requisitos.md. Não editar à mão.
+
+Prioridade: \textbf{M} (obrigatório do enunciado), \textbf{D} (desejável).\par
+
+Situação (revisada em 15/\allowbreak{}12/\allowbreak{}2026, cruzando código, ambiente e evidências; CORRECOES.md traz o histórico):\par
+\begin{itemize}
+\item \textbf{Validado no ambiente:} há evidência real no Debian, no Ubuntu ou no host, com data.
+\item \textbf{Implementado:} código com teste automatizado ou inspeção; o requisito não exige demonstração real específica.
+\item \textbf{Parcial:} parte do critério tem evidência real e parte não.
+\item \textbf{Inconclusivo:} implementado, mas sem evidência suficiente para afirmar conformidade.
+\end{itemize}
+
+\section*{Funcionais}
+
+{\SingleSpacing\scriptsize
+\begin{longtable}{>{\raggedright\arraybackslash}p{0.78cm} >{\raggedright\arraybackslash}p{2.93cm} >{\raggedright\arraybackslash}p{1.12cm} >{\raggedright\arraybackslash}p{3.20cm} >{\raggedright\arraybackslash}p{2.14cm} >{\raggedright\arraybackslash}p{2.93cm}}
+\toprule \textbf{ID} & \textbf{Requisito (seção/\allowbreak{}página)} & \textbf{Prior.} & \textbf{Critério de aceitação} & \textbf{Situação} & \textbf{Evidência} \\ \midrule \endfirsthead
+\toprule \textbf{ID} & \textbf{Requisito (seção/\allowbreak{}página)} & \textbf{Prior.} & \textbf{Critério de aceitação} & \textbf{Situação} & \textbf{Evidência} \\ \midrule \endhead
+\bottomrule \endlastfoot
+RF-SES-01 & Login, perfil visível, logout e sessão expirada voltando ao login (4, p.2) & M & Logout invalida o token (401 depois); inatividade de 30 min e absoluta de 8 h & Validado no ambiente (12--15/\allowbreak{}12) & sessões isoladas; logout $\rightarrow$ 401 em servidores; estratégia de sessão \\
+RF-UI-01 & Atualização $\leq$ 5 s e ``desatualizado'' após 3 ciclos (4, p.2) & M & Aviso textual após 15 s sem resposta nas telas ao vivo & Implementado & \texttt{frontend/\allowbreak{}test/\allowbreak{}service-\allowbreak{}poll.\allowbreak{}test.\allowbreak{}mjs}; inspeção de \texttt{polling.\allowbreak{}js} \\
+RF-UI-02 & Confirmação com servidor, serviço e consequência (4, p.2) & M & Diálogo antes de iniciar/\allowbreak{}parar/\allowbreak{}reiniciar/\allowbreak{}configurar/\allowbreak{}ligar/\allowbreak{}desligar/\allowbreak{}excluir & Validado no ambiente (15/\allowbreak{}12) & diálogos, clientes NTP \\
+RF-UI-03 & Abas resumo, operações, configurações e logs por serviço (4, p.2) & M & Cinco serviços com as quatro abas & Implementado & inspeção de \texttt{Services\allowbreak{}View.\allowbreak{}jsx} \\
+RF-UI-04 & Menu com visão geral, \textbf{servidores}, serviços, auditoria e usuários; servidor selecionado visível (4, p.2) & M & Página \texttt{/\allowbreak{}servidores} para os três perfis, com dados reais & Validado no ambiente (15/\allowbreak{}12) & servidores \\
+RF-LOG-01 & Logs com filtros e paginação (4, p.2) & M & Período, prioridade, texto e cursor & Implementado & \texttt{operations.\allowbreak{}test.\allowbreak{}js} (NV-01) \\
+RF-SVC-01 & Estados ativo, inativo, falha e desconhecido, mais saúde (5, p.3) & M & \texttt{failed} $\rightarrow$ falha; sem resposta $\rightarrow$ desconhecido; teste de protocolo & Validado no ambiente (13/\allowbreak{}12) & T-BASE (saúde dos 5 serviços) \\
+RF-SVC-02 & Iniciar/\allowbreak{}parar/\allowbreak{}reiniciar com verificação posterior (5, p.3) & M & Sucesso só depois de o \texttt{systemctl show} confirmar & Validado no ambiente (13/\allowbreak{}12) & T-BASE (\texttt{operador1} reinicia o vsftpd) \\
+RF-FTP-01 & Upload/\allowbreak{}listagem/\allowbreak{}download por FTP, hash, publicação, limite de conexões, travessia (5.1, p.3) & M & T-BASE, passos 1--4 & Validado no ambiente (13/\allowbreak{}12) & T-BASE, \texttt{tbase.\allowbreak{}json}, \texttt{tbase\_\allowbreak{}cfg.\allowbreak{}json} \\
+RF-MAIL-01 & Postfix/\allowbreak{}Dovecot separados, fila, SMTP, IMAP, Enviados, nova sessão, caixas atribuídas (5.2, p.3) & M & T-BASE, passos 5--8 & Validado no ambiente (13--14/\allowbreak{}12) & T-BASE (passos 5--8 e restrição por caixa) \\
+RF-MAIL-02 & Configuração básica validada de cada componente: \texttt{message\_\allowbreak{}size\_\allowbreak{}limit} (Postfix) e \texttt{mail\_\allowbreak{}max\_\allowbreak{}userip\_\allowbreak{}connections} (Dovecot) (5.2, p.3) & M & Alteração na faixa aplicada e verificada; fora da faixa recusada; restauração & Validado no ambiente (15/\allowbreak{}12) & RF-MAIL-02/\allowbreak{}RF-SSH-02: recusas 400, aplicação 201 com \texttt{postconf}/\allowbreak{}\texttt{doveconf} conferidos, restauração e auditoria \\
+RF-SSH-01 & Chave, host verificado, MaxAuthTries validado, nova conexão (5.3, p.3) & M & A alteração confirma nova conexão; a falha reverte & Validado no ambiente (13/\allowbreak{}12) & T-BASE, \texttt{tbase\_\allowbreak{}cfg.\allowbreak{}json} (6 $\rightarrow$ 4 $\rightarrow$ 6, \texttt{new\allowbreak{}Connection\allowbreak{}Verified=\allowbreak{}True}) \\
+RF-SSH-02 & Parar e iniciar o SSH pelo painel, com recuperação independente do SSH (5.3, p.3; 6, p.4) & M & Parar $\rightarrow$ indisponível; iniciar pelo painel $\rightarrow$ \texttt{SSH-\allowbreak{}2.\allowbreak{}0} & Validado no ambiente (15/\allowbreak{}12) & RF-MAIL-02/\allowbreak{}RF-SSH-02: parar $\rightarrow$ inativo e porta 22 recusada, painel respondendo; iniciar $\rightarrow$ \texttt{SSH-\allowbreak{}2.\allowbreak{}0} e nova conexão aceita; recuperação local armada (não usada) \\
+RF-OPS-01 & Registro antes da execução, idempotência, concorrência, desconhecido, reconciliação (6, p.4) & M & Testes de \texttt{operations.\allowbreak{}test.\allowbreak{}js} & Implementado & \texttt{operations.\allowbreak{}test.\allowbreak{}js}, \texttt{config-\allowbreak{}recovery.\allowbreak{}test.\allowbreak{}js} \\
+RF-AUD-01 & Auditoria de todas as ações com correlação e diferenças (7.3, p.5) & M & \texttt{correlation\_\allowbreak{}id} e \texttt{diff\_\allowbreak{}json} em \texttt{audit\_\allowbreak{}events} & Validado no ambiente (13--15/\allowbreak{}12) & auditoria $\times$ log do agente, diálogos \\
+RF-DNS-01 & Zona direta/\allowbreak{}reversa, CRUD de registros, versões, restauração (8.1, p.6) & M & Evidências \texttt{prioridade-\allowbreak{}2/\allowbreak{}dns-\allowbreak{}*} & Validado no ambiente (04/\allowbreak{}12; reconferido em 13/\allowbreak{}12) & prioridade-2, NV-02 \\
+RF-DNS-02 & Cliente resolve pelo resolvedor normal; NXDOMAIN; sem resolvedor aberto (8.1, p.6) & M & NV-02 & Validado no ambiente (13/\allowbreak{}12; reconferido em 15/\allowbreak{}12) & NV-02; PEND-002 (getent, NXDOMAIN, REFUSED fora da ACL) \\
+RF-DHCP-01 & Sub-rede, faixa, concessões, reservas, restauração, renovação (8.2, p.6) & M & Evidências \texttt{prioridade-\allowbreak{}1}, \texttt{prioridade-\allowbreak{}2/\allowbreak{}dhcp-\allowbreak{}*} & Validado no ambiente (04--09/\allowbreak{}12; reconferido em 13/\allowbreak{}12) & prioridade-1, prioridade-2, NV-02 \\
+RF-VDI-01 & Catálogo versionado e $\geq$ 2 perfis compatíveis com o host (8.3, p.7) & M & \texttt{infra/\allowbreak{}base-\allowbreak{}image/\allowbreak{}catalogo.\allowbreak{}json} (v1.3.0, cadeia de checksums), capacidade & Validado no ambiente (15/\allowbreak{}12) & preparar-base, PEND-005 \\
+RF-VDI-02 & Criação automática, proprietário, estado, início, desligamento e exclusão (8.3, p.7) & M & T-VDI-01 & Validado no ambiente (14--15/\allowbreak{}12) & T-VDI-01, ciclo com VM descartável \\
+RF-VDI-03 & Identidade própria do clone: MAC, hostname, machine-id, chaves SSH, certificado xrdp, credencial, identidade DHCP (8.3.1 itens 3 e 6; 12.4) & M & Dois clones com todos os identificadores distintos e sem o MAC da base & Validado no ambiente (13--15/\allowbreak{}12), com limitação & base v1.1.0/\allowbreak{}v1.2.0, PEND-005. Limitação: a 1ª concessão DHCP registra o hostname \texttt{base-\allowbreak{}linux-\allowbreak{}v1} até a renovação ($\approx$ 5 min); a DUID já é própria \\
+RF-VDI-04 & Reserva transacional, cota por usuário, recusa/\allowbreak{}espera, idempotência (8.3.1 item 5) & M & T-VDI-02 & Validado no ambiente (13/\allowbreak{}12) & T-VDI-02/\allowbreak{}04; \texttt{lab.\allowbreak{}test.\allowbreak{}js} (concorrência) \\
+RF-VDI-05 & Prontidão antes de liberar dados de conexão (8.3.1 item 7) & M & Conexão só em ``Disponível'' com RDP aberto & Validado no ambiente (14/\allowbreak{}12) & T-VDI-01 (sessão RDP real) \\
+RF-VDI-06 & Estados mínimos, transições e reconciliação após reinício (8.3.1 item 8) & M & T-VDI-03 & Validado no ambiente (13/\allowbreak{}12) & T-VDI-03 \\
+RF-VDI-07 & Autorização por proprietário e perfil (8.3, p.7) & M & T-VDI-04 & Validado no ambiente (13/\allowbreak{}12) & T-VDI-02/\allowbreak{}04 \\
+RF-VDI-08 & Medições: prontidão, CPU/\allowbreak{}RAM/\allowbreak{}disco do host, perfis distintos, limites (8.3.1 item 10) & M & Tabela de medições com dois perfis & Validado no ambiente (14/\allowbreak{}12), com limitação & medições: micro 103 s e power 89 s, CPU e RAM do host e da VM. Limitações: disco registrado só como "sem variação perceptível"; o limite por memória do host não foi exercido \\
+RF-VDI-09 & Logs operacionais do executor do laboratório (8.5; 8.3.1 item 4) & M & Registros por operação, consultáveis no painel por \texttt{operationId} & Validado no ambiente (15/\allowbreak{}12) & PEND-004 \\
+RF-NTP-01 & Fontes e clientes, ações, versões, auditoria (8.4 item 6, p.9) & M & Fontes: \texttt{finalizacao/\allowbreak{}etapa-\allowbreak{}1/\allowbreak{}chrony-\allowbreak{}painel.\allowbreak{}json}; clientes (allow/\allowbreak{}deny $\rightarrow$ efeito no Ubuntu) & Validado no ambiente (04--15/\allowbreak{}12) & prioridade-2, ntp-clientes \\
+RF-NTP-02 & Experimento: hipótese, carga controlada, métricas, comparação e limites (8.5, p.10) & M & Cenários A--E & Validado no ambiente (13/\allowbreak{}12); H1 rejeitada em parte (RTT p95) & experimento, ntp-carga \\
+RF-NTP-03 & Escolha do serviço exclusivo registrada \textbf{e validada pelo professor} (8.4, p.9; 14 item 3) & M & Registro com validação do professor & Validado (aprovação de 23/\allowbreak{}11/\allowbreak{}2026, comprovante anexado em 16/\allowbreak{}12) & registro, captura \\
+\end{longtable}}
+
+\section*{Não funcionais}
+
+{\SingleSpacing\scriptsize
+\begin{longtable}{>{\raggedright\arraybackslash}p{0.78cm} >{\raggedright\arraybackslash}p{2.91cm} >{\raggedright\arraybackslash}p{1.12cm} >{\raggedright\arraybackslash}p{2.64cm} >{\raggedright\arraybackslash}p{2.14cm} >{\raggedright\arraybackslash}p{3.51cm}}
+\toprule \textbf{ID} & \textbf{Requisito} & \textbf{Prior.} & \textbf{Critério} & \textbf{Situação} & \textbf{Evidência} \\ \midrule \endfirsthead
+\toprule \textbf{ID} & \textbf{Requisito} & \textbf{Prior.} & \textbf{Critério} & \textbf{Situação} & \textbf{Evidência} \\ \midrule \endhead
+\bottomrule \endlastfoot
+RNF-SEG-01 & HTTPS no painel e na comunicação com o agente (7.1) & M & TLS $\geq$ 1.2, CA interna, fixação do certificado do agente & Validado no ambiente (13/\allowbreak{}12) & NV-08, HTTPS \\
+RNF-SEG-02 & Senhas com bcrypt, limite de tentativas, expiração (7.1) & M & 10 tentativas/\allowbreak{}15 min por origem & Implementado & estratégia de sessão \\
+RNF-SEG-03 & Conta técnica de privilégio mínimo (6, 7.1) & M & \texttt{console-\allowbreak{}n2} sem shell, sudoers mínimo & Validado no ambiente (13/\allowbreak{}12; reconferido em 15/\allowbreak{}12) & NV-05; \texttt{sudo -\allowbreak{}l -\allowbreak{}U console-\allowbreak{}n2} em segredos \\
+RNF-SEG-04 & Listas permitidas, argumentos separados, sem shell (7.2) & M & \texttt{execFile} e auxiliares com JSON por stdin & Implementado & inspeção; testes \texttt{test\_\allowbreak{}ntp\_\allowbreak{}helper.\allowbreak{}py}, \texttt{lab-\allowbreak{}logs.\allowbreak{}test.\allowbreak{}js} (entradas inválidas $\rightarrow$ 400) \\
+RNF-SEG-05 & Segredos fora do Git, do frontend e dos logs; armazenamento documentado (7.1, 9.3, 10) & M & Caminhos, donos e modos reais; nenhuma cópia fora do lugar & Validado no ambiente (15/\allowbreak{}12) & segredos (R2 e R3 resolvidos) \\
+RNF-SEG-06 & Fluxos legados sem TLS isolados na rede \texttt{lab}; rede administrativa restrita (7.1; obs. p.5) & M & 80/\allowbreak{}139/\allowbreak{}445 inacessíveis pela host-only & Validado no ambiente (15/\allowbreak{}12) & PEND-002 \\
+RNF-OPS-01 & Reprodução a partir de clone limpo (9.4, 9.5) & M & Clone limpo, dependências, migrações, build e testes & Validado (13/\allowbreak{}12); a instalação dos serviços no Debian segue manual e documentada & reprodução limpa \\
+RNF-OPS-02 & Atualização, backup e reversão sem perda de dados (9.5) & M & Banco preservado; reversão só do código; restauração explícita & Validado no ambiente (15/\allowbreak{}12) & PEND-001, produção \\
+RNF-DISP-01 & Falta de comunicação $\neq$ serviço parado (5) & M & Estado ``desconhecido'' e aviso de dados desatualizados & Implementado & \texttt{service\allowbreak{}Control\allowbreak{}Service.\allowbreak{}safe\allowbreak{}Status}; página Servidores e Laboratório \\
+\end{longtable}}

@@ -1,0 +1,65 @@
+% Gerado por scripts/md-para-tex.py a partir de docs/02-casos-de-uso.md. Não editar à mão.
+
+\section*{UC-DNS-01 --- Criar ou alterar registro interno}
+\begin{itemize}
+\item \textbf{Ator:} administrador. \textbf{Precondições:} sessão HTTPS válida; BIND ativo; auxiliar \texttt{console-\allowbreak{}redes-\allowbreak{}dns} instalado.
+\item \textbf{Fluxo principal:} (1) abre DNS; (2) informa nome, tipo e valor; (3) confirma com servidor e consequência; (4) a API valida nome/\allowbreak{}tipo/\allowbreak{}valor/\allowbreak{}duplicidade; (5) o auxiliar faz backup, incrementa o serial, valida com \texttt{named-\allowbreak{}checkzone}/\allowbreak{}\texttt{named-\allowbreak{}checkconf} e recarrega; (6) o painel mostra a nova versão e o resultado da consulta.
+\item \textbf{Falha:} valor inválido $\rightarrow$ 400 e a versão válida permanece; falha de recarga $\rightarrow$ restauração automática; timeout $\rightarrow$ resultado desconhecido e bloqueio até a reconciliação.
+\item \textbf{Resultado:} \texttt{dig} no Ubuntu retorna o valor aplicado; evento de auditoria com correlação e diferença.
+\end{itemize}
+
+\section*{UC-DHCP-01 --- Criar reserva e obter endereço}
+\begin{itemize}
+\item \textbf{Ator:} administrador; cliente Ubuntu. \textbf{Precondições:} Kea apenas em enp0s8; Ubuntu em DHCP (NetworkManager).
+\item \textbf{Fluxo:} cria reserva MAC$\rightarrow$IP fora da faixa dinâmica $\rightarrow$ validação (\texttt{kea-\allowbreak{}dhcp4 -\allowbreak{}t}), backup e reinício $\rightarrow$ Ubuntu renova (\texttt{nmcli con up enp0s3}) $\rightarrow$ concessão aparece no painel com origem ``reserva''.
+\item \textbf{Falha:} IP de infraestrutura, MAC/\allowbreak{}IP duplicado $\rightarrow$ recusado sem alterar a configuração. Excluir reserva não revoga a concessão ativa (ela expira ou é renovada).
+\item \textbf{Resultado:} cliente com IP reservado, DNS 192.168.100.10 entregue pelo DHCP.
+\end{itemize}
+
+\section*{UC-VDI-01 --- Solicitar e usar um desktop}
+\begin{itemize}
+\item \textbf{Ator:} operador com \texttt{lab.\allowbreak{}read/\allowbreak{}provision/\allowbreak{}power/\allowbreak{}delete}. \textbf{Precondições:} base com snapshot do catálogo (\texttt{v1.\allowbreak{}3.\allowbreak{}0} em 15/\allowbreak{}12/\allowbreak{}2026); agente disponível; cota e capacidade livres.
+\item \textbf{Fluxo:} escolhe perfil e validade $\rightarrow$ API reserva CPU/\allowbreak{}RAM em transação e registra a tarefa (\texttt{requestId}) $\rightarrow$ agente clona do snapshot, aplica CPU/\allowbreak{}RAM/\allowbreak{}MAC e identidade, inicia headless $\rightarrow$ backend obtém o IP (Kea) e testa RDP 3389 $\rightarrow$ estado \textbf{Disponível} $\rightarrow$ usuário obtém dados de conexão e acessa pelo Ubuntu.
+\item \textbf{Falha:} cota/\allowbreak{}capacidade $\rightarrow$ 409 com motivo; memória do host insuficiente $\rightarrow$ espera até 15 min e falha com liberação; timeout $\rightarrow$ resultado desconhecido e reconciliação pelo \texttt{operationId} antes de repetir; falha confirmada $\rightarrow$ remove só o clone desta operação e libera a reserva.
+\item \textbf{Resultado:} VM com UUID, proprietário, hostname e credencial próprios; transições e auditoria registradas.
+\end{itemize}
+
+\section*{UC-VDI-02 --- Excluir desktop}
+\begin{itemize}
+\item \textbf{Ator:} proprietário ou administrador. \textbf{Fluxo:} confirma $\rightarrow$ estado ``em exclusão'' $\rightarrow$ agente confere marcador, proprietário e UUID $\rightarrow$ \texttt{unregistervm -\allowbreak{}-\allowbreak{}delete} $\rightarrow$ ``excluída'', reservas liberadas.
+\item \textbf{Falha:} UUID/\allowbreak{}proprietário divergentes $\rightarrow$ 409 no agente; outro usuário $\rightarrow$ 403 no backend.
+\end{itemize}
+
+\section*{UC-NTP-01 --- Simular indisponibilidade da fonte e recuperar}
+\begin{itemize}
+\item \textbf{Ator:} administrador ou operador com \texttt{ntp.\allowbreak{}simulate\_\allowbreak{}offline}/\allowbreak{}\texttt{ntp.\allowbreak{}recover\_\allowbreak{}online}.
+\item \textbf{Fluxo:} coleta de referência $\rightarrow$ ``Simular indisponibilidade'' (\texttt{chronyc offline}) $\rightarrow$ acompanha desvio/\allowbreak{}stratum $\rightarrow$ ``Recuperar sincronização'' (\texttt{online} + \texttt{burst}) $\rightarrow$ mede o tempo até nova referência $\rightarrow$ exporta CSV.
+\item \textbf{Falha:} Chrony não confirma (sem ``200 OK'') $\rightarrow$ falha registrada; nenhuma alteração de arquivo.
+\item \textbf{Resultado:} desvio do Debian e do Ubuntu registrados por fase; auditoria das ações.
+\end{itemize}
+
+\section*{UC-NTP-02 --- Autorizar clientes NTP}
+\begin{itemize}
+\item \textbf{Ator:} administrador. \textbf{Fluxo:} adiciona \texttt{allow 192.\allowbreak{}168.\allowbreak{}100.\allowbreak{}0/\allowbreak{}24} (ou \texttt{/\allowbreak{}32}) $\rightarrow$ validação \texttt{chronyd -\allowbreak{}p}, backup, reinício $\rightarrow$ Ubuntu sincroniza; removendo, o Ubuntu perde a fonte (efeito observável).
+\item \textbf{Falha:} sub-rede fora de 192.168.100.0/\allowbreak{}24 $\rightarrow$ 400.
+\end{itemize}
+
+\section*{UC-AUD-01 --- Consultar a trilha}
+\begin{itemize}
+\item \textbf{Ator:} administrador (global) ou operador (próprias ações). Leitor $\rightarrow$ 403.
+\item \textbf{Fluxo:} filtra por módulo, resultado, usuário, período ou \texttt{correlationId}.
+\item \textbf{Resultado:} eventos imutáveis pelo painel (gatilhos \texttt{audit\_\allowbreak{}no\_\allowbreak{}update/\allowbreak{}audit\_\allowbreak{}no\_\allowbreak{}delete}).
+\end{itemize}
+
+\section*{UC-REC-01 --- Recuperar o SSH parado}
+\begin{itemize}
+\item \textbf{Ator:} administrador. \textbf{Precondição:} o console não depende do SSH (controle local via sudo restrito).
+\item \textbf{Fluxo:} Gestão de Serviços $\rightarrow$ OpenSSH $\rightarrow$ Iniciar $\rightarrow$ verificação \texttt{systemctl show} $\rightarrow$ banner \texttt{SSH-\allowbreak{}2.\allowbreak{}0} na aba Resumo.
+\item \textbf{Contingência:} console da VM no VirtualBox (documentado em recuperação).
+\item \textbf{Situação:} executado no ambiente em 15/\allowbreak{}12/\allowbreak{}2026: parar $\rightarrow$ inativo, porta 22 recusada, painel respondendo; iniciar $\rightarrow$ \texttt{SSH-\allowbreak{}2.\allowbreak{}0} (evidência).
+\end{itemize}
+
+\section*{UC-REC-02 --- Retomar após queda do agente ou do backend}
+\begin{itemize}
+\item \textbf{Fluxo:} tarefas \texttt{running} viram \texttt{unknown} no reinício; quando o agente volta, a reconciliação consulta a VM pelo \texttt{operationId} e retoma da etapa correta, sem clonar de novo (T-VDI-03).
+\end{itemize}

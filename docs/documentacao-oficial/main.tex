@@ -1,0 +1,100 @@
+% Documentação acadêmica e técnica oficial do Console N2
+% Compilação: latexmk (ver README.md e scripts/compilar.*)
+\PassOptionsToPackage{hyphens}{url}
+\documentclass[
+  12pt,
+  openany,
+  oneside,
+  a4paper,
+  chapter=TITLE,
+  section=TITLE,
+  english,
+  brazil
+]{abntex2}
+
+\input{configuracoes/preambulo}
+\input{configuracoes/metadados}
+\input{configuracoes/comandos}
+\input{configuracoes/estilos}
+
+\begin{document}
+\selectlanguage{brazil}
+\frenchspacing
+
+% ---------------- Elementos pré-textuais ----------------
+\pretextual
+\input{pre-textuais/capa}
+\input{pre-textuais/folha-de-rosto}
+\input{pre-textuais/resumo}
+\input{pre-textuais/abstract}
+\input{pre-textuais/listas}
+
+% ---------------- Elementos textuais ----------------
+\textual
+
+\part{Contextualização e evolução do projeto}
+\include{capitulos/01-introducao}
+\include{capitulos/02-fundamentacao-teorica}
+\include{capitulos/03-metodologia}
+\include{capitulos/04-evolucao-projeto}
+
+\part{Especificação e arquitetura}
+\include{capitulos/05-requisitos}
+\include{capitulos/06-infraestrutura}
+\include{capitulos/07-arquitetura}
+\include{capitulos/08-modelagem-dados}
+
+\part{Implementação dos serviços e incrementos}
+\include{capitulos/09-servicos-base}
+\include{capitulos/10-observabilidade}
+\include{capitulos/11-dns}
+\include{capitulos/12-dhcp}
+\include{capitulos/13-laboratorio-virtual}
+\include{capitulos/14-ntp}
+
+\part{Segurança, interface e operação}
+\include{capitulos/15-seguranca}
+\include{capitulos/16-interface}
+\include{capitulos/17-implantacao}
+\include{capitulos/18-operacao}
+
+\part{Validação, experimentos e resultados}
+\include{capitulos/19-testes}
+\include{capitulos/20-experimentos}
+\include{capitulos/21-auditoria-correcoes}
+\include{capitulos/22-resultados}
+\include{capitulos/23-limitacoes}
+\include{capitulos/24-conclusao}
+
+% ---------------- Elementos pós-textuais ----------------
+\postextual
+\bibliography{referencias}
+
+\begin{apendicesenv}
+\partapendices
+\include{apendices/A-requisitos}
+\include{apendices/B-rastreabilidade}
+\include{apendices/C-casos-de-uso}
+\include{apendices/D-api}
+\include{apendices/E-dicionario-dados}
+\include{apendices/F-rbac}
+\include{apendices/G-configuracoes}
+\include{apendices/H-comandos-instalacao}
+\include{apendices/I-casos-de-teste}
+\include{apendices/J-resultados-experimentais}
+\include{apendices/K-adr}
+\include{apendices/L-historico}
+\include{apendices/M-roteiro-demonstracao}
+\include{apendices/N-checklist}
+\include{apendices/O-inventario-evidencias}
+\include{apendices/P-recuperacao}
+\end{apendicesenv}
+
+\begin{anexosenv}
+\partanexos
+\include{anexos/A-avaliacao-n11}
+\include{anexos/B-avaliacao-n12}
+\include{anexos/C-aprovacao-servico-exclusivo}
+\end{anexosenv}
+
+\end{document}

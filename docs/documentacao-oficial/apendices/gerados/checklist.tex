@@ -1,0 +1,37 @@
+% Gerado por scripts/md-para-tex.py a partir de docs/demonstracao.md (seção do checklist). Não editar à mão.
+\section*{Checklist operacional do dia}
+\textbf{Na véspera ou antes}\par
+\begin{itemize}
+\item [ ] Ensaio \textbf{com cronômetro e fala}, seguindo a tabela acima; anotar o tempo de cada bloco. O ensaio técnico de 15/\allowbreak{}12 mediu só as operações do sistema.
+\item [ ] Tag \texttt{entrega-\allowbreak{}final-\allowbreak{}n2} criada e implantada (\texttt{sudo bash infra/\allowbreak{}atualizar-\allowbreak{}console.\allowbreak{}sh}), com \texttt{VERSAO} igual ao hash.
+\end{itemize}
+
+\textbf{H $-$ 60 min}\par
+\begin{itemize}
+\item [ ] Ligar o host e as VMs \textbf{sem suspender} o host depois disso.
+\item [ ] Debian: \texttt{systemctl is-\allowbreak{}active console-\allowbreak{}n2 named kea-\allowbreak{}dhcp4-\allowbreak{}server chrony apache2 vsftpd postfix dovecot ssh} (todos \texttt{active}).
+\item [ ] Debian e Ubuntu: \texttt{chronyc tracking} (Ubuntu com \texttt{\textasciicircum{}* 192.\allowbreak{}168.\allowbreak{}100.\allowbreak{}10}; diferença do host em milissegundos).
+\item [ ] Host: \texttt{(Get-\allowbreak{}Scheduled\allowbreak{}Task Console\allowbreak{}N2-\allowbreak{}vdi-\allowbreak{}agent).\allowbreak{}State} = \texttt{Running}; painel $\rightarrow$ Servidores: agente disponível.
+\item [ ] Laboratório: capacidade \textbf{0/\allowbreak{}2}; excluir pelo painel qualquer instância remanescente de ensaio.
+\item [ ] Host: \texttt{VBox\allowbreak{}Manage showvminfo BASE-\allowbreak{}LINUX-\allowbreak{}v1 -\allowbreak{}-\allowbreak{}machinereadable \textbar{} Select-\allowbreak{}String VMState} = \texttt{poweroff} (se \texttt{aborted}, ver Contingências).
+\end{itemize}
+
+\textbf{H $-$ 45 min: instância de contingência}\par
+\begin{itemize}
+\item [ ] Admin $\rightarrow$ Laboratório $\rightarrow$ Solicitar desktop: proprietário \textbf{operador1}, perfil \textbf{micro}, validade \textbf{480 min} (o máximo implementado; criada em H $-$ 45, cobre até cerca de 7 h depois da apresentação).
+\item [ ] Aguardar \textbf{Disponível} ($\approx$ 2--3 min) e anotar o nome \texttt{LAB-\allowbreak{}OPERADOR1-\allowbreak{}\ldots{}}.
+\item [ ] Testar uma vez: Dados de conexão $\rightarrow$ \texttt{xfreerdp3} no Ubuntu $\rightarrow$ login $\rightarrow$ sair do RDP.
+\end{itemize}
+
+\textbf{H $-$ 15 min}\par
+\begin{itemize}
+\item [ ] Ubuntu: Firefox no painel (admin), terminal aberto, \texttt{xfreerdp3} disponível.
+\item [ ] \texttt{dig demo.\allowbreak{}empresa.\allowbreak{}test @192.\allowbreak{}168.\allowbreak{}100.\allowbreak{}10} $\rightarrow$ NXDOMAIN (sem resíduo de ensaio).
+\item [ ] Laboratório: capacidade \textbf{1/\allowbreak{}2} (só a contingência); a vaga para a VM ao vivo está livre.
+\item [ ] Anotar a URL do repositório, a tag e \texttt{git rev-\allowbreak{}parse entrega-\allowbreak{}final-\allowbreak{}n2}.
+\end{itemize}
+
+\textbf{Depois da apresentação}\par
+\begin{itemize}
+\item [ ] Excluir pelo painel a VM criada ao vivo e a contingência (ou deixar a validade removê-las, com aviso prévio).
+\end{itemize}

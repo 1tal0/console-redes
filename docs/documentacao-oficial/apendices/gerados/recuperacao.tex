@@ -1,0 +1,21 @@
+% Gerado por scripts/md-para-tex.py a partir de docs/recuperacao.md. Não editar à mão.
+
+{\SingleSpacing\scriptsize
+\begin{longtable}{>{\raggedright\arraybackslash}p{2.65cm} >{\raggedright\arraybackslash}p{5.99cm} >{\raggedright\arraybackslash}p{5.21cm}}
+\toprule \textbf{Situação} & \textbf{Como o sistema se recupera} & \textbf{Ação humana} \\ \midrule \endfirsthead
+\toprule \textbf{Situação} & \textbf{Como o sistema se recupera} & \textbf{Ação humana} \\ \midrule \endhead
+\bottomrule \endlastfoot
+SSH parado & Painel $\rightarrow$ Gestão de Serviços $\rightarrow$ OpenSSH $\rightarrow$ Iniciar (controle local, não usa SSH). Saúde mostra \texttt{SSH-\allowbreak{}2.\allowbreak{}0} quando volta. & Nenhuma \\
+Configuração inválida (vsftpd/\allowbreak{}Postfix/\allowbreak{}Dovecot/\allowbreak{}SSH/\allowbreak{}DNS/\allowbreak{}DHCP/\allowbreak{}NTP) & Validação antes de aplicar; falha de recarga restaura o arquivo anterior; SSH testa nova conexão e reverte & Ver mensagem e histórico de versões \\
+Configuração aplicada, mas indesejada & Histórico $\rightarrow$ Restaurar versão (backup em \texttt{/\allowbreak{}var/\allowbreak{}backups/\allowbreak{}console-\allowbreak{}redes}) & Confirmar \\
+Timeout em operação & Estado ``resultado desconhecido''; repetição bloqueada; botão \textbf{Reconciliar} consulta o estado real & Reconciliar antes de repetir \\
+Backend reinicia durante operação & \texttt{operations}/\allowbreak{}\texttt{lab\_\allowbreak{}tasks} em execução viram \texttt{unknown}; laboratório reconcilia sozinho pelo \texttt{operationId} & Nenhuma (serviços: reconciliar) \\
+Agente cai & Painel: ``Agente indisponível desde\ldots{}''; tarefas aguardam; instâncias não são dadas como paradas & Tarefa agendada reinicia o agente (1 min); senão \texttt{Start-\allowbreak{}Scheduled\allowbreak{}Task Console\allowbreak{}N2-\allowbreak{}vdi-\allowbreak{}agent} \\
+Provisionamento falha & Remove só o clone da própria operação, libera reserva, estado ``falha'' com motivo & Excluir o registro (opcional) \\
+VM \texttt{LAB-\allowbreak{}*} sem registro & Auditoria ``VM do laboratório sem registro detectada''; mantida & Conferir proprietário/\allowbreak{}UUID e excluir manualmente com \texttt{VBox\allowbreak{}Manage unregistervm \textless{}nome\textgreater{} -\allowbreak{}-\allowbreak{}delete} \\
+Console inacessível & --- & Console da VM Debian (VirtualBox): \texttt{systemctl status console-\allowbreak{}n2}, \texttt{journalctl -\allowbreak{}u console-\allowbreak{}n2 -\allowbreak{}n 100} \\
+Perda de acesso ao painel (senha) & --- & Console da VM: \texttt{sudo -\allowbreak{}u console-\allowbreak{}n2 bash /\allowbreak{}opt/\allowbreak{}console-\allowbreak{}n2/\allowbreak{}backend/\allowbreak{}scripts/\allowbreak{}account rotate \textless{}usuario\textgreater{}} \\
+Banco corrompido & --- & \texttt{systemctl stop console-\allowbreak{}n2}; restaurar o backup (ver implantação) \\
+\end{longtable}}
+
+Contingência final: o console de cada VM no VirtualBox (teclado/\allowbreak{}tela local) permite operar os serviços manualmente; não é usado como mecanismo normal do painel.\par

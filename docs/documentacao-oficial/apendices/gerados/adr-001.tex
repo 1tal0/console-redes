@@ -1,0 +1,31 @@
+% Gerado por scripts/md-para-tex.py a partir de docs/adr/ADR-001-comunicacao-remota.md. Não editar à mão.
+
+\textbf{Status:} aceito (13/\allowbreak{}12/\allowbreak{}2026).\par
+
+\section*{Contexto}
+O console precisa operar serviços do Debian e VMs no host físico, com autorização no backend e no executor, sem comandos livres e sem perder o controle quando o SSH estiver parado (seções 6 e 7).\par
+
+\section*{Alternativas}
+\begin{enumerate}
+\item Backend executa tudo por SSH no Debian e no host.
+\item Backend local no Debian + auxiliares root com contrato JSON por stdin via sudoers restrito; agente HTTPS no host para o VirtualBox.
+\item Mensageria externa (RabbitMQ) e workers dedicados.
+\end{enumerate}
+
+\section*{Escolha}
+Alternativa 2.\par
+
+\section*{Justificativa}
+\begin{itemize}
+\item Parar o SSH não remove o canal de controle (requisito da seção 6, p.4).
+\item O sudoers lista comandos exatos; cada auxiliar valida a entrada e executa validadores dos próprios serviços.
+\item O VirtualBox pertence ao usuário do host; um agente com operações fechadas, TLS, token e origem restrita é menor e mais auditável que dar SSH ao host.
+\item A fila em SQLite (\texttt{operations}, \texttt{lab\_\allowbreak{}tasks}) atende idempotência e reconciliação sem novo produto (o enunciado dispensa microserviços/\allowbreak{}mensageria).
+\end{itemize}
+
+\section*{Consequências}
+\begin{itemize}
+\item Backend e auxiliares compartilham a VM: a separação é por processo, conta e contrato.
+\item O agente depende da sessão do usuário dono das VMs (tarefa agendada no logon) --- limitação documentada.
+\item O módulo SSH continua usando SSH com verificação da chave de host apenas para as operações remotas predefinidas.
+\end{itemize}

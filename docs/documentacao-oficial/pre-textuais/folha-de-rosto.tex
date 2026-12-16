@@ -1,0 +1,23 @@
+% Folha de rosto conforme o manual do IFCE (3. ed., 2020): autor e título centralizados, em maiúsculas,
+% com três linhas em branco entre eles; natureza com recuo de 8 cm e espaçamento simples; local e ano.
+% Não há folha de aprovação: trata-se de documentação de projeto de disciplina, sem banca.
+\begin{folhaderosto}
+  \centering
+  \OnehalfSpacing
+  {\bfseries\MakeUppercase{\imprimirautor}\par}
+  \vspace*{3\baselineskip}
+  {\bfseries\MakeUppercase{\imprimirtitulo}\par}
+  \vspace*{2\baselineskip}
+  \noindent\hfill
+  \begin{minipage}{\dimexpr\textwidth-8cm\relax}
+    \SingleSpacing
+    \setlength{\leftskip}{0pt}\setlength{\rightskip}{0pt}%
+    \setlength{\parfillskip}{0pt plus 1fil}\setlength{\parindent}{0pt}%
+    \imprimirpreambulo\par
+    \vspace{\baselineskip}
+    Professor: \ifceprofessor.\par
+  \end{minipage}
+  \vfill
+  {\bfseries\MakeUppercase{\imprimirlocal}\par}
+  {\bfseries\imprimirdata\par}
+\end{folhaderosto}

@@ -1,0 +1,20 @@
+% Implantação física (infra/console-n2.service; docs/09-implementacao.md; inspeção 16/12/2026).
+\begin{tikzpicture}[font=\scriptsize,
+  maq/.style={draw, rounded corners=4pt, align=left, inner sep=5pt, fill=black!4, text width=#1},
+  maq/.default=4.6cm]
+  \node[maq=3.4cm] (u) at (0,0) {\textbf{Ubuntu 26.04 LTS}\\Firefox\\\texttt{https://console.}\\\texttt{empresa.test:3443}};
+  \node[maq=6.2cm] (d) at (7.0,0) {\textbf{Debian 13} --- \texttt{console-n2.service}\\
+    \texttt{User=console-n2} (sem \textit{shell})\\
+    \texttt{/usr/bin/node /opt/console-n2/backend/src/index.js}\\
+    código: \texttt{/opt/console-n2} (root, 0755)\\
+    dados: \texttt{/var/lib/console-n2/database.sqlite}\\
+    segredos: \texttt{/etc/console-n2/\{backend.env, tls/, ssh/\}}\\
+    auxiliares: \texttt{/usr/local/sbin/console-redes-*}\\
+    \textit{sudoers}: \texttt{/etc/sudoers.d/console-n2}};
+  \node[maq=6.2cm] (w) at (7.0,-3.9) {\textbf{Windows 11} --- tarefa \texttt{ConsoleN2-vdi-agent}\\
+    \texttt{node \%LOCALAPPDATA\%\textbackslash ConsoleN2\textbackslash}\\\texttt{agent-runtime\textbackslash server.js}\\
+    segredos: \texttt{pki-private\textbackslash agent.env}\\
+    VirtualBox: \texttt{BASE-LINUX-v1@v1.3.0} $\rightarrow$ \texttt{LAB-*}};
+  \draw[seta] (u.east) -- node[rotulo, above=2pt] {HTTPS 3443} (d.west |- u.east);
+  \draw[seta] (d) -- node[rotulo, right] {HTTPS 4443 (\textit{host-only})} (w);
+\end{tikzpicture}

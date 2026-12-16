@@ -1,0 +1,41 @@
+% Máquina de estados (backend/src/services/labStateMachine.js, TRANSITIONS). O estado "resultado desconhecido"
+% pode ir a qualquer outro após a reconciliação; suas setas estão resumidas na nota.
+\begin{tikzpicture}[font=\scriptsize, >={Stealth[length=2mm]},
+  st/.style={draw, rounded corners=6pt, minimum width=2.2cm, minimum height=7mm, align=center, fill=white},
+  fim/.style={st, fill=black!8}]
+  \node[st] (req) at (0,0) {solicitada};
+  \node[st] (cre) at (3.2,0) {em criação};
+  \node[st] (sta) at (6.4,0) {iniciando};
+  \node[st] (ava) at (9.6,0) {disponível};
+  \node[st] (sto) at (8.0,-2.2) {desligada};
+  \node[st] (del) at (4.8,-2.2) {em exclusão};
+  \node[fim] (fal) at (1.6,-2.2) {falha};
+  \node[fim] (dlt) at (3.2,-4.2) {excluída};
+  \node[st, dashed] (unk) at (8.0,-4.2) {resultado\\desconhecido};
+
+  \draw[->] (req) -- (cre);
+  \draw[->] (cre) -- (sta);
+  \draw[->] (sta) -- (ava);
+  \draw[->] (ava) to[bend right=25] (sta);
+  \draw[->] (sta) -- (sto);
+  \draw[->] (ava) -- (sto);
+  \draw[->] (sto) to[bend left=20] (sta);
+  \draw[->] (sto) -- (del);
+  \draw[->] (ava) .. controls (9.6,-1.4) and (6.5,-1.6) .. (del);
+  \draw[->] (sta) -- (del);
+  \draw[->] (cre) -- (del);
+  \draw[->] (req) -- (fal);
+  \draw[->] (cre) -- (fal);
+  \draw[->] (sta) .. controls (5.4,-0.9) and (2.6,-1.2) .. (fal);
+  \draw[->] (fal) -- (del);
+  \draw[->] (fal) -- (dlt);
+  \draw[->] (del) -- (dlt);
+  \draw[->] (del) -- (fal);
+  \draw[->] (req) .. controls (0,-3.6) .. (dlt);
+  \draw[->, dashed] (del) -- (unk);
+  \draw[->, dashed] (sto) -- (unk);
+  \draw[->, dashed] (ava.south east) .. controls (10.4,-3.0) .. (unk.east);
+\end{tikzpicture}
+
+\vspace{3pt}
+{\scriptsize\SingleSpacing Setas tracejadas: entrada em \textit{resultado desconhecido}, possível a partir de solicitada, em criação, iniciando, disponível, desligada e em exclusão (nem todas desenhadas). Após a reconciliação, \textit{resultado desconhecido} pode seguir para qualquer estado, exceto ele mesmo. Transições fora da tabela são recusadas com 409.\par}

@@ -1,0 +1,140 @@
+\chapter{Experimentos e análise de desempenho}\label{cap:experimentos}
+
+Este capítulo reúne as medições quantitativas do projeto. Todas foram feitas no ambiente real, e os gráficos e tabelas foram gerados por \textit{script} (\arq{scripts/gerar-graficos.py}) diretamente dos arquivos de evidência versionados, sem transcrição manual de valores. Nenhum valor foi estimado; quando uma grandeza não foi medida, isso é dito.
+
+\section{Metodologia experimental}
+
+Os experimentos seguiram o mesmo procedimento: definir antes a hipótese ou a pergunta, os cenários e as métricas; registrar a versão do código, a data e as condições do \textit{host}; executar cada cenário a partir de um estado conhecido; coletar os dados brutos em arquivos; e comparar os resultados com os critérios definidos, inclusive quando não são atingidos. O ambiente é o descrito no \autoref{cap:infraestrutura}: um único computador físico com Windows~11, em que o Debian (servidor), o Ubuntu (cliente) e os clones executam como VMs do VirtualBox. Essa condição tem uma consequência metodológica importante: cliente, servidor e hipervisor disputam a mesma CPU, de modo que tempos de ida e volta incluem o efeito do escalonamento do hipervisor, e não apenas o do serviço medido. Cada cenário teve uma única execução, o que impede estimar a variabilidade entre execuções.
+
+\section{Experimentos de rede}
+
+As medições de rede disponíveis vêm das etapas N1. Na N1.1, o \comando{ping} do Ubuntu ao Debian registrou três respostas, sem perda, com RTT entre 1,120~ms e 1,754~ms e média de 1,529~ms, valores lidos na captura de tela do relatório (\autoref{fig:n11-ubuntu}). Na N1.2, as duas capturas de pacotes analisadas no \autoref{cap:evolucao} quantificam o tráfego de cada protocolo nos testes (\autoref{tab:pcap-estatisticas}). Esses números caracterizam o enlace virtual da rede interna como de baixa latência, da ordem de um milissegundo, o que é relevante para interpretar o RTT das consultas NTP, discutido a seguir. Não foram feitos experimentos de vazão do enlace, que não fazem parte dos requisitos.
+
+\section{Experimento do laboratório virtual}\label{sec:exp-lab}
+
+O enunciado pede medir o tempo até a prontidão, CPU, memória e disco do \textit{host}, repetir com perfis distintos e explicar os limites observados \cite[seção 8.3.1, item 10]{ifce2026enunciadon2}. A grandeza principal é o tempo entre a solicitação e a instância \textit{disponível}, isto é, com a porta RDP respondendo, registrado pelo próprio console no campo \texttt{ready\_seconds}. As medições de 14 de dezembro de 2026, com a base v1.2.0, o \textit{backend} \commit{7b12d52} e o agente \commit{8fa1590}, estão na \autoref{tab:lab-medicoes} e na \autoref{fig:lab-prontidao}.
+
+\begin{table}[htbp]
+\caption{Medições de provisionamento por perfil}\label{tab:lab-medicoes}
+\centering\scriptsize
+\resizebox{\textwidth}{!}{\begin{tabular}{lcccccc}
+\toprule
+\textbf{Perfil} & \textbf{Pronto em} & \textbf{Clonagem} & \textbf{CPU do \textit{host}} & \textbf{RAM livre do \textit{host}} & \textbf{VM medida} & \textbf{Processo VirtualBox} \\
+ & (s) & (s) & pico / média (\%) & antes / depois (MiB) & CPU / RAM usada & (MiB) \\
+\midrule
+micro (1/1024) & 103 & $\approx$ 23 & 58,8 / 47,4 & 2656 / 2357 & 19\% / 185 MiB & 683 \\
+power (2/2048) & 89 & $\approx$ 22 & 63,2 / 43,5 & 3174 / 2538 & 15\% / 205 MiB & 744 \\
+\bottomrule
+\end{tabular}}
+\fonte{\arq{docs/evidencias/laboratorio/medicoes.md} e \arq{T-VDI-01/}, 14/12/2026.}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=.95\textwidth]{figuras/experimentos/lab-prontidao.pdf}
+\caption{Tempo até a prontidão por perfil, com as fases registradas}\label{fig:lab-prontidao}
+\fonte{elaborado pelo autor a partir de \arq{docs/evidencias/laboratorio/medicoes.md}. No perfil power, a inicialização não foi registrada separadamente; o trecho cinza é a diferença entre o total medido e as fases registradas.}
+\end{figure}
+
+O resultado mais visível é que o perfil power, com o dobro de vCPUs e de memória, ficou pronto em menos tempo que o micro (89~s contra 103~s). A diferença está quase toda na primeira inicialização até o RDP (54~s contra 69~s); a clonagem levou praticamente o mesmo tempo nos dois perfis, o que é coerente com uma operação limitada pelo disco e não pela VM. A explicação plausível é que a primeira inicialização gera chaves SSH, certificado do xrdp e outros identificadores, tarefas de CPU que se beneficiam do segundo núcleo; essa explicação não foi verificada por instrumentação separada. A memória livre do \textit{host} caiu cerca de 300~MiB com o micro e 640~MiB com o power, enquanto a VM usava menos de 210~MiB internamente, o que mostra a diferença entre recurso atribuído e consumo medido: o processo do VirtualBox ocupa memória além do que o convidado reporta.
+
+Três limites ficaram claros. Primeiro, com cerca de 2,5~GiB livres e margem de 512~MiB, o \textit{host} comporta uma instância power por vez com folga pequena; o limite global de 2 VMs e 3072~MiB recusou uma segunda instância antes que a memória física se esgotasse, de modo que o caminho de espera por memória não foi exercido no ambiente real (apenas no teste automatizado). Segundo, o disco foi registrado apenas como sem variação perceptível (125,55~GB livres), e a estimativa de tamanho por clone permanece inconsistente nas fontes, como discutido no \autoref{cap:laboratorio}. Terceiro, no ensaio técnico de 15 de dezembro, com a base v1.3.0, a instância micro ficou pronta em cerca de 133~s, ou 169~s com outra clonagem em andamento, tempos maiores que os de 14 de dezembro; não houve repetição suficiente para atribuir a diferença à nova versão da base ou às condições do \textit{host}.
+
+\section{Experimento NTP}
+
+\subsection{Hipótese, cenários e métricas}
+
+A hipótese H1 está enunciada no \autoref{cap:ntp}. Os cinco cenários foram executados no mesmo cliente, o Ubuntu, contra o Chrony do Debian, em 13 de dezembro de 2026 (\autoref{qua:ntp-cenarios}). A carga foi gerada por \arq{tests/carga/ntp-carga.py}, que envia consultas NTPv4 em modo cliente a taxa fixa e registra, para cada consulta, se houve resposta, o RTT e o \textit{offset}. O desvio do relógio do Ubuntu foi coletado a cada segundo com \texttt{chronyc -c tracking}. No Debian, a telemetria do painel foi lida a cada cerca de 2~s, e os contadores por cliente vieram de \texttt{chronyc clients}. As ações de indisponibilidade e recuperação dos cenários C e D foram feitas pela API do console, aos 30~s e aos 90~s.
+
+\begin{quadro}[htbp]
+\caption{Cenários do experimento NTP}\label{qua:ntp-cenarios}
+\centering\scriptsize
+\begin{tabularx}{\textwidth}{c >{\raggedright\arraybackslash}p{2.2cm} >{\raggedright\arraybackslash}p{3.6cm} >{\raggedright\arraybackslash}p{2.8cm} X}
+\toprule
+\textbf{Cenário} & \textbf{Carga} & \textbf{Fonte externa do Debian} & \textbf{\texttt{local stratum 10}} & \textbf{Duração e horário (UTC)} \\
+\midrule
+A & 0 & disponível & ativa & 120~s, 16:36 \\
+B & 50 consultas/s & disponível & ativa & 120~s, 16:38 \\
+C & 50 consultas/s & \textit{offline} por cerca de 60~s pelo painel & ativa & 150~s, 16:40 \\
+D & 50 consultas/s & \textit{offline} por cerca de 60~s pelo painel & removida temporariamente & 150~s, 19:01 \\
+E & 200 consultas/s & disponível & ativa & 120~s, 16:43 \\
+\bottomrule
+\end{tabularx}
+\fonte{\arq{docs/ntp/experimento.md} e \arq{docs/evidencias/ntp-carga/}.}
+\end{quadro}
+
+No cenário D, a linha \texttt{local stratum 10} foi removida temporariamente do Debian, com cópia de segurança e conferência do SHA-256 ao reinstalar o original. O reinício do Chrony zerou os contadores, de modo que os contadores de D foram medidos separadamente dos demais.
+
+\subsection{Resultados}
+
+A \autoref{tab:ntp-resultados} apresenta as estatísticas recalculadas dos arquivos brutos. Os valores de p95 diferem dos registrados no repositório em até 0,03~ms, porque o \textit{script} desta documentação interpola os percentis linearmente; as conclusões não mudam. A \autoref{fig:ntp-rtt} mostra a distribuição acumulada do RTT; a \autoref{fig:ntp-desvio}, o desvio do relógio do Ubuntu ao longo de cada cenário; e a \autoref{fig:ntp-fontes}, o número de fontes externas \textit{online} no Debian durante os cenários C e D.
+
+\begin{table}[htbp]
+\caption{Resultados do experimento NTP recalculados dos dados brutos}\label{tab:ntp-resultados}
+\centering\scriptsize
+\input{tabelas/ntp-estatisticas}
+\fonte{elaborado pelo autor com \arq{scripts/gerar-graficos.py} sobre \arq{docs/evidencias/ntp-carga/resultados-ntp/} (13/12/2026). Desvio máx.: maior desvio absoluto do relógio do Ubuntu.}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=.9\textwidth]{figuras/experimentos/ntp-rtt-cdf.pdf}
+\caption{Distribuição acumulada do RTT das consultas NTP por cenário}\label{fig:ntp-rtt}
+\fonte{elaborado pelo autor a partir de \arq{carga.csv} dos cenários B a E.}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=.9\textwidth]{figuras/experimentos/ntp-desvio-cliente.pdf}
+\caption{Desvio do relógio do Ubuntu durante os cenários; faixas: fonte externa \textit{offline}}\label{fig:ntp-desvio}
+\fonte{elaborado pelo autor a partir de \arq{cliente.csv} e \arq{telemetria-*.json}. Linhas tracejadas: limite de $\pm$1~ms da hipótese.}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=.9\textwidth]{figuras/experimentos/ntp-servidor-fontes.pdf}
+\caption{Fontes externas \textit{online} no Debian durante a indisponibilidade simulada}\label{fig:ntp-fontes}
+\fonte{elaborado pelo autor a partir de \arq{telemetria-C-offline-carga-50.json} e \arq{telemetria-D-offline-sem-local-carga-50.json}.}
+\end{figure}
+
+Nos quatro cenários com carga, todas as consultas foram respondidas: 6\,000, 7\,500, 7\,500 e 24\,000. No servidor, \texttt{chronyc clients} registrou 37\,659 consultas e nenhum descarte para o Ubuntu após A, B, C e E, das quais 37\,500 foram geradas pela carga; a ausência de uma leitura inicial impede atribuir com certeza as 159 restantes. Em D, a diferença entre as leituras foi de 7\,503 consultas, também sem descarte. O tempo de recuperação, medido do registro da ação \comando{recover_online} até a primeira telemetria com fonte externa selecionada, foi de 0,9~s em C e 0,8~s em D; as quatro fontes voltaram a \textit{online} após 7,3~s e 7,6~s, respectivamente. O Ubuntu manteve o Debian como fonte, com \textit{leap} Normal, em todos os cenários.
+
+\subsection{Comparação entre cenários}
+
+\textbf{A e B (efeito da carga).} O maior desvio foi de 0,21~ms sem carga e de 0,14~ms com 50 consultas/s. A carga não degradou a sincronização do cliente; a diferença está dentro da variação natural das medições.
+
+\textbf{B e C (indisponibilidade sob carga).} O maior desvio subiu para 0,55~ms, ainda abaixo de 1~ms. Durante cerca de 57~s sem fontes externas, o Debian manteve \textit{stratum} 2, sem fonte selecionada, e continuou respondendo a todas as consultas. O relógio do Debian continuou correndo com a frequência estimada anteriormente, o que explica a pequena deriva observada no cliente.
+
+\textbf{C e D (contingência \texttt{local stratum 10}).} O comportamento observado foi praticamente o mesmo com e sem a diretiva: em C, não houve evidência de acionamento da referência local durante a interrupção, e em D o maior desvio foi de 0,14~ms. Com interrupções de cerca de 60~s, o Chrony do Debian não chegou a abandonar a última referência válida; a contingência só seria exercida em interrupções mais longas, que não foram testadas. Em D, o RMS do Ubuntu já estava em 8,0~ms na primeira amostra, antes da interrupção, efeito do reinício do Chrony do Debian feito para remover a diretiva.
+
+\textbf{B e E (limite de taxa).} Com 200 consultas/s, quatro vezes a carga de B, não houve perda nem descarte, e o maior desvio foi de 0,41~ms. O RTT p95 em E (7,4~ms) foi menor que em B (17,9~ms), resultado contraintuitivo que reforça a interpretação de que o RTT medido é dominado por variações do ambiente virtual, e não pela carga sobre o Chrony.
+
+\subsection{Conclusão sobre H1}
+
+A \autoref{tab:h1} compara os resultados com os quatro critérios da hipótese.
+
+\begin{table}[htbp]
+\caption{Avaliação da hipótese H1}\label{tab:h1}
+\centering\footnotesize
+\begin{tabular}{lll}
+\toprule
+\textbf{Critério de H1} & \textbf{Obtido} & \textbf{Atende} \\
+\midrule
+Desvio absoluto do cliente $<$ 1~ms & $\leq$ 0,55~ms em todos os cenários & sim \\
+Respostas $\geq$ 99\% & 100\% em B a E & sim \\
+RTT p95 $<$ 5~ms & 7,4 a 17,9~ms & \textbf{não} \\
+Nova fonte externa em $<$ 30~s após recuperar & 0,8 a 0,9~s (quatro fontes em cerca de 8~s) & sim \\
+\bottomrule
+\end{tabular}
+\fonte{\autoref{tab:ntp-resultados} e \arq{docs/ntp/experimento.md}.}
+\end{table}
+
+\textbf{H1 foi rejeitada}, porque exigia os quatro critérios e o RTT p95 superou 5~ms em todos os cenários com carga. O resultado é informativo: o serviço cumpriu as funções que importam para o uso (manter o cliente com desvio sub-milissegundo, responder a todas as consultas e recuperar rapidamente), mas o limite de RTT, escolhido sem uma medição prévia do ambiente virtual, mostrou-se otimista para um cenário em que cliente, servidor e hipervisor compartilham a mesma CPU. O p50 ficou entre 3,3 e 5,5~ms, e os máximos por cenário foram de 30,7~ms a 428,6~ms.
+
+\section{Gráficos}
+
+Os gráficos deste capítulo são gerados pelo \textit{script} \arq{scripts/gerar-graficos.py}, que lê apenas os arquivos de evidência do repositório e grava os PDFs em \arq{figuras/experimentos/} e a tabela em \arq{tabelas/ntp-estatisticas.tex}. Assim, qualquer pessoa com o repositório pode regenerá-los e conferir os números. Foram escolhidos a distribuição acumulada para o RTT, por mostrar a cauda da distribuição, onde está o descumprimento de H1; séries temporais para o desvio, por mostrar o efeito da indisponibilidade no tempo; e barras empilhadas para a prontidão, por separar as fases do provisionamento.
+
+\section{Análise de resultados}
+
+Os experimentos sustentam três conclusões. A primeira é que o servidor de tempo do Debian atende a rede do laboratório com folga: 200 consultas por segundo de um único cliente, muito acima da carga esperada de 40 estações, foram respondidas integralmente, e uma indisponibilidade de um minuto da fonte externa não afetou a sincronização do cliente de forma relevante. A segunda é que o laboratório entrega um desktop pronto em cerca de um minuto e meio a dois minutos, tempo compatível com o roteiro da demonstração, que prevê iniciar o provisionamento no começo da apresentação. A terceira é metodológica: medições de tempo de ida e volta em um único \textit{host} virtualizado refletem o ambiente tanto quanto o serviço, e uma conclusão sobre o desempenho do Chrony isoladamente exigiria instrumentação separada do cliente, do hipervisor e do servidor, além de repetições. Essas limitações estão consolidadas no \autoref{cap:limitacoes}.

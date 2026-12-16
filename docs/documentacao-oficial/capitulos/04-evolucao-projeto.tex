@@ -1,0 +1,297 @@
+\chapter{Evolução histórica do projeto}\label{cap:evolucao}
+
+O Console N2 não surgiu com a arquitetura descrita nos capítulos seguintes. Ele é a terceira etapa de um mesmo ambiente, iniciado na avaliação N1.1 com um servidor \textit{web} e ampliado na N1.2 com FTP, correio e SSH. Este capítulo reconstrói essa evolução a partir dos relatórios e fichas entregues nas avaliações N1, que são a única fonte para o período anterior ao Git, e do histórico do repositório, que cobre a etapa N2 a partir de 30 de outubro de 2026. As capturas de tela reproduzidas aqui são as originais desses documentos.
+
+\section{Linha do tempo}
+
+A \autoref{fig:linha-tempo} resume os marcos comprovados. Não foram incluídas datas intermediárias sem registro: entre a N1.2 e o início da N2 não há \textit{commits} nem documentos datados do autor, e o desenvolvimento do console começou no repositório em 30 de outubro.
+
+\begin{figure}[htbp]
+\centering
+\input{diagramas/fontes/linha-do-tempo}
+\caption{Linha do tempo dos marcos comprovados do projeto}\label{fig:linha-tempo}
+\fonte{elaborado pelo autor a partir dos documentos das avaliações N1 e do histórico Git.}
+\end{figure}
+
+\section{N1.1: infraestrutura inicial}
+
+A avaliação N1.1 ocorreu em 10 de setembro de 2026 e verificou, em sala, a montagem do ambiente com duas máquinas virtuais \cite{ifce2026avaliacaon11}. O servidor Debian~13 recebeu o endereço estático 192.168.100.10/24 na interface \texttt{enp0s8}, e o cliente Ubuntu, 192.168.100.20/24 na interface \texttt{enp0s3}, ambos na rede interna do VirtualBox. O Apache foi instalado no Debian e publicou uma página própria, intitulada \textit{Status do Servidor -- Debian Linux}.
+
+O roteiro do professor previa oito testes, reproduzidos no \autoref{qua:testes-n11} com o resultado registrado no relatório do aluno \cite{queiroz2026relatorion11}. Os oito foram registrados como aprovados. O relatório apresenta ainda uma pontuação de 10,0 em 10,0 calculada pelo próprio aluno a partir da tabela de critérios do roteiro; trata-se da apuração constante do relatório, e não de nota oficial lançada pelo professor, que não consta das fontes disponíveis.
+
+\begin{quadro}[htbp]
+\caption{Testes da avaliação N1.1 (10/09/2026)}\label{qua:testes-n11}
+\centering\footnotesize
+\begin{tabularx}{\textwidth}{c >{\raggedright\arraybackslash}p{3.6cm} >{\raggedright\arraybackslash}p{4.4cm} X c}
+\toprule
+\textbf{N.} & \textbf{Teste} & \textbf{Comando} & \textbf{Resultado esperado} & \textbf{Registro} \\
+\midrule
+1 & IP do servidor Debian & \texttt{ip -br addr} & 192.168.100.10/24 & OK \\
+2 & IP do cliente Ubuntu & \texttt{ip -br addr} & 192.168.100.20/24 & OK \\
+3 & Comunicação cliente--servidor & \texttt{ping -c 3 192.168.100.10} & resposta ICMP, 0\% de perda & OK \\
+4 & Apache em execução & \texttt{systemctl status apache2} & \textit{active (running)} & OK \\
+5 & Escuta na porta HTTP & \texttt{ss -lntp | grep ':80'} & TCP 80 em LISTEN & OK \\
+6 & HTTP local & \texttt{curl http://localhost/} & HTML da página & OK \\
+7 & HTTP pela rede interna & \texttt{curl http://192.168.100.10/} & HTML da página & OK \\
+8 & Navegador do cliente & Firefox em \comando{http://192.168.100.10/} & página do aluno & OK \\
+\bottomrule
+\end{tabularx}
+\fonte{roteiro da N1.1 \cite{ifce2026avaliacaon11} e relatório do aluno \cite{queiroz2026relatorion11}.}
+\end{quadro}
+
+A \autoref{fig:n11-debian} mostra o terminal do Debian com os testes 1, 4, 5 e 6. A saída de \comando{ip -br addr} lista a interface \texttt{enp0s3} com o endereço 10.0.2.15/24 da NAT do VirtualBox e a \texttt{enp0s8} com 192.168.100.10/24 da rede interna; o \comando{systemctl status apache2} mostra a unidade \textit{active (running)} há mais de uma hora, com os processos \comando{/usr/sbin/apache2}; o \comando{ss -lntp} confirma a porta 80 em LISTEN; e o \comando{curl} local retorna o HTML da página.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=.92\textwidth]{figuras/historico/n1-1/n11-debian-testes.png}
+\caption{N1.1 -- testes no servidor Debian (IP, Apache, porta 80 e HTTP local)}\label{fig:n11-debian}
+\fonte{\citeonline[figura 1]{queiroz2026relatorion11}.}
+\end{figure}
+
+A \autoref{fig:n11-ubuntu} mostra o cliente Ubuntu com os testes 2, 3 e 7: o endereço 192.168.100.20/24 em \texttt{enp0s3}, três respostas ICMP com 0\% de perda e tempo médio de aproximadamente 1,5~ms, e a requisição HTTP remota retornando o mesmo HTML. A \autoref{fig:n11-portal} mostra o teste 8, a página aberta no Firefox, que apresentava os serviços configurados naquele momento: Apache com PHP~8.4 na porta 80, Postfix na 25, Dovecot na 143 e vsftpd em modo passivo na 21. Embora a N1.1 avaliasse apenas o servidor \textit{web}, o painel já anunciava os serviços que seriam exigidos na N1.2.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=.92\textwidth]{figuras/historico/n1-1/n11-ubuntu-testes.png}
+\caption{N1.1 -- testes no cliente Ubuntu (IP, ICMP e HTTP remoto)}\label{fig:n11-ubuntu}
+\fonte{\citeonline[figura 2]{queiroz2026relatorion11}.}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=.92\textwidth]{figuras/historico/n1-1/n11-portal-firefox.png}
+\caption{N1.1 -- primeira interface \textit{web} do servidor no Firefox do cliente}\label{fig:n11-portal}
+\fonte{\citeonline[figura 3]{queiroz2026relatorion11}.}
+\end{figure}
+
+\section{N1.2: ampliação dos serviços}
+
+A N1.2 acrescentou ao servidor quatro serviços: vsftpd para transferência de arquivos, Postfix para envio de correio, Dovecot para leitura por IMAP e OpenSSH com autenticação por chave. O roteiro do professor organizou a avaliação em blocos pontuados: base e operação, FTP e integração com o \textit{site}, correio e histórico no servidor, SSH e configuração remota, e verificação de serviços e observabilidade \cite{ifce2026avaliacaon12}. O material da disciplina sobre o servidor integrado orientou a configuração \cite{ifce2026servidorintegrado}, e o aluno registrou a arquitetura do ambiente em um documento próprio, de 18 de setembro \cite{queiroz2026arquiteturan1}. Ele também preparou um \textit{checklist} de demonstração com nove itens \cite{queiroz2026checklistn12} e duas versões da ficha de documentação e diagnóstico: a primeira, com capturas de 21 de setembro \cite{queiroz2026fichan12}, e a segunda, com capturas de 30 de setembro \cite{queiroz2026fichav2}. As fichas foram redigidas em português europeu; neste documento os termos foram padronizados para o português brasileiro sem alterar o conteúdo técnico.
+
+Naquele momento não havia servidor DNS. A resolução dos nomes \comando{site.empresa.test} e \comando{mail.empresa.test} era feita por uma entrada manual em \arq{/etc/hosts} no cliente, apontando os dois nomes para 192.168.100.10. A \autoref{fig:n12-getent} mostra o comando \comando{getent hosts site.empresa.test} resolvendo por esse arquivo. Esse mecanismo foi substituído na N2 pelo BIND~9: em 15 de dezembro, o \arq{/etc/hosts} do Ubuntu já não tinha entradas ativas de \texttt{empresa.test}, e a resolução passou a vir do DNS entregue pelo DHCP (\autoref{cap:dns}).
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=.9\textwidth]{figuras/historico/n1-2/bloco1-ubuntu-getent-curl.png}
+\caption{N1.2 -- resolução de \texttt{site.empresa.test} por \texttt{/etc/hosts} e HTTP pelo nome}\label{fig:n12-getent}
+\fonte{\citeonline[bloco 1]{queiroz2026fichav2}.}
+\end{figure}
+
+No servidor, os cinco serviços estavam habilitados e ativos, e o \comando{ss -lntp} mostrava as portas 80, 21, 25, 143 e 22 em escuta (\autoref{fig:n12-sockets}). A mesma captura registra também o Samba (portas 139 e 445) e o CUPS (631), instalados antes do projeto. Esse detalhe histórico explica uma correção feita em 15 de dezembro: o Samba, que escutava em todas as interfaces e não era usado pelo console, foi desativado com autorização do desenvolvedor (\autoref{cap:auditoria}).
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=.9\textwidth]{figuras/historico/n1-2/bloco1-debian-sockets.png}
+\caption{N1.2 -- \textit{sockets} em escuta no Debian (30/09/2026)}\label{fig:n12-sockets}
+\fonte{\citeonline[bloco 1]{queiroz2026fichav2}.}
+\end{figure}
+
+\section{Integração FTP e HTTP}\label{sec:evolucao-ftp-http}
+
+O ponto central da N1.2 foi integrar o FTP ao \textit{site} sem cópia manual. O diretório \arq{/srv/portal/arquivos} foi configurado como destino do usuário \texttt{ftpuser}, confinado por \textit{chroot}, e publicado pelo Apache em \comando{http://site.empresa.test/arquivos/}. O diretório pertence ao grupo \texttt{portal}, tem o bit SGID e uma máscara que faz os arquivos novos nascerem com permissão 640. O usuário do Apache, \texttt{www-data}, pertence ao grupo \texttt{portal}: pode ler os arquivos, mas não pode escrever no diretório. O vsftpd operava em modo passivo, com a faixa de portas de dados 30000--30010.
+
+A \autoref{fig:n12-ftp} registra o teste completo da Ficha~v2. No Ubuntu, o arquivo \texttt{teste\_n1.txt} foi enviado por FTP passivo, baixado de volta por FTP e também por HTTP; o \comando{sha256sum} das três cópias produziu o mesmo valor (\texttt{7c884b5f974\ldots}). A \autoref{fig:n12-permissoes} mostra, no Debian, o arquivo com dono \texttt{ftpuser}, grupo \texttt{portal} e permissão 640, e os testes \comando{sudo -u www-data test -r} (código 0, leitura permitida) e \comando{test -w} no diretório (código 1, escrita negada).
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=.9\textwidth]{figuras/historico/n1-2/bloco2-ftp-upload-hashes.png}
+\caption{N1.2 -- envio por FTP passivo, download por FTP e HTTP e comparação SHA-256}\label{fig:n12-ftp}
+\fonte{\citeonline[bloco 2]{queiroz2026fichav2}.}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=.9\textwidth]{figuras/historico/n1-2/bloco2-permissoes-www-data.png}
+\caption{N1.2 -- dono, grupo, permissão 640 e testes de leitura e escrita do \texttt{www-data}}\label{fig:n12-permissoes}
+\fonte{\citeonline[bloco 2]{queiroz2026fichav2}.}
+\end{figure}
+
+A igualdade dos resumos SHA-256 comprova a integridade porque a função produz um resumo de 256 bits que muda de forma imprevisível com qualquer alteração do conteúdo; encontrar dois arquivos diferentes com o mesmo resumo é computacionalmente inviável na prática. Assim, três resumos iguais indicam que o arquivo enviado, o recuperado por FTP e o servido pelo Apache são o mesmo conteúdo, e que a publicação ocorreu pelo próprio sistema de arquivos, sem cópia manual. Esse mesmo critério foi mantido no módulo FTP do console (\autoref{cap:servicos}).
+
+\section{Correio eletrônico na N1.2}
+
+O correio foi configurado com duas contas locais do Linux, \texttt{aluno} e \texttt{suporte}, com caixas em formato Maildir. O teste usou o Mozilla Thunderbird no Ubuntu: a conta \comando{aluno@empresa.test} enviou a mensagem \textit{Avaliacao t37} para \comando{suporte@empresa.test}, que a recebeu e respondeu (\autoref{fig:n12-thunderbird}). A pasta Enviados foi conferida sob a conta IMAP, e não em Pastas Locais, o que indica que a cópia ficou no servidor.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=.9\textwidth]{figuras/historico/n1-2/bloco3-thunderbird-resposta.png}
+\caption{N1.2 -- resposta recebida no Thunderbird, com as pastas IMAP das duas contas}\label{fig:n12-thunderbird}
+\fonte{\citeonline[bloco 3]{queiroz2026fichav2}.}
+\end{figure}
+
+No servidor, a \autoref{fig:n12-doveadm} mostra as consultas que comprovam a entrega física: \comando{doveadm mailbox list} lista as pastas de cada usuário; \comando{doveadm search} localiza a mensagem pelo assunto; \comando{doveadm fetch} exibe cabeçalhos e corpo gravados no Maildir de \texttt{suporte}, incluindo o cabeçalho \texttt{Received} do Postfix; e \comando{postqueue -p} informa que a fila está vazia. A interface usada na N1.2 era um cliente de correio completo, o Thunderbird. Na N2, o console passou a oferecer um cliente próprio, restrito às caixas atribuídas a cada usuário do painel, que envia por SMTP, lê por IMAP e grava a cópia de Enviados por IMAP (\autoref{cap:servicos}).
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=.9\textwidth]{figuras/historico/n1-2/bloco3-doveadm-fila.png}
+\caption{N1.2 -- mensagens localizadas no Maildir com \texttt{doveadm} e fila do Postfix vazia}\label{fig:n12-doveadm}
+\fonte{\citeonline[bloco 3]{queiroz2026fichav2}.}
+\end{figure}
+
+\section{Administração remota na N1.2}
+
+O acesso remoto foi configurado com a chave \comando{id_ed25519_redes_n1} para o usuário \texttt{administrador}, com o arquivo \arq{/etc/ssh/sshd_config.d/00-n1.conf}. A \autoref{fig:n12-ssh} mostra a conexão a partir do Ubuntu com \comando{PreferredAuthentications=publickey}, sem pedido de senha, seguida de uma alteração reversível: o nome original foi guardado em uma variável, o \textit{hostname} foi trocado para \comando{servidor-teste} com \comando{hostnamectl}, conferido em \arq{/etc/hostname} e restaurado para \texttt{Debian-Server} sem derrubar a sessão. Esse procedimento foi depois incorporado ao módulo SSH do console como operação predefinida e reversível.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=.9\textwidth]{figuras/historico/n1-2/bloco4-ssh-hostname.png}
+\caption{N1.2 -- SSH por chave e alteração reversível do \textit{hostname}}\label{fig:n12-ssh}
+\fonte{\citeonline[bloco 4]{queiroz2026fichav2}.}
+\end{figure}
+
+\section{Diagnóstico histórico de falhas}
+
+As fichas da N1.2 documentam duas falhas simuladas e diagnosticadas. Elas ilustram três classes de falha que o console precisaria distinguir mais tarde: falha de conectividade (o \textit{host} não responde), falha de serviço (o \textit{host} responde, mas o processo não escuta na porta) e falha de autorização no sistema de arquivos (o serviço responde, mas não consegue ler o recurso).
+
+\subsection{Caso 1: interrupção do FTP}
+
+O vsftpd foi parado intencionalmente com \comando{systemctl stop vsftpd} (\autoref{fig:n12-falha1}). No Ubuntu, a tentativa de envio por FTP falhou com \textit{Failed to connect to 192.168.100.10 port 21} (\textit{connection refused}), enquanto o \textit{site} HTTP continuou servindo os arquivos já publicados. O diagnóstico usou \comando{systemctl status vsftpd} e \comando{ss -lntp}, que mostraram a unidade inativa e a ausência de escuta na porta 21. A restauração foi \comando{systemctl start vsftpd}, após a qual o envio voltou a funcionar. Trata-se de uma falha de serviço: o \textit{host} estava acessível, e o HTTP continuava a responder.
+
+\begin{figure}[htbp]
+\centering
+\begin{minipage}{.49\textwidth}\centering
+\includegraphics[width=\textwidth]{figuras/historico/n1-2/falha1-ftp-connection-refused.png}\\[2pt]
+{\footnotesize (a) envio recusado no cliente}
+\end{minipage}\hfill
+\begin{minipage}{.49\textwidth}\centering
+\includegraphics[width=\textwidth]{figuras/historico/n1-2/falha1-vsftpd-parado-reiniciado.png}\\[2pt]
+{\footnotesize (b) parada e reinício do vsftpd}
+\end{minipage}
+\caption{N1.2 -- caso 1: interrupção do FTP e restauração}\label{fig:n12-falha1}
+\fonte{\citeonline[falha 1]{queiroz2026fichan12}.}
+\end{figure}
+
+\subsection{Caso 2: restrição de permissões}
+
+O arquivo \texttt{relatorio.pdf} teve a permissão alterada para 600, retirando a leitura do grupo \texttt{portal}. Ao acessá-lo pelo navegador, o Apache respondeu \textit{403 Forbidden} (\autoref{fig:n12-falha2}). O diagnóstico usou \comando{ls -l} e \comando{sudo -u www-data test -r}, que retornou código diferente de zero, mostrando que o processo do Apache não podia ler o arquivo. A correção foi \comando{chmod 640}, após a qual o \textit{download} voltou a funcionar. É uma falha de autorização no sistema de arquivos: o serviço estava ativo e respondia, e o código 403, e não uma falha de conexão, apontava para a causa.
+
+\begin{figure}[htbp]
+\centering
+\begin{minipage}{.49\textwidth}\centering
+\includegraphics[width=\textwidth]{figuras/historico/n1-2/falha2-http-403.png}\\[2pt]
+{\footnotesize (a) HTTP 403 no navegador}
+\end{minipage}\hfill
+\begin{minipage}{.49\textwidth}\centering
+\includegraphics[width=\textwidth]{figuras/historico/n1-2/falha2-chmod-600-640.png}\\[2pt]
+{\footnotesize (b) \texttt{chmod 600} e restauração para 640}
+\end{minipage}
+\caption{N1.2 -- caso 2: permissão indevida e restauração}\label{fig:n12-falha2}
+\fonte{\citeonline[falha 2]{queiroz2026fichan12}.}
+\end{figure}
+
+\section{Capturas históricas de rede}
+
+A N1.2 registrou duas capturas de pacotes distintas, que não devem ser confundidas. A primeira, \comando{n1-servicos.pcap}, foi pedida no \textit{checklist} como entrega e registrada na primeira ficha, com capturas de 21 de setembro \cite{queiroz2026fichan12}. A segunda, \comando{avaliacao_teste.pcap}, foi feita durante a execução prática registrada na Ficha~v2, de 30 de setembro \cite{queiroz2026fichav2}. O \autoref{qua:pcaps} compara as duas a partir das próprias capturas de tela.
+
+\begin{quadro}[htbp]
+\caption{Capturas de pacotes registradas na N1.2}\label{qua:pcaps}
+\centering\footnotesize
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{2.6cm} X X}
+\toprule
+& \textbf{\comando{n1-servicos.pcap}} & \textbf{\comando{avaliacao_teste.pcap}} \\
+\midrule
+Data & 21/09/2026 & 30/09/2026 \\
+Interface & \texttt{enp0s8} (rede interna) & \texttt{enp0s8} (rede interna) \\
+Filtro & \texttt{arp or icmp or tcp port 80 or tcp port 21 or tcp portrange 30000-30010 or tcp port 25 or tcp port 143 or tcp port 22} & \texttt{tcp port 80 or tcp port 21 or tcp portrange 30000-30010 or tcp port 25 or tcp port 143 or tcp port 22} \\
+Protocolos & ARP, ICMP, HTTP, FTP controle e dados, SMTP, IMAP, SSH & HTTP, FTP controle e dados, SMTP, IMAP, SSH \\
+Pacotes capturados & 482 (484 recebidos pelo filtro) & 463 (463 recebidos pelo filtro) \\
+Descartados pelo \textit{kernel} & 0 & 0 \\
+Origem do registro & sessão SSH do Ubuntu no Debian (\autoref{fig:n12-pcaps}a) & terminal do Debian (\autoref{fig:n12-pcaps}b) \\
+\bottomrule
+\end{tabularx}
+\fonte{elaborado pelo autor a partir das capturas de tela das fichas da N1.2.}
+\end{quadro}
+
+\begin{figure}[htbp]
+\centering
+\begin{minipage}{.49\textwidth}\centering
+\includegraphics[width=\textwidth]{figuras/historico/n1-2/pcap-n1-servicos.png}\\[2pt]
+{\footnotesize (a) \comando{n1-servicos.pcap}, 21/09}
+\end{minipage}\hfill
+\begin{minipage}{.49\textwidth}\centering
+\includegraphics[width=\textwidth]{figuras/historico/n1-2/bloco5-pcap-avaliacao-teste.png}\\[2pt]
+{\footnotesize (b) \comando{avaliacao_teste.pcap}, 30/09}
+\end{minipage}
+\caption{N1.2 -- encerramento das duas capturas com \texttt{tcpdump}}\label{fig:n12-pcaps}
+\fonte{\citeonline{queiroz2026fichan12} e \citeonline[bloco 5]{queiroz2026fichav2}.}
+\end{figure}
+
+Os valores de 463 pacotes e zero descartes registrados na Ficha~v2 pertencem à captura \comando{avaliacao_teste.pcap}. Os dois arquivos originais ainda existiam no Debian em 16 de dezembro de 2026 (\arq{/home/administrador/n1-servicos.pcap} e \arq{/home/italo/avaliacao_teste.pcap}). Como capturas de FTP, SMTP e IMAP sem TLS podem conter credenciais em texto claro, eles não foram versionados nem abertos em ferramentas de inspeção de conteúdo. Foram analisados apenas os cabeçalhos Ethernet, IPv4 e TCP, por um \textit{script} que conta pacotes por protocolo e não lê a carga útil. A \autoref{tab:pcap-estatisticas} apresenta o resultado.
+
+\begin{table}[htbp]
+\caption{Estatísticas de cabeçalho das capturas originais da N1.2}\label{tab:pcap-estatisticas}
+\centering\footnotesize
+\begin{tabular}{lrrrr}
+\toprule
+& \multicolumn{2}{c}{\textbf{\comando{n1-servicos.pcap}}} & \multicolumn{2}{c}{\textbf{\comando{avaliacao_teste.pcap}}} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+\textbf{Protocolo (porta)} & \textbf{Pacotes} & \textbf{Bytes} & \textbf{Pacotes} & \textbf{Bytes} \\
+\midrule
+IMAP (TCP 143) & 330 & 31\,205 & 139 & 10\,446 \\
+SSH (TCP 22) & 60 & 6\,168 & 151 & 23\,065 \\
+SMTP (TCP 25) & 41 & 7\,718 & 42 & 7\,704 \\
+FTP, controle (TCP 21) & 29 & 2\,304 & 91 & 7\,648 \\
+FTP, dados (TCP 30000--30010) & 8 & 581 & 40 & 4\,190 \\
+HTTP (TCP 80) & 10 & 1\,048 & 0 & 0 \\
+ARP & 4 & 204 & -- & -- \\
+ICMP & 0 & 0 & -- & -- \\
+\midrule
+\textbf{Total} & \textbf{482} & \textbf{49\,228} & \textbf{463} & \textbf{53\,053} \\
+\midrule
+Início (UTC) & \multicolumn{2}{r}{21/09/2026 17:16:16} & \multicolumn{2}{r}{30/09/2026 16:45:13} \\
+Duração & \multicolumn{2}{r}{379,0 s} & \multicolumn{2}{r}{107,4 s} \\
+\bottomrule
+\end{tabular}
+\fonte{elaborado pelo autor com \textit{script} de leitura de cabeçalhos (\arq{scripts/pcap-estatisticas.py}) sobre os arquivos originais, em 16/12/2026. Traço: protocolo fora do filtro da captura.}
+\end{table}
+
+Os números confirmam as quantidades registradas nas fichas (482 e 463 pacotes) e todos os pacotes trafegaram entre 192.168.100.10 e 192.168.100.20. A análise também mostra o que cada captura não contém. A \comando{n1-servicos.pcap} não tem pacotes ICMP, embora o filtro os incluísse, o que indica que nenhum \comando{ping} foi executado durante os 379~s da captura; tem quatro pacotes ARP e seis conexões IMAP iniciadas (segmentos SYN). A \comando{avaliacao_teste.pcap} não tem pacotes HTTP, de modo que, ao contrário do que a ficha descreve de forma genérica, essa captura específica não registrou tráfego \textit{web}; registrou SSH, IMAP, FTP com cinco conexões de dados e uma sessão SMTP encerrada com RST. Os horários de início, convertidos para o fuso de Brasília (UTC$-$3), são 14:16 e 13:45, coerentes com as capturas de tela das fichas.
+
+\section{Transição para a N2}
+
+Até a N1.2, toda a administração ocorria por terminal: o aluno conectava-se ao Debian, executava comandos e interpretava a saída. As funcionalidades daquele ambiente foram preservadas na N2: os mesmos cinco serviços, o mesmo diretório publicado, as mesmas contas de correio, a mesma chave SSH e o mesmo endereço do servidor. O que mudou foi a forma de operá-los. O material da N2 definiu que a etapa daria continuidade ao laboratório, com as mesmas VMs e a mesma rede interna, e acrescentaria um console de administração \cite{ifce2026n2parte1}.
+
+Os problemas que motivaram a centralização eram os mesmos observados nos casos de falha: estados que precisavam ser inferidos de saídas de comandos, alterações sem histórico e nenhuma forma de conceder a alguém apenas parte do poder administrativo. Os novos requisitos trouxeram controle de acesso por perfis, observabilidade com dados de atualidade conhecida, auditoria persistente, configurações validadas e versionadas e execução remota controlada, além dos quatro incrementos.
+
+\section{Evolução do Console N2}
+
+O histórico do Git permite dividir a etapa N2 em cinco fases, detalhadas no \autoref{ap:historico}.
+
+\textbf{Construção inicial (30/10 a 02/11).} O primeiro \textit{commit} (\commit{c13daff}) criou a estrutura com API Node.js e \textit{frontend} React com Tailwind. Nos dias seguintes vieram o banco SQLite com autenticação JWT e senhas com bcrypt, a coleta de métricas, os serviços de FTP (biblioteca \texttt{basic-ftp}), correio (\texttt{nodemailer} e \texttt{imapflow}) e SSH (\texttt{ssh2}), a visualização de \textit{logs}, a gestão de usuários com perfis, o gráfico de CPU e memória e o tratamento de sessão expirada. Nessa versão, o painel era servido pelo servidor de desenvolvimento do Vite em HTTP na porta 5173, e a API em HTTP na porta 3000; as métricas eram coletadas a cada segundo e o banco ficava dentro do diretório do código.
+
+\textbf{Documentação e operação de serviços (11/11 a 22/11).} Foram escritos o README e o diagrama de arquitetura, o intervalo de coleta passou para 5~s, como pede o enunciado, e foram implementados o controle de serviços (iniciar, parar, reiniciar), a auditoria persistida no banco e as permissões individuais por operador.
+
+\textbf{Incrementos (30/11 a 08/12).} Após a publicação do enunciado final, em 23 de novembro, foram implementados o motor de configuração versionada com validação, cópia e restauração, o módulo DNS, o módulo DHCP, o módulo NTP com Chrony e o laboratório virtual com o agente no \textit{host}.
+
+\textbf{Auditoria interna e consolidação (13/12 a 14/12).} Uma revisão completa contra o enunciado gerou pendências identificadas como \texttt{PEND-0xx} e verificações \texttt{NV-0x}, tratadas em 53 \textit{commits}. As mudanças de maior impacto foram: HTTPS no painel e no agente com autoridade certificadora interna; unidade \textit{systemd} permanente com a conta técnica \texttt{console-n2}, sem \textit{shell} e com \textit{sudoers} mínimo; sessões persistentes com expiração absoluta e por inatividade; identificador de correlação na auditoria; contrato de operações com registro antes da execução, idempotência e reconciliação; máquina de estados do laboratório com reserva transacional; primeira inicialização dos clones com identidade própria; e a documentação de engenharia de \textit{software}. A primeira sessão RDP real em um clone foi validada em 14 de dezembro.
+
+\textbf{Auditoria técnica final e entrega (15/12 a 16/12).} A auditoria de 15 de dezembro encontrou nove pendências, todas corrigidas: atualização sem substituir o banco de produção, isolamento dos serviços sem TLS, página de servidores, \textit{logs} operacionais do agente, identidade DHCP própria dos clones (base v1.3.0), documentação de segredos e sessões, consolidação da documentação, preparação da demonstração e versão final. Em 16 de dezembro foram feitas a validação final dos itens inconclusivos, a correção de uma recusa repetida no perfil leitor e a publicação da \textit{tag} \comando{entrega-final-n2} (\autoref{cap:auditoria}).
+
+\section{Comparação evolutiva}
+
+O \autoref{qua:comparacao-evolutiva} compara o ambiente nas quatro situações documentadas. A coluna \textit{N2 inicial} corresponde à versão de 2 de novembro (\commit{b223f3e}); a coluna \textit{N2 final}, à versão da \textit{tag} de entrega.
+
+\begin{quadro}[htbp]
+\caption{Comparação evolutiva do ambiente}\label{qua:comparacao-evolutiva}
+\centering\scriptsize
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{1.9cm} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X}
+\toprule
+\textbf{Aspecto} & \textbf{N1.1 (10/09)} & \textbf{N1.2 (30/09)} & \textbf{N2 inicial (02/11)} & \textbf{N2 final (16/12)} \\
+\midrule
+Infraestrutura & Debian e Ubuntu na rede interna & idem & idem & idem, mais rede \textit{host-only}, imagem-base e clones \\
+Serviços & Apache & Apache, vsftpd, Postfix, Dovecot, OpenSSH & os mesmos, operados pela API & os mesmos, mais BIND~9, Kea e Chrony \\
+Nomes & por endereço IP & \arq{/etc/hosts} no cliente & \arq{/etc/hosts} & DNS interno \texttt{empresa.test} com zona reversa \\
+Endereçamento & estático & estático & estático & Debian estático; Ubuntu e clones por DHCP com reserva \\
+Administração & terminal & terminal e SSH por chave & console \textit{web} e terminal & console \textit{web}; terminal só para instalação e contingência \\
+Interface & página estática & página e índice \texttt{/arquivos} & React em HTTP (5173) & React em HTTPS (3443), abas por serviço, Servidores \\
+Monitoramento & \texttt{systemctl}, \texttt{ss} & \texttt{journalctl}, \texttt{tcpdump} & métricas a cada 1~s & métricas a cada 5~s com origem, unidade e desatualização \\
+Segurança & sem controle & chave SSH, \textit{chroot}, permissões POSIX & JWT, bcrypt, perfis & HTTPS, sessões revogáveis, permissões por ação, conta técnica, isolamento \\
+Auditoria & inexistente & \textit{journal} do sistema & inexistente & trilha persistente com correlação e proteção contra alteração \\
+Automação & manual & manual & operações pela API & operações registradas, configurações versionadas, provisionamento de VMs \\
+Virtualização & 2 VMs & 2 VMs & 2 VMs & 2 VMs, base versionada e até 2 clones sob demanda \\
+Testes & 8 testes manuais & 9 itens e 2 falhas simuladas & manuais & 20 testes Node.js, 15 verificações Python, roteiros de integração, validação final \\
+Recuperação & não abordada & falhas diagnosticadas manualmente & não abordada & restauração de versões, reconciliação, atualização com reversão \\
+\bottomrule
+\end{tabularx}
+\fonte{elaborado pelo autor.}
+\end{quadro}

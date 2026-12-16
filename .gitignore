@@ -30,3 +30,14 @@ dist/
 # Python compilado
 __pycache__/
 *.pyc
+
+# Documentação oficial: temporários de compilação (o PDF final é versionado)
+docs/documentacao-oficial/build/
+docs/documentacao-oficial/build-saida.txt
+docs/documentacao-oficial/**/*.aux
+docs/documentacao-oficial/**/*.toc
+docs/documentacao-oficial/**/*.out
+docs/documentacao-oficial/**/*.fls
+docs/documentacao-oficial/**/*.fdb_latexmk
+docs/documentacao-oficial/**/*.synctex.gz
+docs/documentacao-oficial/**/*.log

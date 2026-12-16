@@ -1,0 +1,204 @@
+\chapter{Segurança e auditoria}\label{cap:seguranca}
+
+Um console que opera serviços concentra privilégios: quem o controla controla o servidor. Este capítulo descreve os mecanismos de segurança efetivamente implementados, os riscos residuais declarados e a trilha de auditoria. Não se afirma que o sistema seja seguro em termos absolutos; descrevem-se controles, suas evidências e seus limites.
+
+\section{Modelo de segurança}
+
+O modelo parte de três premissas. A primeira é que o navegador não é confiável: tudo o que chega dele é revalidado no servidor, e esconder botões não é controle de acesso \cite{owaspauthz}. A segunda é o menor privilégio \cite{saltzer1975protection}: cada componente tem só o privilégio necessário, a aplicação \textit{web} não executa como \textit{root}, e as ações privilegiadas passam por auxiliares com contrato fechado. A terceira é a defesa em profundidade nas fronteiras: as decisões de autorização são tomadas no \textit{backend} e conferidas de novo no executor, como o agente do laboratório, que verifica o proprietário da VM independentemente do console. A \autoref{fig:componentes}, no \autoref{cap:arquitetura}, mostra as três fronteiras de confiança onde esses controles se aplicam.
+
+\section{Autenticação}
+
+O login recebe usuário e senha pela API em HTTPS. As senhas são guardadas apenas como \textit{hash} bcrypt, com custo 10 para contas criadas pelo painel e 12 para contas criadas pela ferramenta de linha de comando do administrador; em 16 de dezembro, os dez usuários do banco tinham \textit{hashes} bcrypt válidos. Antes da comparação, uma tentativa é reservada na tabela \texttt{login\_limits}, que permite até 10 tentativas por origem em 15 minutos; excedido o limite, a API responde 429 com \texttt{Retry-After}. Reservar antes do bcrypt impede que requisições simultâneas escapem do limite. As mensagens de erro de login são genéricas e não indicam se o usuário existe (\autoref{fig:erro-login}), e as respostas de autenticação têm \texttt{Cache-Control: no-store}.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=.8\textwidth]{../evidencias/validacao-final/16-erro-login-generico.png}
+\caption{Mensagem de erro de login sem detalhes internos}\label{fig:erro-login}
+\fonte{validação final, 16/12/2026.}
+\end{figure}
+
+\section{Estratégia de sessão}
+
+O enunciado admite sessão por \textit{cookie}, com \texttt{HttpOnly}, \texttt{Secure}, \texttt{SameSite} e proteção CSRF, ou outra estratégia, desde que se documentem armazenamento, renovação e revogação dos \textit{tokens} \cite[seção 7.1]{ifce2026enunciadon2}. O projeto adotou \textit{token} em cabeçalho, documentado no \autoref{qua:sessao}.
+
+\begin{quadro}[htbp]
+\caption{Estratégia de sessão}\label{qua:sessao}
+\centering\scriptsize
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3.0cm} X}
+\toprule
+\textbf{Aspecto} & \textbf{Implementação} \\
+\midrule
+Transporte & \texttt{Authorization: Bearer <JWT>} em HTTPS; sem \textit{cookie}, portanto sem CSRF por \textit{cookie} \\
+\textit{Token} & JWT HS256 com o identificador do usuário, um identificador de sessão (\texttt{jti}) e expiração de 8~h; não contém permissões \\
+Sessão no servidor & linha em \texttt{auth\_sessions} por login; toda requisição exige JWT válido e sessão ativa \\
+Perfil e permissões & relidos do banco a cada requisição \\
+Expiração absoluta & 8~h após o login, sem extensão \\
+Expiração por inatividade & 30 min; só a interação real do usuário (clique, tecla, rolagem no último minuto) renova, por meio do cabeçalho \texttt{X-Session-Activity: 1}; o \textit{polling} não renova \\
+Renovação & renova-se apenas a atividade; o JWT não é reemitido e não há \textit{refresh token} \\
+Revogação & \textit{logout} apaga a sessão; gatilhos revogam ao mudar senha, nome ou perfil ou ao excluir o usuário; trocar \texttt{JWT\_SECRET} invalida todos os \textit{tokens} \\
+Armazenamento no cliente & \texttt{localStorage} (\textit{token} e dados públicos do usuário); a senha da caixa IMAP fica só em memória \\
+Sessão inválida & resposta \comando{SESSION_INVALID}: o cliente limpa o armazenamento e volta ao login sem repetir a ação \\
+\bottomrule
+\end{tabularx}
+\fonte{\arq{docs/seguranca/segredos.md}, conferido no código (\arq{sessionService.js}, \arq{authMiddleware.js}, \arq{api.js}).}
+\end{quadro}
+
+A revogação foi verificada no ambiente em 16 de dezembro: com um \textit{token} válido, \texttt{/api/auth/me} respondeu 200; após o \textit{logout}, o mesmo \textit{token} recebeu 401 \comando{SESSION_INVALID}. A expiração por inatividade também foi verificada: uma sessão sem atividade desde 07:38:01 recebeu 401 às 08:09:54. A reação visual da interface à expiração, porém, não foi observada ao vivo, porque nas duas tentativas a sessão aberta no Firefox foi renovada por uso da VM antes de completar 30 minutos (\autoref{cap:auditoria}).
+
+O armazenamento em \texttt{localStorage} tem um risco conhecido, registrado como R1: se houver uma falha de XSS, um \textit{script} pode ler o \textit{token}. As mitigações efetivamente implementadas são: o React escapa toda saída, e o código não usa \comando{dangerouslySetInnerHTML} nem \texttt{innerHTML}; mensagens de correio, \textit{logs} e auditoria são exibidos como texto; a sessão expira por inatividade e é revogável; e o painel só escuta na rede interna. Não há \textit{Content-Security-Policy} nem cabeçalhos como HSTS e \comando{X-Frame-Options}, e a API usa CORS sem restrição de origem; esses pontos estão declarados como riscos residuais no \autoref{cap:limitacoes}.
+
+\section{Controle de acesso baseado em papéis}
+
+O projeto combina papéis \cite{sandhu1996rbac} com permissões explícitas. O \textbf{administrador} tem todas as permissões. O \textbf{leitor} tem um conjunto fixo de leitura: métricas, servidores, estados, \textit{logs} do Apache e do FTP, arquivos FTP e caixas de correio atribuídas. O \textbf{operador} não tem nenhuma permissão por padrão; o administrador atribui individualmente cada uma, por serviço e ação, em Gerenciamento de Usuários. A matriz resumida está no \autoref{qua:rbac}; a completa, com as 30 permissões atribuíveis ao operador, no \autoref{ap:rbac}.
+
+\begin{quadro}[htbp]
+\caption{Matriz de permissões resumida}\label{qua:rbac}
+\centering\scriptsize
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}X c >{\centering\arraybackslash}p{3.4cm} c}
+\toprule
+\textbf{Ação} & \textbf{Administrador} & \textbf{Operador} & \textbf{Leitor} \\
+\midrule
+Consultar métricas, estados, saúde e servidores & sim & sim & sim \\
+Consultar \textit{logs} & todos & com \texttt{logs.read} & Apache e FTP \\
+Operar serviços (iniciar, parar, reiniciar) & sim & ações atribuídas & não \\
+Enviar arquivos FTP e mensagens de teste & sim & \texttt{ftp.upload}, \texttt{mail.send} & não \\
+Ler caixas de correio & atribuídas & atribuídas & atribuídas \\
+Alterar configurações, DNS, DHCP e fontes ou clientes NTP & sim & não & não \\
+Ações operacionais do Chrony & sim & \texttt{ntp.*} atribuídas & não \\
+Laboratório: consultar e operar & todas as instâncias & próprias, com \texttt{lab.*} & não \\
+Alterar cotas do laboratório & sim & não & não \\
+Acompanhar e reconciliar operações & todas & próprias & não \\
+Consultar auditoria & global & próprias ações & não \\
+Criar usuários e atribuir permissões & sim & não & não \\
+\bottomrule
+\end{tabularx}
+\fonte{\arq{docs/08-permissoes.md} e \arq{backend/src/services/permissions.js}.}
+\end{quadro}
+
+A autorização é verificada a cada requisição por dois \textit{middlewares}: \texttt{checkRole}, que confere o papel, e \comando{requirePermission}, que confere uma permissão da lista, inclusive as calculadas a partir da requisição, como \comando{services.<serviço>.<ação>}. Uma permissão fora da lista é recusada com 400; uma permissão ausente, com 403, auditada com o motivo (por exemplo, \textit{Permissão ausente: lab.read}). O teste T-SEG confirmou as recusas: o leitor recebeu 403 ao tentar enviar arquivo, reiniciar serviço, alterar configuração, criar registro DNS e solicitar VM; operadores sem permissão receberam 403 ao ler e enviar correio. A \autoref{fig:leitor} mostra o menu do leitor, sem os módulos que ele não pode usar.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=.8\textwidth]{../evidencias/validacao-final/17-perfil-leitor.png}
+\caption{Menu do perfil leitor}\label{fig:leitor}
+\fonte{validação final, 16/12/2026. A notificação visível na captura foi corrigida no mesmo dia (\autoref{cap:auditoria}).}
+\end{figure}
+
+\section{Permissões por recurso}
+
+Além da ação, alguns recursos têm dono. No \textbf{laboratório}, o operador vê e opera apenas as próprias instâncias; o serviço confere o proprietário antes de cada operação, e o agente confere de novo o proprietário e o UUID gravados na VM. No teste T-VDI-04, um operador recebeu 403 em quatro de quatro operações sobre a instância de outro. No \textbf{correio}, as caixas são atribuídas por usuário, e o papel de administrador não dispensa o vínculo: o administrador sem caixas atribuídas recebeu 403 ao tentar ler e enviar. Nas \textbf{operações} e na \textbf{auditoria}, o operador vê apenas os registros em que é o ator. O enunciado também exige que a autorização do operador seja limitada ao servidor atribuído \cite[seção 7]{ifce2026enunciadon2}; como o ambiente controla um único servidor gerenciado, o Debian, toda permissão de operador refere-se a ele.
+
+\section{Menor privilégio}
+
+O console executa como a conta de sistema \texttt{console-n2}, sem \textit{shell} (\comando{/usr/sbin/nologin}), com senha bloqueada e fora do grupo \textit{sudo}; pertence apenas aos grupos \texttt{adm} e \comando{systemd-journal}, para leitura de \textit{logs}. O código em \arq{/opt/console-n2} pertence a \textit{root} e é somente leitura para a conta; ela só escreve em \arq{/var/lib/console-n2} (banco e \textit{uploads}). O \textit{sudoers} da conta, cujo conteúdo é conferido por SHA-256 com o arquivo versionado \arq{infra/console-n2.sudoers}, permite apenas:
+
+\begin{enumerate}[label=\alph*)]
+  \item os quatro auxiliares \texttt{console-redes-\{config,dns,dhcp,ntp\}}, com argumento vazio (\texttt{""}), o que impede passar argumentos;
+  \item \texttt{systemctl start}, \texttt{stop} e \texttt{restart} das cinco unidades da base;
+  \item comandos \texttt{chronyc} com argumentos fixos e a leitura das 30 últimas linhas do \textit{journal} do Chrony.
+\end{enumerate}
+
+Na validação final, a conta não conseguiu gravar nos auxiliares, em \arq{/usr/local/sbin}, em \arq{/etc/sudoers.d}, em \arq{/etc/console-n2}, no arquivo de ambiente, em \arq{/opt/console-n2} nem na unidade do \textit{systemd}, e não conseguiu ler \arq{/etc/shadow}. A conta \texttt{administrador}, usada pelo módulo SSH, tem \textit{sudo} apenas para \comando{hostnamectl}.
+
+\section{Prevenção de injeção de comandos}
+
+O enunciado exige mapear serviços e ações para listas permitidas, usar argumentos estruturados e não concatenar entradas em comandos de \textit{shell} \cite[seção 7.2]{ifce2026enunciadon2}. O \textit{backend} e o agente executam programas externos exclusivamente com \texttt{execFile}, que recebe o executável e uma lista de argumentos sem passar por \textit{shell} \cite{owaspcmd}. Serviços, ações, tipos de registro, fontes de \textit{log}, perfis e parâmetros de configuração são validados contra listas fechadas. Os auxiliares privilegiados não recebem argumentos: toda a entrada é um documento JSON lido da entrada padrão e validado campo a campo. Valores numéricos são conferidos como inteiros em faixas. No teste de RF-MAIL-02, o valor \texttt{"10; rm -rf /"} foi recusado com 400 nos dois serviços. Caminhos de arquivo do FTP são recusados se contiverem \texttt{..}, barras ou forem absolutos.
+
+\section{Segurança do banco}
+
+As consultas ao SQLite usam parâmetros, sem concatenação de entradas, o que previne injeção de SQL. O arquivo do banco pertence à conta técnica, com diretório 0750. As senhas são guardadas como \textit{hash}; as credenciais dos desktops, cifradas com AES-256-GCM, com a chave no arquivo de ambiente, fora do banco, como pede o enunciado \cite[seção 7.1]{ifce2026enunciadon2}. Os \textit{backups} do banco ficam em \arq{/var/backups/console-n2}, acessíveis apenas a \textit{root}.
+
+\section{Segurança de transporte}
+
+O painel e a API são servidos em HTTPS na porta 3443 pelo próprio Node.js, com certificado emitido por uma autoridade certificadora interna do projeto, gerada pelo \textit{script} \arq{infra/emitir-certificados.ps1}; o certificado público da autoridade foi instalado no Ubuntu, para que o Firefox valide o painel. A comunicação com o agente também usa HTTPS: o \textit{backend} valida o certificado do agente pela mesma autoridade (\comando{NODE_EXTRA_CA_CERTS}) e pode fixar sua impressão SHA-256. A verificação NV-08, de 13 de dezembro, confirmou que o agente recusa requisições sem \textit{token} ou com \textit{token} errado (401), que a conexão falha sem a autoridade certificadora e que uma origem diferente do Debian recebe 403. Os protocolos legados sem TLS (HTTP, FTP, SMTP e IMAP) permanecem na rede interna, conforme a observação do enunciado \cite[seção 7]{ifce2026enunciadon2}.
+
+\section{Isolamento de rede}
+
+A auditoria de 15 de dezembro encontrou o Apache escutando em todas as interfaces, inclusive na \textit{host-only}, e o Samba ativo em todas as interfaces, sem uso pelo console. O \textit{script} \arq{infra/isolar-servicos-legados.sh} corrigiu as duas situações: o Apache passou a escutar só em 192.168.100.10:80, e o Samba foi desativado com autorização do desenvolvedor, preservando pacotes e compartilhamentos. Os redirecionamentos de porta deixados por testes antigos na NAT do VirtualBox também foram removidos. Depois disso, a única porta do Debian acessível pela rede administrativa é a do SSH (\autoref{cap:infraestrutura}). O \textit{script} grava \textit{backup}, valida a configuração, confere a escuta e o HTTP 200 e restaura o estado anterior em caso de falha.
+
+\section{Gestão de segredos}
+
+Os segredos ficam fora do Git, do \textit{frontend} e dos \textit{logs} \cite[seção 7.1]{ifce2026enunciadon2}. No Debian, estão em \arq{/etc/console-n2/backend.env} (segredo do JWT, usuário FTP do \textit{backend}, \textit{token} do agente, impressão do certificado do agente e chave das credenciais do laboratório), em \arq{/etc/console-n2/tls/} (chave TLS do painel) e em \arq{/etc/console-n2/ssh/} (chave SSH do módulo de operação remota), todos com dono \textit{root}, grupo \texttt{console-n2} e modo 0640. No \textit{host}, o arquivo de ambiente do agente e as chaves da autoridade certificadora ficam em uma pasta acessível apenas ao sistema e ao usuário dono das VMs. O repositório contém apenas modelos sem valores (\arq{.env.example}). A revisão do repositório feita para a entrega, em 16 de dezembro, não encontrou senhas, \textit{tokens}, chaves privadas, bancos, arquivos de ambiente reais nem discos de VM rastreados, inclusive no histórico.
+
+Quatro riscos foram encontrados e tratados com autorização durante as auditorias (\autoref{qua:riscos-segredos}).
+
+\begin{quadro}[htbp]
+\caption{Riscos de segredos tratados em 15/12/2026}\label{qua:riscos-segredos}
+\centering\scriptsize
+\begin{tabularx}{\textwidth}{c >{\raggedright\arraybackslash}p{5.6cm} X}
+\toprule
+\textbf{ID} & \textbf{Situação encontrada} & \textbf{Tratamento} \\
+\midrule
+R1 & \textit{token} de sessão em \texttt{localStorage}, legível em caso de XSS & mitigações descritas acima; risco residual declarado \\
+R2 & cópias dos segredos de produção no diretório do administrador do Debian, sobras da migração para \arq{/etc/console-n2} & removidas após confirmar que a produção não as usava \\
+R3 & \textit{token} do agente com 16 caracteres, abaixo dos 32 \textit{bytes} recomendados & substituído por 32 \textit{bytes} aleatórios nos dois lados \\
+R4 & a chave das credenciais do laboratório apareceu na saída de uma ferramenta de diagnóstico & trocada sem instâncias ativas; não chegou ao Git nem a documentos \\
+\bottomrule
+\end{tabularx}
+\fonte{\arq{docs/seguranca/segredos.md}.}
+\end{quadro}
+
+\section{Auditoria}
+
+Toda requisição à API passa pelo \textit{middleware} de auditoria, que registra login, \textit{logout}, consultas, recusas (401 e 403, como \textit{negado}), exportações e alterações em todos os módulos \cite[seção 7.3]{ifce2026enunciadon2}. Cada evento tem os campos do \autoref{qua:auditoria-campos}. As leituras automáticas das telas, repetidas a cada 5~s, só são gravadas quando recusadas ou com falha; a primeira carga de cada tela é sempre gravada. A sanitização (\arq{utils/sanitize.js}) remove do registro chaves com nomes sensíveis (senha, \textit{token}, \textit{secret}, \textit{private}, \textit{credential}, corpo de mensagem) e valores com aparência de JWT ou chave privada \cite{owasplogging}.
+
+\begin{quadro}[htbp]
+\caption{Campos do evento de auditoria}\label{qua:auditoria-campos}
+\centering\scriptsize
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3.2cm} X}
+\toprule
+\textbf{Informação} & \textbf{Coluna} \\
+\midrule
+Usuário e perfil & \texttt{actor\_id}, \comando{actor_username}, \texttt{actor\_role}; \comando{attempted_username} em login recusado \\
+Recurso e ação & \texttt{module}, \texttt{resource}, \texttt{action} \\
+Instante & \texttt{occurred\_at} (UTC, ISO 8601) \\
+Resultado & \texttt{outcome} (sucesso, parcial, falha, negado, interrompido), \texttt{http\_status}, \texttt{reason} \\
+Correlação & \comando{correlation_id}, propagado à operação, à tarefa, às transições e ao \textit{log} do agente \\
+Diferenças sanitizadas & \texttt{diff\_json} com antes e depois (configurações, reservas, regras NTP, cotas, solicitações de VM) \\
+Duração e origem & \texttt{duration\_ms}, \texttt{source\_ip}, \texttt{method} \\
+\bottomrule
+\end{tabularx}
+\fonte{\arq{docs/auditoria.md} e \arq{evidencias/esquema-banco-20261216.sql}.}
+\end{quadro}
+
+A trilha é consultada em Trilha de Auditoria, com filtros por módulo, resultado, usuário, período e identificador de correlação. O administrador vê todos os eventos; o operador, apenas aqueles em que é o ator; o leitor recebe 403. Na validação final, a trilha tinha 23\,507 eventos, de 22 de novembro a 16 de dezembro, e nenhum continha \textit{tokens}, senhas ou corpos de mensagem; os eventos sem identificador de correlação são todos anteriores à implantação desse campo, em 13 de dezembro.
+
+\section{Proteção da trilha de auditoria}
+
+Não há rota de edição ou exclusão de eventos. No banco, o gatilho \comando{audit_no_update} impede qualquer atualização, e \comando{audit_no_delete} impede exclusões, exceto de eventos anteriores a um corte de retenção registrado em \comando{audit_retention_window}. A retenção é de 180 dias e é executada pelo administrador do sistema, que registra o corte e só então remove os eventos mais antigos, depois de copiar o banco. A conta do serviço é a única com escrita no arquivo do banco.
+
+Como exige o enunciado, registra-se o limite dessa proteção: ela \textbf{não torna o registro inviolável} para quem administra o sistema operacional ou o banco. Um usuário com acesso de \textit{root} pode copiar e editar o arquivo ou remover os gatilhos. Um não repúdio forte exigiria exportar os eventos para um armazenamento externo com assinatura, o que está fora do escopo.
+
+\section{Recuperação}
+
+Os mecanismos de recuperação estão distribuídos pelos módulos e resumidos no \autoref{ap:recuperacao}: SSH parado é iniciado pelo próprio painel, sem depender do SSH; uma configuração inválida é recusada sem substituir a válida, e uma aplicação malsucedida é revertida automaticamente; uma configuração indesejada é restaurada pelo histórico; operações com resultado desconhecido são reconciliadas antes de nova tentativa; tarefas do laboratório interrompidas são retomadas pelo identificador de operação; e a perda de acesso ao painel é resolvida pelo console da VM, com a ferramenta \texttt{account} da conta técnica. A atualização do console é reversível sem perda de dados (\autoref{cap:implantacao}).
+
+\section{Matriz de ameaças e controles}
+
+O \autoref{qua:ameacas} relaciona as principais ameaças consideradas aos controles implementados e aos riscos que permanecem.
+
+\begin{quadro}[htbp]
+\caption{Matriz de ameaças e controles}\label{qua:ameacas}
+\centering\scriptsize
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3.0cm} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}p{3.6cm}}
+\toprule
+\textbf{Ameaça} & \textbf{Controles implementados} & \textbf{Risco residual} \\
+\midrule
+Força bruta no login & bcrypt; 10 tentativas por origem em 15 min; mensagens genéricas & limite por IP; sem bloqueio por conta \\
+Roubo de \textit{token} & HTTPS; expiração por inatividade e absoluta; revogação; permissões relidas a cada requisição & \texttt{localStorage} (R1); sem CSP \\
+Escalada de privilégio pelo painel & autorização por papel, ação e recurso no \textit{backend}; propriedade no agente & -- \\
+Injeção de comandos & \texttt{execFile}; listas permitidas; auxiliares com JSON e sem argumentos & -- \\
+Injeção de SQL & consultas parametrizadas & -- \\
+XSS & escape do React; sem \texttt{innerHTML}; \textit{logs} e correio como texto & sem CSP \\
+Travessia de diretórios & validação de nomes no FTP; fontes de \textit{log} fixas; agente sem caminhos do cliente & -- \\
+Comprometimento da aplicação & conta sem \textit{shell}; \textit{sudoers} com comandos exatos; código somente leitura & auxiliares executam como \textit{root} \\
+Personificação do agente & TLS com CA interna; fixação do certificado; \textit{token}; origem restrita & -- \\
+Exposição de serviços legados & escuta restrita à rede interna; Samba desativado & sem TLS na rede interna \\
+Resolvedor DNS aberto & ACL de consulta e recursão; escuta restrita & -- \\
+DHCP indevido & Kea só na interface interna; DHCP do VirtualBox desativado & DHCP sem autenticação \\
+Vazamento de segredos & segredos fora do Git; modo 0640; sanitização da auditoria & dependência de disciplina operacional (R4) \\
+Adulteração da auditoria & gatilhos somente inserção; sem rotas de alteração & não inviolável para \textit{root} \\
+\bottomrule
+\end{tabularx}
+\fonte{elaborado pelo autor.}
+\end{quadro}

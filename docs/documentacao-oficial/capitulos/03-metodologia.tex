@@ -1,0 +1,76 @@
+\chapter{Metodologia}\label{cap:metodologia}
+
+O trabalho caracteriza-se como desenvolvimento aplicado, incremental e experimental. É aplicado porque produz um sistema que opera serviços reais; incremental porque cada etapa da disciplina partiu do ambiente e do código da etapa anterior; e experimental porque as decisões foram verificadas por medições e testes no próprio ambiente. Não houve adoção formal de Scrum, XP ou outro método com papéis e cerimônias definidos: o desenvolvimento foi individual, orientado pelos enunciados da disciplina e registrado no histórico do Git. A organização descrita a seguir foi reconstruída a partir desse histórico, dos relatórios das etapas N1 e da documentação do repositório.
+
+\section{Etapas de desenvolvimento}
+
+A \autoref{qua:etapas} relaciona as etapas efetivamente realizadas com o período e a fonte que as comprova. As datas anteriores a 30 de outubro de 2026 provêm dos documentos das avaliações N1; as posteriores, do histórico do Git, que contém 158 \textit{commits} entre 30 de outubro e 16 de dezembro de 2026.
+
+\begin{quadro}[htbp]
+\caption{Etapas de desenvolvimento do projeto}\label{qua:etapas}
+\centering\footnotesize
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{4.2cm} >{\raggedright\arraybackslash}p{2.6cm} X}
+\toprule
+\textbf{Etapa} & \textbf{Período} & \textbf{Fonte comprobatória} \\
+\midrule
+Levantamento das orientações e preparação do ambiente virtualizado & até 10/09/2026 & roteiro da N1.1 (09/09) e relatório da N1.1 \\
+Configuração da rede e do servidor \textit{web} (N1.1) & 10/09/2026 & relatório da N1.1: oito testes com capturas \\
+Ampliação dos serviços: FTP, correio, SSH (N1.2) & 17/09 a 30/09/2026 & fichas da N1.2 (capturas de 21/09 e 30/09) e documento de arquitetura (18/09) \\
+Levantamento dos requisitos da N2 (parte 1) & a partir de 29/10/2026 & material da N2, parte 1 (29/10) \\
+Construção do console: API, banco, autenticação, FTP, correio, SSH, \textit{frontend} & 30/10 a 02/11/2026 & \textit{commits} \commit{c13daff} a \commit{b223f3e} \\
+Documentação inicial e métricas a cada 5~s & 11/11/2026 & \textit{commits} \commit{7a8e33b}, \commit{949007b}, \commit{963c388} \\
+Controle de serviços, auditoria persistente e permissões & 22/11/2026 & \textit{commits} \commit{4fa2eb5}, \commit{51c41e2}, \commit{f2e38ca} \\
+Enunciado final e aprovação do serviço exclusivo & 23/11/2026 & enunciado do projeto final e mensagem do professor \\
+Configuração versionada, DNS, DHCP e NTP & 30/11 a 02/12/2026 & \textit{commits} \commit{22098b8} a \commit{08de8c1} \\
+Laboratório virtual & 06/12 a 08/12/2026 & \textit{commits} \commit{ad7e6ae} a \commit{4b1be28} \\
+Auditoria interna, correções e documentação de engenharia & 13/12 a 14/12/2026 & 53 \textit{commits} identificados por \texttt{PEND-0xx} e \texttt{NV-0x} \\
+Auditoria técnica final e correções & 15/12/2026 & \textit{commits} \texttt{A15-PEND-001} a \texttt{009} \\
+Validação final, versão de entrega e documentação oficial & 16/12/2026 & \textit{commits} \commit{0e01723} a \commit{34924f7}, \textit{tag} \comando{entrega-final-n2} \\
+\bottomrule
+\end{tabularx}
+\fonte{elaborado pelo autor a partir do histórico Git e dos documentos das avaliações N1.}
+\end{quadro}
+
+\section{Procedimentos de implementação}
+
+A organização dos requisitos em funcionais e não funcionais, com prioridade, critério de aceitação e rastreabilidade, seguiu a prática usual da engenharia de requisitos \cite{sommerville2019}. Cada funcionalidade partiu de um requisito do enunciado, identificado pela seção e página correspondentes. Antes de alterar um serviço, consultou-se a documentação da versão instalada no Debian, pois parâmetros e validadores mudam entre versões; o \autoref{cap:infraestrutura} registra as versões efetivamente usadas. A configuração dos serviços seguiu um padrão comum: fazer cópia de segurança, alterar, validar com a ferramenta própria do serviço (\comando{apache2ctl configtest}, \comando{named-checkzone}, \comando{kea-dhcp4 -t}, \comando{chronyd -p}, \comando{sshd -t}, \comando{postconf}, \comando{doveconf}), aplicar e conferir o efeito pelo cliente.
+
+O desenvolvimento do console foi incremental. A primeira versão, de 30 de outubro, já separava API e \textit{frontend} e tinha autenticação, métricas, FTP e correio. Os incrementos seguintes acrescentaram módulos sem reescrever os anteriores, e as correções foram integradas ao mesmo código, preservando o histórico. A partir de 13 de dezembro, as mensagens de \textit{commit} passaram a citar o identificador da pendência tratada (por exemplo, \texttt{[PEND-001]} ou \comando{[A15-PEND-005]}), o que permite rastrear cada mudança até a auditoria que a motivou. Decisões de arquitetura com alternativas relevantes foram registradas em ADRs no diretório \arq{docs/adr/} (\autoref{ap:adr}).
+
+A integração entre componentes seguiu contratos explícitos: a API recebe JSON e responde com códigos HTTP documentados; os auxiliares privilegiados recebem um único documento JSON pela entrada padrão e respondem com JSON; o agente do \textit{host} aceita apenas um conjunto fechado de operações. Essa disciplina facilitou testar cada camada isoladamente e localizar falhas.
+
+\section{Procedimentos de validação}
+
+A validação combinou procedimentos de naturezas diferentes, classificados no \autoref{qua:validacao}. Cada um responde a uma pergunta distinta: um teste automatizado mostra que o código se comporta como esperado em condições controladas, mas não prova que o serviço real responde; uma verificação no ambiente mostra o efeito real, mas não cobre todas as combinações de entrada.
+
+\begin{quadro}[htbp]
+\caption{Tipos de procedimento de validação utilizados}\label{qua:validacao}
+\centering\footnotesize
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3.4cm} X}
+\toprule
+\textbf{Tipo} & \textbf{Aplicação no projeto} \\
+\midrule
+Testes manuais & roteiros das avaliações N1.1 e N1.2; operações no painel com conferência no Ubuntu (\comando{dig}, \comando{curl}, \comando{xfreerdp3}) \\
+Testes automatizados & \texttt{node --test} no \textit{backend} (17 testes) e no \textit{frontend} (3 testes); \texttt{unittest} e \textit{scripts} Python para os auxiliares (15 verificações) \\
+Testes de integração & roteiros \texttt{tests/e2e} executados contra o ambiente real: T-BASE, NV-02, NV-08, T-VDI-01 a T-VDI-04 \\
+Testes de segurança & recusas 401 e 403, origem não autorizada no agente, TLS sem a autoridade certificadora, privilégios efetivos da conta técnica \\
+Testes negativos & entradas fora da faixa, nomes inválidos, duplicidades, cota excedida, acesso a recurso de outro usuário \\
+Testes de recuperação & queda do agente durante o provisionamento, parada do SSH pelo painel, atualização com reversão do código e restauração do banco em cópia isolada \\
+Testes de persistência & reinicialização combinada na N1.2; consulta da auditoria após nova sessão; preservação do banco nas atualizações \\
+Experimentos de desempenho & experimento NTP com cenários A a E e tempo até a prontidão das VMs com dois perfis \\
+Inspeções técnicas & auditorias de 13 e 15 de dezembro, comparando código, documentação e ambiente \\
+Capturas de tráfego & \texttt{tcpdump} na N1.2 (\comando{n1-servicos.pcap} e \comando{avaliacao_teste.pcap}) \\
+\bottomrule
+\end{tabularx}
+\fonte{elaborado pelo autor.}
+\end{quadro}
+
+\section{Coleta de evidências}
+
+As evidências foram coletadas com os instrumentos do próprio ambiente: terminal do Debian, do Ubuntu e do \textit{host}; Firefox no Ubuntu para capturas do painel; consultas ao SQLite em modo somente leitura; \texttt{journalctl} e os registros JSONL do agente; \texttt{VBoxManage showvminfo}, \texttt{metrics} e \texttt{guestproperty} no \textit{host}; \texttt{tcpdump} na N1.2; \texttt{dig}, \texttt{getent}, \texttt{nmcli} e \texttt{chronyc} no cliente; e o próprio Git para identificar a versão de cada evidência. Na validação final de 16 de dezembro, as capturas do painel foram obtidas com o Firefox operado apenas por teclado, com as teclas enviadas pelo VirtualBox, o que serviu também para verificar a navegação por teclado.
+
+As evidências ficam no repositório em \arq{docs/evidencias/}, organizadas por tema, com data, versão e ambiente. Antes de versionar, foram removidos ou mascarados senhas, \textit{tokens} e dados pessoais; a única evidência com dados de terceiros, a aprovação do serviço exclusivo, teve a foto de perfil coberta. O inventário completo está no \autoref{ap:inventario}.
+
+\section{Critérios de aceitação}
+
+Cada requisito recebeu um critério de aceitação verificável e uma situação, com quatro valores possíveis definidos no repositório: \textit{validado no ambiente}, quando há evidência real datada; \textit{implementado}, quando há código com teste automatizado ou inspeção e o requisito não exige demonstração específica; \textit{parcial}, quando apenas parte do critério tem evidência real; e \textit{inconclusivo}, quando implementado sem evidência suficiente. A relação entre requisito, componente, teste, evidência e versão está na matriz de rastreabilidade (\autoref{ap:rastreabilidade}). Nenhum requisito foi considerado atendido apenas porque havia código; as auditorias de 15 e 16 de dezembro reavaliaram cada situação contra as evidências disponíveis (\autoref{cap:auditoria}).

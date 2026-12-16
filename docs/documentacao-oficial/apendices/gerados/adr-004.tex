@@ -1,0 +1,28 @@
+% Gerado por scripts/md-para-tex.py a partir de docs/adr/ADR-004-servico-exclusivo-chrony.md. Não editar à mão.
+
+\textbf{Status:} aceito; categoria 6 do enunciado (seção 8.4, p.9). Registro e validação: servico-exclusivo.md.\par
+
+\section*{Contexto}
+Escolher um serviço de rede adicional, exclusivo por função na turma, com operações no console e experimento técnico (seção 8.5).\par
+
+\section*{Alternativas}
+\begin{enumerate}
+\item ntpd (NTP clássico), 2. systemd-timesyncd (somente cliente), 3. \textbf{chrony} (cliente e servidor),
+\item outra categoria (ex.: coleta de eventos).
+\end{enumerate}
+
+\section*{Escolha}
+Chrony como servidor NTP no Debian para a rede \texttt{lab} e como cliente no Ubuntu/\allowbreak{}clones.\par
+
+\section*{Justificativa}
+\begin{itemize}
+\item Chrony é servidor e cliente, recupera rápido após indisponibilidade (\texttt{burst}), expõe \texttt{tracking}, \texttt{sources}, \texttt{clients}, \texttt{activity} e \texttt{serverstats} para medição, e valida configuração com \texttt{chronyd -\allowbreak{}p}.
+\item timesyncd não serve clientes; ntpd tem convergência mais lenta e menos telemetria.
+\item Hora consistente é pré-requisito de auditoria, Kerberos/\allowbreak{}TLS e correlação de logs na empresa.
+\end{itemize}
+
+\section*{Consequências}
+\begin{itemize}
+\item O console administra fontes e regras de clientes no arquivo principal; linhas com opções extras são preservadas e só editadas no Debian.
+\item O experimento mede o Debian (painel) e o Ubuntu (cliente) separadamente; resolução limitada ao intervalo de coleta.
+\end{itemize}

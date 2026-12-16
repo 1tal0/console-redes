@@ -1,0 +1,55 @@
+% Gerado por scripts/md-para-tex.py a partir de docs/testes.md. Não editar à mão.
+
+A suíte formal da seção 11 é optativa para a turma; os testes abaixo comprovam os requisitos obrigatórios. Simulações (VBoxManage ou \texttt{execFile} falsos) só existem nos testes automatizados e \textbf{não} contam como evidência real.\par
+
+\section*{Automatizados: executados em 15/\allowbreak{}12/\allowbreak{}2026 sobre a árvore de \texttt{be625b9}}
+Comando: \texttt{npm -\allowbreak{}-\allowbreak{}prefix backend test \&\& node -\allowbreak{}-\allowbreak{}test frontend/\allowbreak{}test/\allowbreak{}*.\allowbreak{}mjs \&\& python3 -\allowbreak{}I tests/\allowbreak{}unit/\allowbreak{}test\_\allowbreak{}ntp\_\allowbreak{}helper.\allowbreak{}py \&\& python3 -\allowbreak{}I tests/\allowbreak{}unit/\allowbreak{}test\_\allowbreak{}lab\_\allowbreak{}firstboot.\allowbreak{}py}.\par
+
+{\SingleSpacing\scriptsize
+\begin{longtable}{>{\raggedright\arraybackslash}p{3.67cm} >{\raggedright\arraybackslash}p{2.31cm} >{\raggedright\arraybackslash}p{7.87cm}}
+\toprule \textbf{Suíte} & \textbf{Resultado} & \textbf{Cobre} \\ \midrule \endfirsthead
+\toprule \textbf{Suíte} & \textbf{Resultado} & \textbf{Cobre} \\ \midrule \endhead
+\bottomrule \endlastfoot
+\texttt{backend/\allowbreak{}test/\allowbreak{}*.\allowbreak{}test.\allowbreak{}js} & \textbf{17/\allowbreak{}17} & T-SEG; T-VDI-01/\allowbreak{}02/\allowbreak{}03/\allowbreak{}04 (agente real com VBox simulado; concorrência 5 $\times$ 2); T-OPS (idempotência, concorrência, desconhecido, reconciliação); recuperação de configuração; logs (filtros, cursor, erros); auditoria das leituras automáticas; \texttt{/\allowbreak{}api/\allowbreak{}servers}; logs do agente (ciclo, filtros, paginação, proprietário, segredos, rotação) \\
+\texttt{frontend/\allowbreak{}test/\allowbreak{}service-\allowbreak{}poll.\allowbreak{}test.\allowbreak{}mjs} & \textbf{1/\allowbreak{}1} & polling e mescla de histórico \\
+\texttt{tests/\allowbreak{}unit/\allowbreak{}test\_\allowbreak{}ntp\_\allowbreak{}helper.\allowbreak{}py} & \textbf{ok} (8 verificações) & validação de regras \texttt{allow}/\allowbreak{}\texttt{deny} e fontes do auxiliar NTP \\
+\texttt{tests/\allowbreak{}unit/\allowbreak{}test\_\allowbreak{}lab\_\allowbreak{}firstboot.\allowbreak{}py} & \textbf{7/\allowbreak{}7} & firstboot sem impasse; identidade DHCP antes da rede, uma vez, sem \texttt{sleep} \\
+\end{longtable}}
+
+Histórico: em 13/\allowbreak{}12/\allowbreak{}2026, no clone limpo de \texttt{4cf22ca}, a suíte do backend tinha 10/\allowbreak{}10 testes (reprodução limpa); os 7 testes seguintes vieram das correções da auditoria de 15/\allowbreak{}12.\par
+
+\section*{Reais no ambiente: executados}
+Cada evidência registra versão, máquina, ação e resultado.\par
+
+{\SingleSpacing\scriptsize
+\begin{longtable}{>{\raggedright\arraybackslash}p{1.46cm} >{\raggedright\arraybackslash}p{2.14cm} >{\raggedright\arraybackslash}p{5.03cm} >{\raggedright\arraybackslash}p{4.97cm}}
+\toprule \textbf{ID} & \textbf{Data} & \textbf{Evidência} & \textbf{Resultado} \\ \midrule \endfirsthead
+\toprule \textbf{ID} & \textbf{Data} & \textbf{Evidência} & \textbf{Resultado} \\ \midrule \endhead
+\bottomrule \endlastfoot
+T-DNS-01/\allowbreak{}02 & 04/\allowbreak{}12 (reconferido em 13 e 15/\allowbreak{}12) & prioridade-2, NV-02, PEND-002 & criação, alteração, duplicado e inválido recusados, exclusão, restauração; resolução pelo Ubuntu; NXDOMAIN \\
+T-DHCP-01/\allowbreak{}02 & 04--09/\allowbreak{}12 (reconferido em 13/\allowbreak{}12) & prioridade-1, prioridade-2 & concessão dinâmica, reserva, conflito, exclusão, restauração, renovação \\
+T-EXT-01/\allowbreak{}02 & 04/\allowbreak{}12 e 13/\allowbreak{}12 & prioridade-2, ntp-carga & indisponibilidade e recuperação da fonte; cenários A--E com carga \\
+NTP clientes & 15/\allowbreak{}12 & ntp-clientes & \texttt{deny} pelo painel $\rightarrow$ o Ubuntu perde a fonte; restauração $\rightarrow$ recupera \\
+T-BASE /\allowbreak{} NV-07 & 13--14/\allowbreak{}12 & T-BASE & FTP com hash e publicação, travessia recusada, vsftpd e SSH configurados e restaurados, correio (SMTP, IMAP, Enviados, nova sessão), restrição por caixa \\
+T-VDI-01 & 13--14/\allowbreak{}12 & T-VDI-01 & perfis micro e power prontos; sessão RDP real com tarefa no desktop \\
+T-VDI-02/\allowbreak{}04 & 13/\allowbreak{}12 & T-VDI-02/\allowbreak{}04 & cota, capacidade, idempotência e acesso de outro usuário recusados \\
+T-VDI-03 & 13/\allowbreak{}12 & T-VDI-03 & queda do agente e reinício do backend durante a clonagem $\rightarrow$ reconciliado, sem duplicar \\
+Medições & 14/\allowbreak{}12 & medições & prontidão em 103 s (micro) e 89 s (power); CPU e RAM do host e da VM \\
+NV-03/\allowbreak{}05/\allowbreak{}06/\allowbreak{}08 & 13--14/\allowbreak{}12 & segurança, NV-06 & revogação (401/\allowbreak{}530), privilégios, código implantado = repositório, agente autenticado \\
+Sessões e HTTPS & 12--13/\allowbreak{}12 & etapa-2 & expiração, logout e HTTPS confiável no Ubuntu \\
+A15-PEND-001 & 15/\allowbreak{}12 & pend-001 & atualização, trava do \texttt{-\allowbreak{}-\allowbreak{}migrar}, restauração e reversão (cópia isolada, 32/\allowbreak{}32); produção sem perda de dados \\
+A15-PEND-002 & 15/\allowbreak{}12 & pend-002 & host-only só com SSH; serviços conferidos do Ubuntu e do Debian \\
+A15-PEND-003 & 15/\allowbreak{}12 & servidores & página e API reais nos três perfis; auditoria \\
+A15-PEND-004 & 15/\allowbreak{}12 & pend-004 & ciclo com VM descartável registrado no log do agente e correlacionado à auditoria \\
+A15-PEND-005 & 15/\allowbreak{}12 & pend-005 & base v1.3.0; dois clones com identidade DHCP própria; reinício preserva a identidade \\
+RF-MAIL-02 /\allowbreak{} RF-SSH-02 & 15/\allowbreak{}12 & configuração do correio e SSH & Postfix e Dovecot: recusas, aplicação conferida no serviço e restauração; SSH parado e iniciado pelo painel, com nova conexão aceita \\
+\end{longtable}}
+
+\section*{Verificações reais ainda não executadas}
+{\SingleSpacing\scriptsize
+\begin{longtable}{>{\raggedright\arraybackslash}p{3.45cm} >{\raggedright\arraybackslash}p{3.67cm} >{\raggedright\arraybackslash}p{6.73cm}}
+\toprule \textbf{Item} & \textbf{Por quê} & \textbf{Roteiro mínimo} \\ \midrule \endfirsthead
+\toprule \textbf{Item} & \textbf{Por quê} & \textbf{Roteiro mínimo} \\ \midrule \endhead
+\bottomrule \endlastfoot
+Escopo por proprietário dos logs do agente com conta real & as contas fictícias \texttt{operador}/\allowbreak{}\texttt{leitor} não têm \texttt{lab.\allowbreak{}read} & operador com \texttt{lab.\allowbreak{}read} consulta \texttt{/\allowbreak{}lab/\allowbreak{}logs} e recebe só as próprias VMs (coberto por \texttt{lab-\allowbreak{}logs.\allowbreak{}test.\allowbreak{}js}) \\
+\end{longtable}}

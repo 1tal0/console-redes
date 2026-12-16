@@ -1,0 +1,30 @@
+% Gerado por scripts/md-para-tex.py a partir de docs/adr/ADR-002-dns-dhcp.md. Não editar à mão.
+
+\textbf{Status:} aceito.\par
+
+\section*{Contexto}
+Substituir entradas manuais em \texttt{/\allowbreak{}etc/\allowbreak{}hosts} e o IP estático do cliente por DNS e DHCP gerenciados pelo console, sem expor resolvedor aberto e sem DHCP concorrente (seções 8.1 e 8.2).\par
+
+\section*{Alternativas}
+\begin{enumerate}
+\item dnsmasq (DNS + DHCP num só processo).
+\item BIND 9 (zonas autoritativas) + Kea DHCPv4 (reservas, memfile, validação \texttt{-\allowbreak{}t}).
+\item DHCP do VirtualBox + hosts sincronizados.
+\end{enumerate}
+
+\section*{Escolha}
+BIND 9 + Kea DHCPv4.\par
+
+\section*{Justificativa}
+\begin{itemize}
+\item BIND: zonas direta e reversa com SOA/\allowbreak{}NS/\allowbreak{}MX, \texttt{named-\allowbreak{}checkzone}/\allowbreak{}\texttt{named-\allowbreak{}checkconf} antes da recarga, recursão e consultas restritas à ACL \texttt{redes\_\allowbreak{}lab} (127.0.0.1 e 192.168.100.0/\allowbreak{}24), escuta só em 127.0.0.1/\allowbreak{}192.168.100.10.
+\item Kea: escuta apenas em \texttt{enp0s8/\allowbreak{}192.\allowbreak{}168.\allowbreak{}100.\allowbreak{}10}, reservas por MAC, concessões legíveis (memfile), validação \texttt{-\allowbreak{}t} antes do reinício e configuração JSON fácil de versionar.
+\item O DHCP do VirtualBox não seria gerenciável pelo console e conflitaria no segmento.
+\end{itemize}
+
+\section*{Consequências}
+\begin{itemize}
+\item Dois serviços para operar; cada um com auxiliar root próprio e histórico de versões.
+\item O Debian mantém IP estático; não se anuncia gateway (a rede interna não roteia).
+\item A exclusão de uma reserva não revoga a concessão ativa (documentado na interface).
+\end{itemize}

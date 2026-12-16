@@ -1,0 +1,65 @@
+% Gerado por scripts/md-para-tex.py a partir de docs/demonstracao.md (roteiro e contingências). Não editar à mão.
+
+\textbf{Versão da demonstração:}\par
+\begin{itemize}
+\item \textbf{Aplicação:} a tag \texttt{entrega-\allowbreak{}final-\allowbreak{}n2} (hash no pacote de entrega), conferida em \texttt{/\allowbreak{}opt/\allowbreak{}console-\allowbreak{}n2/\allowbreak{}VERSAO}.
+\item \textbf{Imagem-base:} \texttt{BASE-\allowbreak{}LINUX-\allowbreak{}v1} snapshot \textbf{v1.3.0} (SHA-256 \texttt{483A9CE1\ldots{}4166}).
+\item \textbf{Capacidade:} 2 instâncias no total, no máximo 1 por usuário; validade de 15 a 480 min.
+\end{itemize}
+
+\textbf{Ensaio técnico de 15/\allowbreak{}12/\allowbreak{}2026:} os tempos de sistema citados abaixo foram medidos no ambiente real (ensaio). A duração da fala do apresentador não foi medida e precisa de um ensaio com cronômetro (ver checklist).\par
+
+\section*{Contas e dados fictícios (preparados; nenhuma credencial aparece em capturas)}
+{\SingleSpacing\scriptsize
+\begin{longtable}{>{\raggedright\arraybackslash}p{3.38cm} >{\raggedright\arraybackslash}p{10.72cm}}
+\toprule \textbf{Item} & \textbf{Uso na demonstração} \\ \midrule \endfirsthead
+\toprule \textbf{Item} & \textbf{Uso na demonstração} \\ \midrule \endhead
+\bottomrule \endlastfoot
+\texttt{admin} (administrador) & operações, DNS, DHCP, laboratório, NTP, auditoria \\
+\texttt{operador1} (operador com \texttt{lab.\allowbreak{}*}, FTP, NTP e vsftpd) & proprietário da \textbf{instância de contingência} (criada pelo admin) \\
+\texttt{leitor} (leitor) e \texttt{operador} (operador sem laboratório) & demonstrar recusas: menus ausentes e 403 registrados como "negado" \\
+DNS & \texttt{demo.\allowbreak{}empresa.\allowbreak{}test A 192.\allowbreak{}168.\allowbreak{}100.\allowbreak{}30} (TTL 60), criado e restaurado ao vivo; o resíduo \texttt{n2-\allowbreak{}validacao} foi removido em 15/\allowbreak{}12 (operação \#27) \\
+DHCP & reserva do Ubuntu \texttt{08:00:27:22:87:5b} $\rightarrow$ 192.168.100.20 (existente); faixa .100--.150 para os clones \\
+Correio & mensagem fictícia "T-BASE NV07 20261214T1643 console" em \texttt{aluno@} (Enviados) e \texttt{suporte@} (Caixa de entrada) \\
+FTP/\allowbreak{}site & \texttt{teste-\allowbreak{}tbase-\allowbreak{}20261213132822.\allowbreak{}txt} publicado em \texttt{http:/\allowbreak{}/\allowbreak{}site.\allowbreak{}empresa.\allowbreak{}test/\allowbreak{}arquivos/\allowbreak{}} \\
+Laboratório & perfil \textbf{micro} (1 vCPU/\allowbreak{}1024 MiB) para a VM ao vivo e para a contingência \\
+\end{longtable}}
+
+\section*{Roteiro}
+{\SingleSpacing\scriptsize
+\begin{longtable}{>{\raggedright\arraybackslash}p{1.80cm} >{\raggedright\arraybackslash}p{2.99cm} >{\raggedright\arraybackslash}p{4.40cm} >{\raggedright\arraybackslash}p{4.40cm}}
+\toprule \textbf{Tempo} & \textbf{Conteúdo} & \textbf{Ações no painel (Ubuntu, Firefox, \texttt{https:/\allowbreak{}/\allowbreak{}console.\allowbreak{}empresa.\allowbreak{}test:3443})} & \textbf{Efeito mostrado e tempo medido} \\ \midrule \endfirsthead
+\toprule \textbf{Tempo} & \textbf{Conteúdo} & \textbf{Ações no painel (Ubuntu, Firefox, \texttt{https:/\allowbreak{}/\allowbreak{}console.\allowbreak{}empresa.\allowbreak{}test:3443})} & \textbf{Efeito mostrado e tempo medido} \\ \midrule \endhead
+\bottomrule \endlastfoot
+0:00--1:00 & Problema, arquitetura, aplicação no Campus Acopiara & diagrama do README; \textbf{Servidores} (Debian selecionado; host do laboratório com agente disponível) & --- \\
+1:00--1:20 & \textbf{Iniciar o provisionamento} (admin, micro, validade 60 min) & Laboratório $\rightarrow$ Solicitar VM & "Solicitada $\rightarrow$ Em criação" (resposta em 0,2 s); a VM fica pronta em \textbf{$\approx$ 133 s} sozinha, ou $\approx$ 169 s se outra clonagem estiver em andamento \\
+1:20--2:20 & DNS & DNS $\rightarrow$ criar \texttt{demo} A 192.168.100.30 $\rightarrow$ confirmação $\rightarrow$ novo serial; depois, Histórico $\rightarrow$ Restaurar a versão & terminal do Ubuntu: \texttt{dig +short demo.\allowbreak{}empresa.\allowbreak{}test @192.\allowbreak{}168.\allowbreak{}100.\allowbreak{}10} $\rightarrow$ .30; \texttt{getent hosts demo.\allowbreak{}empresa.\allowbreak{}test}; \texttt{dig inexistente.\allowbreak{}empresa.\allowbreak{}test} $\rightarrow$ NXDOMAIN; depois da restauração, \texttt{dig demo.\allowbreak{}empresa.\allowbreak{}test @192.\allowbreak{}168.\allowbreak{}100.\allowbreak{}10} $\rightarrow$ NXDOMAIN (criar, consultar e restaurar: 3,2 s) \\
+2:20--3:00 & DHCP & DHCP $\rightarrow$ Concessões (Ubuntu .20, reserva, validade) e Reservas & \texttt{nmcli -\allowbreak{}t -\allowbreak{}f DHCP4.\allowbreak{}OPTION device show enp0s3 \textbar{} grep -\allowbreak{}E 'server\_\allowbreak{}identifier\textbar{}domain\_\allowbreak{}name\_\allowbreak{}servers'} $\rightarrow$ servidor e DNS 192.168.100.10 \\
+3:00--6:00 & Laboratório & voltar à instância: transições até \textbf{Disponível}, "Pronto em N s", atribuído $\times$ medido; \textbf{Logs} (botão da instância, filtrado pela tarefa); \textbf{Dados de conexão} & \texttt{xfreerdp3 /\allowbreak{}v:IP /\allowbreak{}u:USUÁRIO /\allowbreak{}cert:ignore} $\rightarrow$ no desktop: \texttt{hostnamectl; nproc; free -\allowbreak{}h}. \textbf{Se às 4:30 a VM ainda não estiver Disponível:} usar a contingência \texttt{LAB-\allowbreak{}OPERADOR1-\allowbreak{}\ldots{}} e mostrar o estado real da nova \\
+6:00--8:00 & Serviço exclusivo (Chrony) & NTP $\rightarrow$ fontes e clientes; \textbf{Simular indisponibilidade} $\rightarrow$ \textbf{Recuperar}; tabela do experimento (A--E) & painel: fontes 4 online $\rightarrow$ 0 online/\allowbreak{}4 offline $\rightarrow$ 4 online em $\approx$ 8 s; Ubuntu \texttt{chronyc -\allowbreak{}n sources} mantém \texttt{\textasciicircum{}* 192.\allowbreak{}168.\allowbreak{}100.\allowbreak{}10} (ciclo completo em 11 s) \\
+8:00--9:00 & Autorização, auditoria e recuperação & sair $\rightarrow$ entrar como \texttt{leitor}: sem Laboratório, Auditoria e edição de DNS; voltar como \texttt{admin} $\rightarrow$ Auditoria filtrada pelo \texttt{correlationId} da VM e pelo resultado "negado"; Serviços $\rightarrow$ OpenSSH $\rightarrow$ Resumo & eventos "Solicitar VM", "Reservar recursos", "Transição"; recusas 403 registradas; SSH parado e iniciado pelo painel (evidência); atualização sem perda de dados (PEND-001) \\
+9:00--10:00 & Repositório, documentação, versão, limitações & GitHub: tag e hash; \texttt{cat /\allowbreak{}opt/\allowbreak{}console-\allowbreak{}n2/\allowbreak{}VERSAO}; README $\rightarrow$ Limitações; \texttt{docs/\allowbreak{}CORRECOES.\allowbreak{}md} & --- \\
+\end{longtable}}
+
+\textbf{Operações demoradas ou arriscadas ficam como evidência, não ao vivo:}\par
+\begin{itemize}
+\item experimento NTP com carga (A--E): ntp-carga;
+\item queda do agente e reconciliação (T-VDI-03): T-VDI-03;
+\item parar o SSH: RF-SSH-02;
+\item isolamento de rede: PEND-002.
+\end{itemize}
+
+\section*{Contingências}
+{\SingleSpacing\scriptsize
+\begin{longtable}{>{\raggedright\arraybackslash}p{5.15cm} >{\raggedright\arraybackslash}p{8.95cm}}
+\toprule \textbf{Falha} & \textbf{Ação} \\ \midrule \endfirsthead
+\toprule \textbf{Falha} & \textbf{Ação} \\ \midrule \endhead
+\bottomrule \endlastfoot
+A VM ao vivo não fica pronta até 4:30 & contingência \texttt{LAB-\allowbreak{}OPERADOR1-\allowbreak{}\ldots{}} (já Disponível): Dados de conexão como admin; continuar mostrando o estado real da nova \\
+409 "Capacidade esgotada" ao solicitar & sobrou instância de ensaio: excluir pelo painel (ou usar a contingência). Planejado: contingência 1/\allowbreak{}2 + VM ao vivo 1/\allowbreak{}2 \\
+Agente indisponível & o painel mostra "Agente indisponível desde\ldots{}"; no host: \texttt{Start-\allowbreak{}Scheduled\allowbreak{}Task Console\allowbreak{}N2-\allowbreak{}vdi-\allowbreak{}agent} (sobe em $\approx$ 1 s); mostrar a contingência já criada \\
+Registro DNS "não some" no resolvedor do Ubuntu & é cache (TTL 60 s): consultar com \texttt{@192.\allowbreak{}168.\allowbreak{}100.\allowbreak{}10} \\
+Base aparece como "Abortada" no VirtualBox sem ter sido ligada & sessão de cliente encerrada à força (ex.: parada forçada do agente); não afeta os clones. Normalizar antes: \texttt{VBox\allowbreak{}Manage snapshot BASE-\allowbreak{}LINUX-\allowbreak{}v1 restore v1.\allowbreak{}3.\allowbreak{}0} (registro) \\
+Relógio divergente (host suspenso) & \texttt{chronyc tracking} no Debian e no Ubuntu; o \texttt{makestep 1.\allowbreak{}0 -\allowbreak{}1} corrige no próximo ciclo (NTP\_CHRONY) \\
+\end{longtable}}
+

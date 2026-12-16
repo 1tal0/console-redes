@@ -11,6 +11,18 @@ Computadores II / Engenharia de Software, IFCE Campus Acopiara, Prof. Dr. Matias
 | Versão de avaliação | tag anotada `entrega-final-n2`; hash, conferência e limitações no [pacote de entrega](docs/ENTREGA.md) |
 | Versão implantada | `/opt/console-n2/VERSAO` no Debian (commit e tag de cada implantação) |
 
+## Documentação acadêmica e técnica oficial
+Documento consolidado do projeto, em LaTeX (abnTeX2) e PDF, com contexto, evolução desde a N1.1, requisitos,
+arquitetura, implementação, segurança, testes, experimentos, auditorias e limitações:
+
+- **PDF:** [docs/documentacao-oficial/Console-N2-Documentacao-Oficial.pdf](docs/documentacao-oficial/Console-N2-Documentacao-Oficial.pdf)
+- **Diretório e instruções de compilação:** [docs/documentacao-oficial/](docs/documentacao-oficial/README.md)
+- **Código-fonte LaTeX:** [docs/documentacao-oficial/main.tex](docs/documentacao-oficial/main.tex)
+- **Inventário de evidências:** [docs/documentacao-oficial/evidencias/inventario.csv](docs/documentacao-oficial/evidencias/inventario.csv)
+- **Relatório de verificação:** [docs/documentacao-oficial/RELATORIO-VERIFICACAO.md](docs/documentacao-oficial/RELATORIO-VERIFICACAO.md)
+
+A documentação em Markdown de `docs/` continua disponível como documentação técnica e operacional complementar.
+
 ## Problema
 Serviços de arquivos, correio e acesso remoto eram operados por comandos manuais, sem rastreabilidade. O console
 permite que usuários autorizados operem esses serviços com efeito verificável, acompanhem a saúde, consultem

@@ -1,0 +1,147 @@
+\chapter{Infraestrutura computacional e de rede}\label{cap:infraestrutura}
+
+Este capítulo descreve o ambiente em que o Console N2 foi implantado e validado. Os valores foram coletados no próprio ambiente por comandos somente de leitura: \comando{Get-CimInstance} e \comando{VBoxManage showvminfo} no \textit{host}, em 13 e 16 de dezembro de 2026; \comando{ip}, \comando{ss}, \comando{dpkg-query} e \arq{/etc/os-release} nas VMs, em 15 e 16 de dezembro. Quando um valor histórico difere do atual, ambos são indicados.
+
+\section{Ambiente físico}
+
+Todo o laboratório executa em um único computador pessoal, descrito na \autoref{tab:host}. Não foram registrados identificadores do equipamento além dos necessários para dimensionar o laboratório.
+
+\begin{table}[htbp]
+\caption{Computador físico (\textit{host})}\label{tab:host}
+\centering\footnotesize
+\begin{tabular}{ll}
+\toprule
+\textbf{Item} & \textbf{Valor} \\
+\midrule
+Sistema operacional & Windows 11 Pro 10.0.26300 \\
+Processador & Intel Core i5-1235U, 10 núcleos, 12 \textit{threads} \\
+Memória & 16\,069 MiB (cerca de 2,5 GiB livres com Debian e Ubuntu ligados) \\
+Armazenamento & unidade C: com cerca de 130 GB livres \\
+Hipervisor & Oracle VirtualBox 7.2.16r174877 \\
+Ambiente do agente & Node.js 22.20.0; \texttt{vdi-agent} 2.1.0 como tarefa agendada \\
+\bottomrule
+\end{tabular}
+\fonte{coleta do autor no \textit{host}, 13 e 16/12/2026.}
+\end{table}
+
+A memória é o recurso que limita o laboratório. Com o Debian (2048~MiB) e o Ubuntu (4096~MiB) ligados, restam cerca de 2,5~GiB livres, valor que define a capacidade de instâncias discutida no \autoref{cap:laboratorio}. Os 12 \textit{threads} do processador são compartilhados por todas as VMs, de modo que vCPUs atribuídas não equivalem a núcleos reservados.
+
+\section{Inventário de máquinas virtuais}
+
+A \autoref{tab:vms} distingue as máquinas permanentes, que existem durante todo o projeto, das instâncias temporárias do laboratório, criadas e excluídas pelo console.
+
+\begin{table}[htbp]
+\caption{Máquinas virtuais do ambiente}\label{tab:vms}
+\centering\scriptsize
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{1.9cm} >{\raggedright\arraybackslash}p{2.3cm} c c >{\raggedright\arraybackslash}p{1.6cm} X}
+\toprule
+\textbf{VM} & \textbf{Sistema} & \textbf{vCPU} & \textbf{RAM} & \textbf{Disco} & \textbf{Finalidade e estado} \\
+\midrule
+Debian-Server & Debian 13.7 (\textit{trixie}), \textit{kernel} 6.12.111 & 1 & 2048 MiB & 20 GiB, VDI dinâmico & servidor permanente: console, API, banco e serviços; ligado \\
+Ubuntu & Ubuntu 26.04 LTS (VM criada como 25.04) & 2 & 4096 MiB & 25 GiB & cliente permanente: navegador, \texttt{dig}, cliente RDP, Chrony; ligado \\
+BASE-LINUX-v1 & Debian 13 com XFCE e xrdp & 1 & 2048 MiB & 10,4 GiB & imagem-base versionada; permanece desligada no \textit{snapshot} v1.3.0 \\
+\texttt{LAB-*} & clone da base & perfil & perfil & clone completo & instâncias temporárias, até duas, criadas e excluídas pelo console \\
+\bottomrule
+\end{tabularx}
+\fonte{\texttt{VBoxManage showvminfo} (16/12/2026), \arq{/etc/os-release} e \arq{docs/04-infraestrutura.md}.}
+\end{table}
+
+A documentação Markdown do repositório registra o Ubuntu como versão 25.04, que é o tipo de sistema configurado na VM do VirtualBox. Em 16 de dezembro, o próprio sistema convidado informava Ubuntu 26.04 LTS em \arq{/etc/os-release}, o que indica uma atualização feita após a criação da VM. Não há registro da data dessa atualização; o comportamento do cliente nos testes não depende dessa diferença, pois o NetworkManager, o Chrony e o cliente RDP usados estão presentes nas duas versões.
+
+\section{Topologia de rede}
+
+A \autoref{fig:topologia} mostra a topologia real, com os três segmentos de rede, os endereços e os fluxos autorizados. Cada VM tem adaptadores em modos distintos, e cada modo cumpre um papel específico.
+
+\begin{figure}[htbp]
+\centering
+\input{diagramas/fontes/topologia}
+\caption{Topologia de rede do ambiente com fluxos e portas}\label{fig:topologia}
+\fonte{elaborado pelo autor a partir de \texttt{VBoxManage showvminfo} e \arq{docs/04-infraestrutura.md}.}
+\end{figure}
+
+\section{Endereçamento}
+
+A \autoref{tab:enderecamento} apresenta as sub-redes e a \autoref{tab:adaptadores}, os adaptadores de cada VM permanente. O endereço do Debian na rede de serviços é estático, como exige o enunciado \cite[seção 8.2]{ifce2026enunciadon2}; o Ubuntu, que era estático até a N1.2, passou a obter o endereço por DHCP com reserva para o mesmo valor 192.168.100.20.
+
+\begin{table}[htbp]
+\caption{Sub-redes e endereçamento}\label{tab:enderecamento}
+\centering\scriptsize
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{2.6cm} >{\raggedright\arraybackslash}p{2.6cm} X >{\raggedright\arraybackslash}p{2.8cm}}
+\toprule
+\textbf{Rede} & \textbf{Sub-rede} & \textbf{Endereços} & \textbf{DHCP} \\
+\midrule
+Rede interna \textit{lab} (serviços) & 192.168.100.0/24, sem \textit{gateway} & .10 Debian (estático); .20 Ubuntu (reserva); .100 a .150 faixa dinâmica dos clones & Kea, apenas na \texttt{enp0s8} do Debian \\
+\textit{Host-only} (administração) & 192.168.56.0/24 & .1 \textit{host} (agente); .10 Debian (estático) & desabilitado no VirtualBox \\
+NAT & uma por VM (Debian 10.0.2.0/24; Ubuntu 10.0.3.0/24) & atribuído pelo VirtualBox & NAT do VirtualBox \\
+\bottomrule
+\end{tabularx}
+\fonte{\arq{docs/04-infraestrutura.md}, conferido em 15/12/2026.}
+\end{table}
+
+\begin{table}[htbp]
+\caption{Adaptadores de rede das máquinas permanentes}\label{tab:adaptadores}
+\centering\scriptsize
+\begin{tabular}{lllll}
+\toprule
+\textbf{VM} & \textbf{Adaptador} & \textbf{Modo e rede} & \textbf{MAC} & \textbf{Interface no convidado} \\
+\midrule
+Debian-Server & 1 & NAT & 08:00:27:A4:FD:6C & \texttt{enp0s3} \\
+              & 2 & rede interna \textit{lab} & 08:00:27:7D:1E:AD & \texttt{enp0s8} (192.168.100.10) \\
+              & 3 & \textit{host-only} & 08:00:27:1F:3A:CB & \texttt{enp0s9} (192.168.56.10) \\
+Ubuntu        & 1 & rede interna \textit{lab} & 08:00:27:22:87:5B & \texttt{enp0s3} (192.168.100.20) \\
+              & 2 & NAT & 08:00:27:89:03:9C & \texttt{enp0s8} \\
+BASE-LINUX-v1 & 1 & rede interna \textit{lab} & 08:00:27:A1:BE:6A & \texttt{enp0s3} \\
+              & 2 & NAT & 08:00:27:01:62:21 & \texttt{enp0s8} \\
+\bottomrule
+\end{tabular}
+\fonte{\texttt{VBoxManage showvminfo}, 16/12/2026. Os clones recebem MACs novos na criação.}
+\end{table}
+
+O DNS da rede é o BIND no Debian (192.168.100.10), com a zona \texttt{empresa.test} e a reversa \comando{100.168.192.in-addr.arpa}. Os nomes \texttt{site}, \texttt{mail}, \texttt{console} e \texttt{ns1} apontam para .10, e o MX da zona é \comando{mail.empresa.test}. No Ubuntu, o perfil do NetworkManager define o domínio de roteamento \texttt{\textasciitilde empresa.test}, de modo que apenas os nomes da zona interna são enviados a esse servidor.
+
+\section{Portas e protocolos}
+
+A \autoref{tab:portas} lista as portas efetivamente configuradas, conferidas com \comando{ss -ltnup} no Debian em 16 de dezembro de 2026. A restrição dos serviços é feita pelo endereço de escuta de cada um, e não por um \textit{firewall}: depois do isolamento de 15 de dezembro, a única porta do Debian acessível pela rede \textit{host-only} é a do SSH, e nenhuma regra de \textit{nftables} foi necessária.
+
+\begin{longtable}{>{\raggedright\arraybackslash}p{2.3cm} >{\raggedright\arraybackslash}p{1.9cm} >{\raggedright\arraybackslash}p{3.2cm} >{\raggedright\arraybackslash}p{2.6cm} >{\raggedright\arraybackslash}p{3.8cm}}
+\caption{Portas e protocolos em uso}\label{tab:portas}\\
+\toprule
+\textbf{Serviço} & \textbf{Porta} & \textbf{Escuta (Debian)} & \textbf{Origem autorizada} & \textbf{Proteção} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Serviço} & \textbf{Porta} & \textbf{Escuta (Debian)} & \textbf{Origem autorizada} & \textbf{Proteção} \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+Console e API & TCP 3443 & 192.168.100.10 & rede \textit{lab} & HTTPS com CA interna; sessão autenticada \\
+Agente do laboratório & TCP 4443 (no \textit{host}) & 192.168.56.1 (\textit{host}) & apenas 192.168.56.10 & HTTPS, \textit{token} de serviço, origem restrita, fixação do certificado \\
+Apache & TCP 80 & 192.168.100.10 & rede \textit{lab} & sem TLS; isolado na rede interna \\
+vsftpd & TCP 21 e 30000--30010 & 192.168.100.10 & rede \textit{lab} & sem TLS; \textit{chroot}; isolado \\
+Postfix & TCP 25 & 192.168.100.10 e 127.0.0.1 & rede \textit{lab} & sem TLS; isolado \\
+Dovecot & TCP 143 & 192.168.100.10 e 127.0.0.1 & rede \textit{lab} & sem TLS; isolado \\
+BIND~9 & UDP e TCP 53 & 192.168.100.10, 127.0.0.1 e IPv6 & 127.0.0.1 e 192.168.100.0/24 & \texttt{allow-query} e \comando{allow-recursion}; demais origens recebem REFUSED \\
+Kea DHCPv4 & UDP 67 & \texttt{enp0s8} & rede \textit{lab} & escuta só na interface interna \\
+Chrony & UDP 123 & 192.168.100.10 & 192.168.100.0/24 & diretiva \texttt{allow} \\
+OpenSSH & TCP 22 & todas as interfaces & \textit{host} e rede \textit{lab} & chave; canal administrativo mantido aberto \\
+xrdp (clones) & TCP 3389 & nos clones & Ubuntu e sonda do Debian & credencial própria por instância \\
+CUPS, rndc & TCP 631, 953 & 127.0.0.1 e ::1 & local & não expostos \\
+Samba & TCP 139 e 445 & desativado & -- & desativado em 15/12/2026 \\
+\end{longtable}
+\vspace{-6pt}
+{\small\SingleSpacing Fonte: \comando{ss -ltnup} no Debian (16/12/2026) e \arq{docs/04-infraestrutura.md}.\par}
+
+O \textit{daemon} \texttt{avahi-daemon} (mDNS, UDP 5353) também escuta em todas as interfaces por ser serviço padrão do sistema; não transporta dados do projeto e está fora do escopo do console.
+
+\section{Segmentação}
+
+A segmentação separa três funções. A \textbf{rede de serviços} (\textit{lab}) concentra o tráfego que o enunciado considera legado, sem TLS: HTTP, FTP, SMTP e IMAP. Ela é uma rede interna do VirtualBox, inacessível pelo \textit{host} e sem rota para a Internet. A \textbf{rede administrativa} (\textit{host-only}) existe apenas para o \textit{backend} chegar ao agente no \textit{host}; nela, o Debian expõe só o SSH, e o agente aceita conexões apenas do endereço 192.168.56.10. A \textbf{rede NAT} serve exclusivamente às atualizações de pacotes e não aceita conexões de entrada; os redirecionamentos de porta deixados por testes antigos foram removidos em 15 de dezembro de 2026.
+
+O isolamento dos serviços legados foi aplicado pelo \textit{script} \arq{infra/isolar-servicos-legados.sh}, que alterou a escuta do Apache de \texttt{*:80} para \comando{192.168.100.10:80} e desativou o Samba com autorização do desenvolvedor (\autoref{cap:auditoria}). A proteção contra DHCP indevido tem três camadas: o Kea escuta apenas em \texttt{enp0s8}; o servidor DHCP interno do VirtualBox na rede \textit{host-only} está desabilitado; e o Kea não anuncia \textit{gateway}, pois o Debian não roteia entre redes. O painel é servido pelo próprio Node.js na porta 3443, sem passar pelo Apache, de modo que parar o Apache não derruba o console.
+
+\section{Persistência da infraestrutura}
+
+As configurações de rede são persistentes nos gerenciadores de cada sistema: no Debian, as interfaces estáticas \texttt{enp0s8} e \texttt{enp0s9} são definidas no \texttt{ifupdown} (\arq{/etc/network/interfaces} e \arq{/etc/network/interfaces.d/hostonly}), e a NAT fica com o NetworkManager; no Ubuntu, a interface da rede \textit{lab} usa o perfil \texttt{enp0s3} do NetworkManager, em DHCP. Todos os serviços são unidades do \textit{systemd} habilitadas na inicialização. O console executa como a unidade \comando{console-n2.service}, com reinício automático, sob a conta técnica \texttt{console-n2}; o Apache tem um complemento de unidade que o faz esperar a rede estar disponível, necessário para que ele consiga escutar no endereço específico após uma reinicialização. No \textit{host}, o agente é uma tarefa agendada do Windows (\comando{ConsoleN2-vdi-agent}), iniciada no logon do usuário dono das VMs, já que o VirtualBox associa as VMs a esse usuário.
+
+A permanência das configurações após reinicialização foi verificada historicamente na N1.2 (\textit{reboot} combinado das duas VMs) e, na N2, em situações reais de reinício: a atualização do console reinicia a unidade e confere a saúde; a recuperação do relógio após a suspensão do \textit{host} foi feita sem reconfigurar a rede; e a imagem-base é restaurada para o \textit{snapshot} do catálogo quando necessário. Os procedimentos de verificação pós-reinicialização estão no \autoref{cap:operacao}.

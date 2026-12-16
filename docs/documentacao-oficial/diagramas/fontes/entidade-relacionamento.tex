@@ -1,0 +1,30 @@
+% Diagrama ER (evidencias/esquema-banco-20261216.sql). Chaves principais e campos representativos.
+\begin{tikzpicture}[font=\tiny,
+  ent/.style={draw, rectangle split, rectangle split parts=2, rectangle split part fill={black!10,white},
+              align=left, inner sep=2pt, text width=#1},
+  ent/.default=2.9cm,
+  logica/.style={densely dashed}, fk/.style={thick}]
+  \node[ent] (users) at (0,0) {\textbf{users}\nodepart{two}PK id\\username (único)\\password (bcrypt)\\role (CHECK)\\permissions\_json, mailboxes\_json};
+  \node[ent] (sess) at (-4.2,1.6) {\textbf{auth\_sessions}\nodepart{two}PK id (jti)\\user\_id\\expires\_at, last\_activity};
+  \node[ent] (lim) at (-4.2,-0.4) {\textbf{login\_limits}\nodepart{two}PK source\\starts\_at, attempts};
+  \node[ent] (aud) at (4.2,1.6) {\textbf{audit\_events}\nodepart{two}PK id\\actor\_id, actor\_role\\module, action, resource\\outcome (CHECK)\\correlation\_id, diff\_json};
+  \node[ent] (ret) at (4.2,-0.5) {\textbf{audit\_retention\_window}\nodepart{two}cutoff};
+  \node[ent=3.3cm] (ops) at (-4.2,-3.0) {\textbf{operations}\nodepart{two}PK id\\idempotency\_key, actor\_id\\resource\_type, resource\_id\\state (CHECK), duration\_ms};
+  \node[ent=3.3cm] (ver) at (0,-3.0) {\textbf{versões e operações}\nodepart{two}service\_config\_versions\\dns\_zone\_versions, dns\_operations\\dhcp\_config\_versions\\ntp\_config\_versions, ntp\_operations};
+  \node[ent] (quota) at (4.2,-3.0) {\textbf{lab\_quotas}\nodepart{two}PK user\_id\\max\_vms, max\_vcpu\\max\_ram\_mb (CHECK)};
+  \node[ent=3.3cm] (inst) at (0,-6.2) {\textbf{lab\_instances}\nodepart{two}PK id; name (único); uuid\\owner\_id, image\_version, profile\_id\\vcpu, ram\_mb, state\\credential\_enc, ip, expires\_at};
+  \node[ent] (task) at (-4.2,-6.2) {\textbf{lab\_tasks}\nodepart{two}PK id; operation\_id (único)\\FK instance\_id\\type, step, state};
+  \node[ent] (res) at (4.2,-5.6) {\textbf{lab\_reservations}\nodepart{two}PK id; FK instance\_id\\vcpu, ram\_mb, state};
+  \node[ent] (tr) at (4.2,-7.4) {\textbf{lab\_transitions}\nodepart{two}PK id; FK instance\_id\\from\_state, to\_state, at};
+
+  \draw[logica] (users) -- node[rotulo] {1:N} (sess);
+  \draw[logica] (users) -- node[rotulo] {1:N} (aud);
+  \draw[logica] (users.south west) -- node[rotulo] {1:N} (ops.north east);
+  \draw[logica] (users) -- node[rotulo] {autor} (ver);
+  \draw[logica] (users.south east) -- node[rotulo] {1:0..1} (quota.north west);
+  \draw[logica] (users.south) .. controls (1.6,-4.4) .. node[rotulo, pos=0.6] {dono 1:N} (inst.north east);
+  \draw[fk] (inst) -- node[rotulo] {1:N} (task);
+  \draw[fk] (inst.east) -- node[rotulo] {1:N} (res.west);
+  \draw[fk] (inst.east) -- node[rotulo] {1:N} (tr.west);
+  \draw[logica] (aud) -- node[rotulo] {corte} (ret);
+\end{tikzpicture}

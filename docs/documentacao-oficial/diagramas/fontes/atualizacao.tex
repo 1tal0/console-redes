@@ -1,0 +1,12 @@
+% Atualização segura (infra/atualizar-console.sh).
+\begin{tikzpicture}[font=\scriptsize, node distance=2.2mm,
+  e/.style={draw, rounded corners=2pt, align=left, text width=11.6cm, inner sep=3pt, fill=white}]
+  \node[e] (a) {\textbf{1. Conferir o \textit{checkout}}: repositório Git sem alterações; registrar \textit{commit} e \textit{tag}; banco e código implantados existem.};
+  \node[e, below=of a] (b) {\textbf{2. Preparar o novo código} (serviço ainda ativo): \texttt{git archive} em \texttt{/opt/console-n2.novo-<data>}; \texttt{npm ci} só se o \textit{lock} mudou; \textit{build} do \textit{frontend}; gravar \texttt{VERSAO}.};
+  \node[e, below=of b, fill=black!5] (c) {\textbf{3. Parar e fazer \textit{backup}}: retrato do banco (integridade, usuários, auditoria, instâncias, impressões SHA-256); \texttt{.backup} consistente conferido; \texttt{tar} do código anterior com \texttt{SHA256SUMS}. Falha $\rightarrow$ religa sem alterar nada.};
+  \node[e, below=of c] (d) {\textbf{4. Trocar o diretório do código}; o banco permanece em \texttt{/var/lib/console-n2}.};
+  \node[e, below=of d] (f) {\textbf{5. Iniciar e testar a saúde} por HTTPS. Falha $\rightarrow$ volta automaticamente só o código anterior.};
+  \node[e, below=of f, fill=black!5] (g) {\textbf{6. Conferir a preservação}: integridade; usuários iguais; auditoria sem diminuir e eventos antigos com a mesma impressão; instâncias iguais.};
+  \node[e, below=of g] (h) {\textbf{7. NV-06}: comparar \texttt{/opt/console-n2} com o \textit{commit} (exceto dependências, \textit{build} e \texttt{VERSAO}).};
+  \foreach \x/\y in {a/b,b/c,c/d,d/f,f/g,g/h} \draw[seta] (\x) -- (\y);
+\end{tikzpicture}

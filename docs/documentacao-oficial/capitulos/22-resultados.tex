@@ -1,0 +1,106 @@
+\chapter{Resultados e discussão}\label{cap:resultados}
+
+Este capítulo apresenta os resultados alcançados, relacionando-os aos objetivos do \autoref{cap:introducao} e aos requisitos do \autoref{cap:requisitos}, e identifica a versão entregue.
+
+\section{Resultados funcionais}
+
+O Console N2 entregue opera, a partir do navegador do Ubuntu, um servidor Debian real e o laboratório virtual no \textit{host} físico. Os cinco serviços da base foram integrados com estado, saúde de aplicação, operações verificadas, configurações validadas e \textit{logs}; os quatro incrementos foram implementados com interface, consulta de estado, operação real, configuração persistente, validação, \textit{logs}, autorização e auditoria, que é o contrato comum exigido pelo enunciado \cite[seção 8.5]{ifce2026enunciadon2}. Cada operação demonstrada no painel tem efeito observável no cliente: um registro DNS criado é resolvido pelo Ubuntu; uma reserva DHCP muda o endereço do Ubuntu; uma regra NTP corta e devolve a sincronização do Ubuntu; uma solicitação ao laboratório produz um desktop acessível por RDP.
+
+\section{Resultados de infraestrutura}
+
+A infraestrutura evoluiu de duas VMs com endereços estáticos e um servidor \textit{web} (N1.1) para um ambiente segmentado em três redes, com DNS autoritativo e recursivo restrito, DHCP com reservas restrito à rede interna, servidor de tempo para a rede, imagem-base versionada com quatro versões e \textit{checksums} e capacidade para duas instâncias de laboratório. Os serviços legados sem TLS ficaram isolados na rede interna, e a rede administrativa expõe apenas o SSH do Debian e o agente no \textit{host}.
+
+\section{Resultados de engenharia de \textit{software}}
+
+O repositório contém 158 \textit{commits} de um único autor, entre 30 de outubro e 16 de dezembro de 2026, com histórico preservado. O código está organizado em \textit{frontend}, \textit{backend}, agente, infraestrutura e testes, com 20 testes automatizados em Node.js e 15 verificações em Python. A documentação técnica inclui requisitos com situação, casos de uso, matriz de rastreabilidade, arquitetura, modelo de dados, contrato da API, matriz de permissões, quatro ADRs, procedimento de implantação, manual operacional, plano e resultados de testes e evidências organizadas por tema, além deste documento.
+
+\section{Resultados de segurança}
+
+Os controles exigidos pelo enunciado na seção 7 foram implementados e verificados: senhas com bcrypt, limite de tentativas, sessões revogáveis com expiração absoluta e por inatividade, HTTPS no painel e no agente, segredos fora do Git e do \textit{frontend}, agente autenticado, conta técnica de privilégio mínimo, listas permitidas e execução sem \textit{shell}, consultas parametrizadas, auditoria persistente com proteção contra alteração pelo painel e isolamento dos fluxos legados. Os riscos residuais estão declarados no \autoref{cap:limitacoes}.
+
+\section{Resultados experimentais}
+
+O servidor de tempo respondeu a 100\% das consultas em cargas de 50 e 200 consultas por segundo e manteve o cliente com desvio máximo de 0,55~ms, inclusive durante um minuto de indisponibilidade da fonte externa, recuperando a fonte em menos de 1~s. A hipótese H1 foi rejeitada pelo critério de RTT p95, que superou 5~ms em todos os cenários com carga. O laboratório entregou desktops prontos em 103~s (micro) e 89~s (power), e em cerca de 133~s no ensaio da demonstração.
+
+\section{Evolução alcançada}
+
+A comparação do \autoref{qua:comparacao-evolutiva} resume a evolução: da administração por terminal de um servidor \textit{web} para uma plataforma que administra nove serviços e um laboratório virtual com controle de acesso, auditoria, observabilidade, configuração versionada e recuperação. O crescimento não foi apenas em quantidade de funcionalidades; as auditorias deslocaram a ênfase do funcionamento para a confiabilidade: preservar dados nas atualizações, distinguir falta de resposta de falha, registrar a intenção antes de agir e comprovar cada afirmação com evidência.
+
+\section{Atendimento aos objetivos}
+
+O \autoref{qua:objetivos} relaciona os objetivos específicos aos resultados.
+
+\begin{quadro}[htbp]
+\caption{Atendimento aos objetivos específicos}\label{qua:objetivos}
+\centering\scriptsize
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}p{2.0cm} >{\raggedright\arraybackslash}p{4.2cm}}
+\toprule
+\textbf{Objetivo} & \textbf{Situação} & \textbf{Onde} \\
+\midrule
+Serviços fundamentais configurados e mantidos & atendido & \autoref{cap:evolucao}, \autoref{cap:servicos} \\
+Administração centralizada em console HTTPS & atendido & \autoref{cap:arquitetura}, \autoref{cap:implantacao} \\
+Observabilidade com origem, unidade e atualidade & atendido & \autoref{cap:observabilidade} \\
+Operações com confirmação, registro e verificação & atendido & \autoref{cap:servicos} \\
+Controle de acesso por perfil e permissão & atendido & \autoref{cap:seguranca} \\
+Auditoria persistente com correlação & atendido & \autoref{cap:seguranca} \\
+Configurações validadas e restauráveis & atendido & \autoref{cap:servicos} \\
+DNS interno & atendido & \autoref{cap:dns} \\
+DHCP com reservas e migração controlada & atendido & \autoref{cap:dhcp} \\
+Laboratório virtual sob demanda & atendido, com limitações declaradas & \autoref{cap:laboratorio} \\
+Sincronização de tempo com experimento & atendido; hipótese rejeitada em um critério & \autoref{cap:ntp}, \autoref{cap:experimentos} \\
+Testes com evidências & atendido & \autoref{cap:testes} \\
+Reprodutibilidade e versão identificada & atendido; instalação dos serviços manual & \autoref{cap:implantacao}, \autoref{sec:versao} \\
+\bottomrule
+\end{tabularx}
+\fonte{elaborado pelo autor.}
+\end{quadro}
+
+\section{Atendimento aos requisitos}
+
+Dos 33 requisitos funcionais da \autoref{tab:rf-resumo}, 30 estão validados no ambiente, 2 deles com limitação, e 3 estão implementados, com cobertura por testes automatizados ou inspeção. Os requisitos não funcionais de segurança, reprodutibilidade, recuperação e disponibilidade estão validados, um deles em parte (RNF-SEG-02, cujo limite de tentativas de login foi verificado apenas por inspeção). Os itens do pacote de entrega da seção 14 do enunciado estão no \autoref{qua:pacote}.
+
+\begin{quadro}[htbp]
+\caption{Itens do pacote final de entrega}\label{qua:pacote}
+\centering\scriptsize
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{5.2cm} X}
+\toprule
+\textbf{Item (seção 14 do enunciado)} & \textbf{Situação} \\
+\midrule
+1 URL, \textit{tag} e \textit{hash} do \textit{commit} & \url{https://github.com/1tal0/console-redes}; \textit{tag} \comando{entrega-final-n2}; \textit{commit} na \autoref{sec:versao} \\
+2 Console completo executando na infraestrutura & implantado no Debian; versão conferida em \texttt{VERSAO} \\
+3 Registro validado do serviço exclusivo e utilidade & \autoref{cap:ntp} e \autoref{anexo:aprovacao} \\
+4 Documentação, diagramas, decisões, testes e evidências & este documento e \arq{docs/} \\
+5 Código, dependências, migrações, \textit{scripts} e exemplos sem segredos & repositório; revisão sem segredos em 16/12 \\
+6 Roteiro da demonstração de até 10 minutos & \autoref{ap:roteiro} \\
+\bottomrule
+\end{tabularx}
+\fonte{\cite[seção 14]{ifce2026enunciadon2} e \arq{docs/ENTREGA.md}.}
+\end{quadro}
+
+\section{Identificação da versão documentada}\label{sec:versao}
+
+O enunciado exige a URL do repositório, a \textit{tag} de avaliação e o \textit{hash} do \textit{commit} demonstrado \cite[seção 10]{ifce2026enunciadon2}. A \autoref{tab:versao} identifica o \textit{software} documentado e distingue-o da versão desta documentação.
+
+\begin{table}[htbp]
+\caption{Identificação da versão}\label{tab:versao}
+\centering\scriptsize
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{4.2cm} X}
+\toprule
+\textbf{Item} & \textbf{Valor} \\
+\midrule
+Repositório & \url{https://github.com/1tal0/console-redes}, \textit{branch} \texttt{main} \\
+\textit{Tag} de avaliação do \textit{software} & \comando{entrega-final-n2} (anotada; objeto \hash{4c2cef8df48de5a95e0da1ff1096160ab75e9d9e}) \\
+\textit{Commit} do \textit{software} avaliado & \hash{0388f7b517f023883f0a6ccb2e3a7bd59dadb1cd} \\
+Data da versão & 16 de dezembro de 2026 \\
+Versão implantada & \arq{/opt/console-n2/VERSAO}: \texttt{commit=0388f7b\ldots}, \comando{tag=entrega-final-n2}, implantada em 16/12/2026 às 11:40:30 UTC \\
+Imagem-base & \texttt{BASE-LINUX-v1}, \textit{snapshot} v1.3.0 \\
+SHA-256 do disco da base & \hash{483A9CE110D51D4A9870E518A702A1F47FC0C3F2BD59BD613F0AFFB9FE384166} \\
+Agente & \texttt{vdi-agent} 2.1.0 \\
+Registro do \textit{hash} & \arq{docs/ENTREGA.md}, no \textit{commit} posterior \commit{34924f7}, só de documentação \\
+Versão desta documentação & produzida em 16/12/2026 em \arq{docs/documentacao-oficial/}, em \textit{commit} posterior à \textit{tag}; não altera o código avaliado nem a versão implantada \\
+\bottomrule
+\end{tabularx}
+\fonte{\texttt{git ls-remote}, \arq{/opt/console-n2/VERSAO} e \arq{docs/ENTREGA.md}, 16/12/2026.}
+\end{table}
+
+A equivalência entre o Git, o remoto e o ambiente foi conferida no dia da entrega: no remoto, a \textit{tag} aponta para o \textit{commit} \texttt{0388f7b\ldots} (\texttt{git ls-remote origin "refs/tags/entrega-final-n2\^{}\{\}"}), o mesmo registrado no arquivo \texttt{VERSAO} do Debian; o NV-06 confirmou o código implantado igual ao \textit{commit}; e os auxiliares, o \textit{sudoers}, a unidade e o agente tinham SHA-256 iguais aos do repositório. A leitura anônima do repositório e da \textit{tag} foi conferida, o que não comprova outras condições de acesso que o professor venha a exigir.

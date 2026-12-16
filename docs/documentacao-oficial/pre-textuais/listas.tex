@@ -1,0 +1,87 @@
+% Listas automáticas e sumário (NBR 14724 e NBR 6027).
+\pdfbookmark[0]{\listfigurename}{lof}
+\listoffigures*
+\cleardoublepage
+
+\pdfbookmark[0]{\listofquadrosname}{loq}
+\listofquadros*
+\cleardoublepage
+
+\pdfbookmark[0]{\listtablename}{lot}
+\listoftables*
+\cleardoublepage
+
+\pdfbookmark[0]{\lstlistlistingname}{lol}
+\makeatletter
+\begingroup
+\let\addcontentsline\@gobblethree
+\lstlistoflistings
+\endgroup
+\makeatother
+\cleardoublepage
+
+% Lista de abreviaturas e siglas: somente as efetivamente usadas no texto.
+\begin{siglas}
+  \item[ABNT] Associação Brasileira de Normas Técnicas
+  \item[ACK] \textit{Acknowledgement} (confirmação; no DHCP, DHCPACK)
+  \item[ADR] \textit{Architecture Decision Record} (registro de decisão arquitetural)
+  \item[AES] \textit{Advanced Encryption Standard}
+  \item[API] \textit{Application Programming Interface}
+  \item[ARP] \textit{Address Resolution Protocol}
+  \item[CA] \textit{Certificate Authority} (autoridade certificadora)
+  \item[CPU] \textit{Central Processing Unit}
+  \item[CSV] \textit{Comma-Separated Values}
+  \item[DHCP] \textit{Dynamic Host Configuration Protocol}
+  \item[DNS] \textit{Domain Name System}
+  \item[DUID] \textit{DHCP Unique Identifier}
+  \item[FQDN] \textit{Fully Qualified Domain Name}
+  \item[FTP] \textit{File Transfer Protocol}
+  \item[GiB] \textit{Gibibyte} ($2^{30}$ bytes)
+  \item[HTTP] \textit{Hypertext Transfer Protocol}
+  \item[HTTPS] \textit{Hypertext Transfer Protocol Secure}
+  \item[ICMP] \textit{Internet Control Message Protocol}
+  \item[IFCE] Instituto Federal de Educação, Ciência e Tecnologia do Ceará
+  \item[IMAP] \textit{Internet Message Access Protocol}
+  \item[IP] \textit{Internet Protocol}
+  \item[JSON] \textit{JavaScript Object Notation}
+  \item[JWT] \textit{JSON Web Token}
+  \item[MAC] \textit{Media Access Control}
+  \item[MDA] \textit{Mail Delivery Agent}
+  \item[MiB] \textit{Mebibyte} ($2^{20}$ bytes)
+  \item[MTA] \textit{Mail Transfer Agent}
+  \item[MX] \textit{Mail Exchanger} (registro DNS)
+  \item[NAT] \textit{Network Address Translation}
+  \item[NS] \textit{Name Server} (registro DNS)
+  \item[NTP] \textit{Network Time Protocol}
+  \item[NXDOMAIN] \textit{Non-Existent Domain} (resposta DNS)
+  \item[OWASP] \textit{Open Worldwide Application Security Project}
+  \item[PDF] \textit{Portable Document Format}
+  \item[POSIX] \textit{Portable Operating System Interface}
+  \item[PTR] \textit{Pointer} (registro DNS reverso)
+  \item[RAM] \textit{Random Access Memory}
+  \item[RBAC] \textit{Role-Based Access Control}
+  \item[RDP] \textit{Remote Desktop Protocol}
+  \item[REST] \textit{Representational State Transfer}
+  \item[RF] Requisito funcional
+  \item[RFC] \textit{Request for Comments}
+  \item[RNF] Requisito não funcional
+  \item[RTT] \textit{Round-Trip Time}
+  \item[SGID] \textit{Set Group ID}
+  \item[SHA] \textit{Secure Hash Algorithm}
+  \item[SMTP] \textit{Simple Mail Transfer Protocol}
+  \item[SOA] \textit{Start of Authority} (registro DNS)
+  \item[SQL] \textit{Structured Query Language}
+  \item[SSH] \textit{Secure Shell}
+  \item[TCP] \textit{Transmission Control Protocol}
+  \item[TLS] \textit{Transport Layer Security}
+  \item[TTL] \textit{Time To Live}
+  \item[UDP] \textit{User Datagram Protocol}
+  \item[UUID] \textit{Universally Unique Identifier}
+  \item[VDI] \textit{Virtual Desktop Infrastructure}
+  \item[VM] \textit{Virtual Machine} (máquina virtual)
+  \item[XSS] \textit{Cross-Site Scripting}
+\end{siglas}
+
+\pdfbookmark[0]{\contentsname}{toc}
+\tableofcontents*
+\cleardoublepage

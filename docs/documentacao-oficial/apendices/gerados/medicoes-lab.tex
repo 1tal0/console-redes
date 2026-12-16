@@ -1,0 +1,31 @@
+% Gerado por scripts/md-para-tex.py a partir de docs/evidencias/laboratorio/medicoes.md. Não editar à mão.
+
+Preencher \textbf{somente} com valores medidos após T-VDI-01. Registrar versão (\texttt{git rev-\allowbreak{}parse HEAD}), data/\allowbreak{}hora e condição do host (VMs ligadas). Fontes: coluna ``Pronto em'' do painel (\texttt{ready\_\allowbreak{}seconds} = solicitação $\rightarrow$ RDP pronto), \texttt{GET /\allowbreak{}api/\allowbreak{}lab/\allowbreak{}metrics} (agente: CPU do host amostrada a cada 5 s via \texttt{os.\allowbreak{}cpus}, memória via \texttt{os.\allowbreak{}freemem}, VMs via \texttt{VBox\allowbreak{}Manage metrics}) e Gerenciador de Tarefas/\allowbreak{}\texttt{Get-\allowbreak{}Counter} no host para disco.\par
+
+{\SingleSpacing\scriptsize
+\begin{longtable}{>{\raggedright\arraybackslash}p{1.12cm} >{\raggedright\arraybackslash}p{1.12cm} >{\raggedright\arraybackslash}p{1.64cm} >{\raggedright\arraybackslash}p{1.12cm} >{\raggedright\arraybackslash}p{1.12cm} >{\raggedright\arraybackslash}p{1.12cm} >{\raggedright\arraybackslash}p{2.14cm} >{\raggedright\arraybackslash}p{3.22cm}}
+\toprule \textbf{Perfil} & \textbf{Rodada} & \textbf{Tempo até RDP pronto (s)} & \textbf{CPU host pico (\%)} & \textbf{RAM livre host antes/\allowbreak{}depois (MiB)} & \textbf{Disco livre antes/\allowbreak{}depois (GB)} & \textbf{CPU/\allowbreak{}RAM medidos na VM} & \textbf{Observação} \\ \midrule \endfirsthead
+\toprule \textbf{Perfil} & \textbf{Rodada} & \textbf{Tempo até RDP pronto (s)} & \textbf{CPU host pico (\%)} & \textbf{RAM livre host antes/\allowbreak{}depois (MiB)} & \textbf{Disco livre antes/\allowbreak{}depois (GB)} & \textbf{CPU/\allowbreak{}RAM medidos na VM} & \textbf{Observação} \\ \midrule \endhead
+\bottomrule \endlastfoot
+micro (1/\allowbreak{}1024) & 1 & Falhou antes da prontidão & --- & --- & --- & --- & Clonagem de 65 s. A leitura do marcador da VM falhou logo após a inicialização. \\
+micro (1/\allowbreak{}1024) & 2 & Expirou após 600 s de espera & 88,6 & --- & --- & Indisponível & Concessão .100. Durante a espera, a memória livre variou de 1205 a 2360 MiB. \\
+micro (1/\allowbreak{}1024) & 3 & Expirou após 600 s de espera & --- & --- & --- & --- & Base v1.1.0. O primeiro boot ficou travado no \texttt{lab-\allowbreak{}firstboot} (corrigido na v1.2.0). \\
+micro (1/\allowbreak{}1024) & 4 & \textbf{103} & 58,8 (média 47,4) & 2656 /\allowbreak{} 2357 (mín. 2300) & --- & VM 19 \% CPU, 185 MiB usados; processo VirtualBox 683 MiB & Base v1.2.0. Clonagem $\approx$ 23 s, boot $\approx$ 10 s, primeiro boot até o RDP $\approx$ 69 s. IP .105. \\
+power (2/\allowbreak{}2048) & 1 & \textbf{89} & 63,2 (média 43,5) & 3174 /\allowbreak{} 2538 & --- & VM 15 \% CPU, 205 MiB usados; processo VirtualBox 744 MiB & Base v1.2.0. Clonagem $\approx$ 22 s, primeiro boot até o RDP $\approx$ 54 s. IP .106; \texttt{nproc}=2, 1973 MiB. \\
+\end{longtable}}
+
+As tentativas 1 e 2 ocorreram em 13/\allowbreak{}12/\allowbreak{}2026 com o backend \texttt{8e07a58}. As tentativas 3, 4 e power 1 ocorreram em 14/\allowbreak{}12/\allowbreak{}2026 (UTC), com o backend \texttt{7b12d52} no Debian e o agente \texttt{8fa1590} no host. Disco livre do host: 125,55 GB, sem variação perceptível (clones de $\approx$ 100 MB sobre o snapshot, removidos ao final). Registros\par
+
+\section*{Testes de limite}
+{\SingleSpacing\scriptsize
+\begin{longtable}{>{\raggedright\arraybackslash}p{3.48cm} >{\raggedright\arraybackslash}p{4.58cm} >{\raggedright\arraybackslash}p{5.79cm}}
+\toprule \textbf{Teste} & \textbf{Resultado esperado} & \textbf{Resultado obtido} \\ \midrule \endfirsthead
+\toprule \textbf{Teste} & \textbf{Resultado esperado} & \textbf{Resultado obtido} \\ \midrule \endhead
+\bottomrule \endlastfoot
+Cota excedida (2ª VM do mesmo usuário) & 409 ``Cota do usuário excedida'' & 409 (T-VDI-02, 13/\allowbreak{}12) \\
+Capacidade (memória do host insuficiente) & ``Aguardando memória do host\ldots{}'' e falha após 15 min, reserva liberada & Não executado (o limite global de 2 VMs/\allowbreak{}3072 MiB recusou antes: 409, T-VDI-02) \\
+Acesso de outro usuário & 403 + evento ``negado'' & 403 em 4 de 4 operações (T-VDI-04, 13/\allowbreak{}12) \\
+Falha do agente (T-VDI-03) & ``resultado desconhecido'' $\rightarrow$ reconciliado & \texttt{unknown} $\rightarrow$ reconciliado pelo \texttt{operationId}, sem duplicar (13/\allowbreak{}12) \\
+\end{longtable}}
+
+\textbf{Sessões efetivamente testadas: 2, em sequência (micro e power), uma ativa por vez.} Em cada uma, a credencial entregue pelo console autenticou o proprietário (login por senha no SSH do clone, com o mesmo usuário e senha usados no RDP), o xrdp estava ativo e escutando na 3389, e os comandos executados confirmaram identidade própria. Em 14/\allowbreak{}12, uma terceira instância (micro) recebeu uma \textbf{sessão RDP real} do Ubuntu (\texttt{xfreerdp3}): o desktop XFCE abriu e uma tarefa foi executada nele. Ver T-VDI-01, tentativa 6. Capacidade do host\par
