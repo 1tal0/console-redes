@@ -96,7 +96,10 @@ function RecentOperations() {
   );
 }
 
-export default function DashboardView() {
+// A matriz de permissões (docs/08-permissoes.md) não dá ao leitor o acompanhamento de operações.
+const CAN_READ_OPERATIONS = ['admin', 'operador'];
+
+export default function DashboardView({ userRole }) {
   const [metrics, setMetrics] = useState(null);
   const [samples, setSamples] = useState([]);
   const [lastSuccessAt, setLastSuccessAt] = useState(null);
@@ -280,7 +283,7 @@ export default function DashboardView() {
       </div>
 
 
-      <RecentOperations />
+      {CAN_READ_OPERATIONS.includes(userRole) && <RecentOperations />}
 
       <section className="bg-slate-800 rounded-xl border border-slate-700 p-4 md:p-5">
         <h3 className="text-sm md:text-base font-bold text-slate-200 mb-4">Estado dos 5 Serviços da Infraestrutura</h3>

@@ -317,6 +317,21 @@ Detalhes e capturas: [validacao-final](evidencias/validacao-final/README.md).
   - **O2:** aviso de permissão a cada carga para o leitor;
   - **O3:** senhas salvas no Firefox de demonstração.
 
+### O2 corrigida: recusa repetida na Observabilidade do leitor (16/12/2026)
+- **Sintoma:** o leitor via "Permissão insuficiente" sem parar na Observabilidade.
+- **Causa:** o bloco "Operações recentes" consultava `GET /api/operations` a cada 5 s. A rota é só de admin e
+  operador (matriz em [08-permissoes](08-permissoes.md)), então cada ciclo gerava uma notificação e um evento
+  "negado": 497 em 40 min, na trilha de auditoria.
+- **Varredura:** nas recusas da trilha desde 08/12, por perfil e rota, este foi o único caso repetido. As demais
+  recusas são tentativas isoladas dos testes de permissão. No código, as outras telas já consultam só o que o perfil
+  pode ler (FTP, Correio, SSH, Logs, Auditoria, Usuários e Laboratório).
+- **Correção:**
+  - o bloco não é montado para o leitor;
+  - qualquer consulta periódica para no primeiro 403, sem marcar dados desatualizados, porque repetir não muda o
+    resultado;
+  - leituras automáticas não geram notificação, pois a tela já mostra a recusa.
+- **Testes:** `frontend/test/service-poll.test.mjs` (o 403 encerra o ciclo; outras falhas continuam sendo repetidas).
+
 ## Criação da tag (após as validações reais)
 ```bash
 git status --short                 # vazio

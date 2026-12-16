@@ -73,7 +73,9 @@ api.interceptors.response.use(
       setConnectionState('online');
       const status = error.response?.status;
       const message = error.response?.data?.error || '';
-      if (status === 403 && /permiss/i.test(message)) {
+      // Leituras automáticas mostram a recusa na própria tela; a notificação fica para ações do usuário.
+      const automatic = error.config?.headers?.['X-Console-Polling'] === '1';
+      if (status === 403 && /permiss/i.test(message) && !automatic) {
         pushToast({ type: 'error', message: message || 'Permissão negada.' });
       }
     }

@@ -88,8 +88,8 @@ log de autenticação do Debian. Não alterou nada.
   navegador, e o frontend classifica esse timeout como falha de rede do console. O selo do console continuou
   "CONECTADO". **Correção mínima:** limitar a espera do backend pelo agente nessa rota a menos de 4,9 s, ou usar um
   timeout maior nessa chamada do `LabView`.
-- **O2:** o leitor vê a notificação "Permissão insuficiente" ao abrir a Observabilidade, pelo bloco "Operações
-  recentes". É informativa e correta, mas aparece a cada carga.
+- **O2:** o leitor via a notificação "Permissão insuficiente" na Observabilidade, repetida a cada 5 s pelo bloco
+  "Operações recentes". **Corrigida depois desta validação** ([CORRECOES](../../CORRECOES.md#o2-corrigida-recusa-repetida-na-observabilidade-do-leitor-16122026)).
 - **O3:** o Firefox do Ubuntu guarda senhas das contas de teste e as preenche sozinho. Para a apresentação, evitar
   salvar senhas no navegador.
 - **Para concluir a reação da interface à expiração:** abrir uma sessão no Firefox e não tocar na VM por 31 min; a

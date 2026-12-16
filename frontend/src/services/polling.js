@@ -26,17 +26,25 @@ export function startPolling(fetchData, accept, reportError, setStale, clock = g
         armDeadline();
       }
     } catch (err) {
-      if (!controller.signal.aborted) reportError(err);
+      if (controller.signal.aborted) return;
+      reportError(err);
+      // 403 não muda com novas tentativas: repetir só geraria um evento "negado" a cada ciclo. Para o ciclo e o aviso
+      // de desatualização; a tela volta a consultar quando for aberta de novo.
+      if (err?.response?.status === 403) stop();
     } finally {
       pending = false;
     }
   }
-  armDeadline();
-  void collect();
-  const timer = clock.setInterval(collect, CYCLE);
-  return () => {
-    controller.abort();
+  let timer;
+  function stop() {
     clock.clearTimeout(deadline);
     clock.clearInterval(timer);
+  }
+  armDeadline();
+  timer = clock.setInterval(collect, CYCLE);
+  void collect();
+  return () => {
+    controller.abort();
+    stop();
   };
 }
