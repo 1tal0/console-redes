@@ -23,6 +23,14 @@ arquitetura, implementação, segurança, testes, experimentos, auditorias e lim
 
 A documentação em Markdown de `docs/` continua disponível como documentação técnica e operacional complementar.
 
+## Apresentação final
+Quatro slides (16:9, cerca de 7min30s): evolução do projeto, tecnologias e arquitetura, infraestrutura de rede e
+protocolos, automação, segurança e resultados.
+
+- **PDF:** [docs/apresentacao-final/Console-N2-Apresentacao-Final.pdf](docs/apresentacao-final/Console-N2-Apresentacao-Final.pdf)
+- **PowerPoint editável:** [docs/apresentacao-final/Console-N2-Apresentacao-Final.pptx](docs/apresentacao-final/Console-N2-Apresentacao-Final.pptx)
+- **Diretório, fontes e regeneração:** [docs/apresentacao-final/](docs/apresentacao-final/README.md)
+
 ## Problema
 Serviços de arquivos, correio e acesso remoto eram operados por comandos manuais, sem rastreabilidade. O console
 permite que usuários autorizados operem esses serviços com efeito verificável, acompanhem a saúde, consultem
