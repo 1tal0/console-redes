@@ -1,7 +1,7 @@
 # Roteiro da demonstração: 10 minutos (seções 13 e 14)
 
 **Versão da demonstração:**
-- **Aplicação:** a tag `entrega-final-n2` (hash em [CORRECOES.md](CORRECOES.md)), conferida em `/opt/console-n2/VERSAO`.
+- **Aplicação:** a tag `entrega-final-n2` (hash no [pacote de entrega](ENTREGA.md)), conferida em `/opt/console-n2/VERSAO`.
 - **Imagem-base:** `BASE-LINUX-v1` snapshot **v1.3.0** (SHA-256 `483A9CE1…4166`).
 - **Capacidade:** 2 instâncias no total, no máximo 1 por usuário; validade de 15 a 480 min.
 

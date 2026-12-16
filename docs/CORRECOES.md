@@ -54,8 +54,9 @@ Numeração própria desta auditoria (A15-PEND-xxx), independente da tabela acim
 | A15-PEND-004 | **Corrigido e validado no ambiente** | bf9fcfc | [pend-004](evidencias/laboratorio/pend-004/README.md) | Log JSONL do agente com rotação; /api/lab/logs com regra de proprietário; aba Logs; ciclo real com VM descartável correlacionado à auditoria |
 | A15-PEND-005 | **Corrigido e validado no ambiente** | 726ad1b | [pend-005](evidencias/laboratorio/pend-005/README.md) | Base v1.3.0 (483A9CE1…4166): DUID gerada por clone antes da rede; dois clones com identidades DHCP distintas, sem o MAC da base, persistentes no reinício |
 | A15-PEND-007 | **Corrigido e validado no ambiente** | (este commit) | [segredos](seguranca/segredos.md) | Caminhos, donos e modos reais; estratégia de sessão; risco do localStorage; link NV-03; R2 (cópias no home removidas) e R3 (token do agente trocado por 32 bytes) resolvidos com autorização |
+| A15-PEND-008 | **Versão final: tag anotada `entrega-final-n2` neste commit** | (commit da tag) | [pacote de entrega](ENTREGA.md) | Revisão do repositório sem segredos; testes; implantação por `atualizar-console.sh` com NV-06; hash e conferência no remoto registrados no commit seguinte |
 | A15-PEND-009 | **Preparação concluída — ações do dia e ensaio com fala pendentes** | (este commit) | [roteiro](demonstracao.md) · [ensaio](evidencias/demonstracao/ensaio-20261215.md) | Resíduo DNS removido; capacidade planejada (contingência 1/2 + ao vivo 1/2); ensaio técnico cronometrado; checklist do dia |
-| A15-PEND-006 | **Corrigido — RF-MAIL-02 e RF-SSH-02 validados no ambiente; RF-NTP-03 inconclusivo** | (este commit) | [requisitos](01-requisitos.md) · [rastreabilidade](03-rastreabilidade.md) · [testes](testes.md) | Situação revista contra as evidências; base v1.3.0; caminhos reais; 339 links internos válidos; `.pyc` removido |
+| A15-PEND-006 | **Corrigido — RF-MAIL-02 e RF-SSH-02 validados no ambiente; RF-NTP-03 validado em 16/12 (b08ff15)** | 08715b7 | [requisitos](01-requisitos.md) · [rastreabilidade](03-rastreabilidade.md) · [testes](testes.md) | Situação revista contra as evidências; base v1.3.0; caminhos reais; 339 links internos válidos; `.pyc` removido |
 
 ### A15-PEND-001: atualização e reversão seguras (seções 9.4 e 9.5, p.11–12)
 - **Problema corrigido:** a atualização e a reversão documentadas usavam `provisionar-conta-tecnica.sh --aplicar --migrar`,
@@ -339,10 +340,18 @@ Detalhes e capturas: [validacao-final](evidencias/validacao-final/README.md).
   - leituras automáticas não geram notificação, pois a tela já mostra a recusa.
 - **Testes:** `frontend/test/service-poll.test.mjs` (o 403 encerra o ciclo; outras falhas continuam sendo repetidas).
 
-## Criação da tag (após as validações reais)
+## Criação da tag (A15-PEND-008, 16/12/2026)
+Ordem seguida:
+1. Verificar as pendências e os NV; revisar o repositório (sem segredos, bancos, discos ou `.env` reais); rodar os
+   testes.
+2. Fazer o commit final e implantá-lo no Debian com `sudo bash infra/atualizar-console.sh`: backup, preservação do
+   banco e NV-06.
+3. Validar a implantação: serviços, auxiliares por SHA-256, agente e laboratório.
+4. Criar a tag anotada **nesse** commit e publicá-la:
 ```bash
-git status --short                 # vazio
-git tag -a entrega-final-n2 -m "Versao apresentada na avaliacao"
-git push origin entrega-final-n2
-git rev-parse entrega-final-n2     # registrar no README e no pacote de entrega
+git tag -a entrega-final-n2 -m "Console N2: versão final para avaliação" <commit implantado>
+git push origin main entrega-final-n2
+git ls-remote origin "refs/tags/entrega-final-n2^{}"   # deve ser igual ao commit= de /opt/console-n2/VERSAO
 ```
+5. Registrar o hash no [pacote de entrega](ENTREGA.md#registro-da-tag) em um commit posterior, só de documentação.
+   Esse commit não é implantado e não muda o código avaliado.

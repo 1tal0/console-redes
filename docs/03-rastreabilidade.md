@@ -1,6 +1,6 @@
 # Rastreabilidade: requisito → componente → verificação → evidência → versão
 
-**Versão de referência:** tag `entrega-final-n2`, a criar; o hash será registrado no README e no `CORRECOES.md`. A
+**Versão de referência:** tag `entrega-final-n2`; o hash está no [pacote de entrega](ENTREGA.md). A
 coluna "Commit" indica onde o requisito foi implementado ou corrigido por último.
 
 **Testes automatizados (15/12/2026):**

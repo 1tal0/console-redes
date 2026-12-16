@@ -8,7 +8,7 @@ Computadores II / Engenharia de Software, IFCE Campus Acopiara, Prof. Dr. Matias
 |---|---|
 | Responsável | Ítalo Renan Ferreira de Queiroz |
 | Repositório | https://github.com/1tal0/console-redes |
-| Versão de avaliação | tag `entrega-final-n2` (a criar; o hash será registrado em [docs/CORRECOES.md](docs/CORRECOES.md)) |
+| Versão de avaliação | tag anotada `entrega-final-n2`; hash, conferência e limitações no [pacote de entrega](docs/ENTREGA.md) |
 | Versão implantada | `/opt/console-n2/VERSAO` no Debian (commit e tag de cada implantação) |
 
 ## Problema
