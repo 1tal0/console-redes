@@ -54,7 +54,7 @@ Numeração própria desta auditoria (A15-PEND-xxx), independente da tabela acim
 | A15-PEND-004 | **Corrigido e validado no ambiente** | bf9fcfc | [pend-004](evidencias/laboratorio/pend-004/README.md) | Log JSONL do agente com rotação; /api/lab/logs com regra de proprietário; aba Logs; ciclo real com VM descartável correlacionado à auditoria |
 | A15-PEND-005 | **Corrigido e validado no ambiente** | 726ad1b | [pend-005](evidencias/laboratorio/pend-005/README.md) | Base v1.3.0 (483A9CE1…4166): DUID gerada por clone antes da rede; dois clones com identidades DHCP distintas, sem o MAC da base, persistentes no reinício |
 | A15-PEND-007 | **Corrigido e validado no ambiente** | (este commit) | [segredos](seguranca/segredos.md) | Caminhos, donos e modos reais; estratégia de sessão; risco do localStorage; link NV-03; R2 (cópias no home removidas) e R3 (token do agente trocado por 32 bytes) resolvidos com autorização |
-| A15-PEND-006 | **Corrigido (documental) — 3 requisitos inconclusivos explícitos** | (este commit) | [requisitos](01-requisitos.md) · [rastreabilidade](03-rastreabilidade.md) · [testes](testes.md) | Situação revista contra as evidências; base v1.3.0; caminhos reais; 339 links internos válidos; `.pyc` removido |
+| A15-PEND-006 | **Corrigido — RF-MAIL-02 e RF-SSH-02 validados no ambiente; RF-NTP-03 inconclusivo** | (este commit) | [requisitos](01-requisitos.md) · [rastreabilidade](03-rastreabilidade.md) · [testes](testes.md) | Situação revista contra as evidências; base v1.3.0; caminhos reais; 339 links internos válidos; `.pyc` removido |
 
 ### A15-PEND-001: atualização e reversão seguras (seções 9.4 e 9.5, p.11–12)
 - **Problema corrigido:** a atualização e a reversão documentadas usavam `provisionar-conta-tecnica.sh --aplicar --migrar`,
@@ -248,6 +248,17 @@ Numeração própria desta auditoria (A15-PEND-xxx), independente da tabela acim
     `Debian_Server` com arquivos de instalação automatizada anteriores ao projeto;
   - diretórios `n2-recovery-*` no home do Debian (ver A15-PEND-007).
 - **Situação:** concluída no escopo documental, com os inconclusivos acima declarados.
+
+### Fechamento dos inconclusivos RF-MAIL-02 e RF-SSH-02 (15/12/2026, autorizado pelo desenvolvedor)
+- **RF-MAIL-02:** pelo painel, Postfix 10240000 → 20971520 e Dovecot 10 → 20, com efeito conferido por
+  `postconf`/`doveconf`. Recusas 400 para valores fora da faixa e não inteiros. Restauração pelas versões #9 e #10
+  de volta aos valores originais, conferida no serviço. Auditoria com diferenças sanitizadas.
+- **RF-SSH-02:** com uma recuperação local armada antes (timer do systemd, desarmado sem uso):
+  - parar pelo painel → inativo, saúde `ECONNREFUSED`, porta 22 recusada, painel respondendo;
+  - iniciar pelo painel → ativo, `SSH-2.0` e nova conexão SSH aceita;
+  - operações persistidas e auditadas.
+- **Evidência:** [rf-mail-02-rf-ssh-02.md](evidencias/base/rf-mail-02-rf-ssh-02.md).
+- **Continua inconclusivo:** RF-NTP-03 (validação do professor não anexada).
 
 ## Criação da tag (após as validações reais)
 ```bash

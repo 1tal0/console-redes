@@ -22,9 +22,9 @@ Roteiros reais em `tests/e2e/`. A situação de cada requisito está em [01-requ
 | RF-SVC-01/02 | `serviceControlService.js`, `operationService.js` | `operations.test.js`; T-BASE | [T-BASE](evidencias/base/README.md) | 21e0416 | Validado |
 | RF-FTP-01 | `ftpService.js`, `fileController.js`, `configService.js` | T-BASE passos 1–4 | [T-BASE](evidencias/base/README.md) | 8e07a58, 7b12d52 | Validado |
 | RF-MAIL-01 | `mailService.js`, `mailboxAccess.js`, `MailView.jsx` | T-BASE passos 5–8 | [T-BASE](evidencias/base/README.md) | 3de43e6 | Validado |
-| RF-MAIL-02 | `configService.js`, `infra/console-redes-config` (postfix/dovecot) | — (não executado) | — | 3568b59 | **Inconclusivo** |
+| RF-MAIL-02 | `configService.js`, `infra/console-redes-config` (postfix/dovecot) | API real + `postconf`/`doveconf` | [RF-MAIL-02/RF-SSH-02](evidencias/base/rf-mail-02-rf-ssh-02.md) | 3568b59 | Validado |
 | RF-SSH-01 | `configService.js` (`confirmSshConnection`), `sshService.js` | T-BASE (`tbase_cfg.json`) | [T-BASE](evidencias/base/README.md), [captura](evidencias/finalizacao/etapa-2/ubuntu-ssh-operacao.png) | 7b12d52 | Validado |
-| RF-SSH-02 | `serviceControlService.js` (ssh), controle local sem SSH | — (não executado) | desenho em [arquitetura](05-arquitetura.md) | 21e0416 | **Inconclusivo** |
+| RF-SSH-02 | `serviceControlService.js` (ssh), controle local sem SSH | ciclo real pelo painel; nova conexão | [RF-MAIL-02/RF-SSH-02](evidencias/base/rf-mail-02-rf-ssh-02.md) | 21e0416 | Validado |
 | RF-OPS-01 | `operationService.js`, `operationController.js` | `operations.test.js`, `config-recovery.test.js` | testes automatizados | b62b6be | Implementado |
 | RF-AUD-01 | `correlation.js`, `auditMiddleware.js`, `auditService.js`, `auditSchema.js` | `audit-polling.test.js`; correlação real | [PEND-004](evidencias/laboratorio/pend-004/README.md) | 67cb1b7, bf9fcfc | Validado |
 | RF-DNS-01/02 | `dnsService.js`, `infra/console-redes-dns` | T-DNS-01/02, NV-02 | [prioridade-2](evidencias/prioridade-2/README.md), [NV-02](evidencias/dns-dhcp/README.md) | 6a05b3c, 08de8c1 | Validado |

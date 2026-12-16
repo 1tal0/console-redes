@@ -54,7 +54,7 @@
 - **Ator:** administrador. **Precondição:** o console não depende do SSH (controle local via sudo restrito).
 - **Fluxo:** Gestão de Serviços → OpenSSH → Iniciar → verificação `systemctl show` → banner `SSH-2.0` na aba Resumo.
 - **Contingência:** console da VM no VirtualBox (documentado em [recuperação](recuperacao.md)).
-- **Situação:** desenho implementado; o ciclo parar → iniciar ainda não foi executado no ambiente (RF-SSH-02, inconclusivo).
+- **Situação:** executado no ambiente em 15/12/2026: parar → inativo, porta 22 recusada, painel respondendo; iniciar → `SSH-2.0` ([evidência](evidencias/base/rf-mail-02-rf-ssh-02.md)).
 
 ## UC-REC-02 — Retomar após queda do agente ou do backend
 - **Fluxo:** tarefas `running` viram `unknown` no reinício; quando o agente volta, a reconciliação consulta a VM pelo

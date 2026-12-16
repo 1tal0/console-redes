@@ -38,10 +38,9 @@ Cada evidência registra versão, máquina, ação e resultado.
 | A15-PEND-003 | 15/12 | [servidores](evidencias/console-servidores/README.md) | página e API reais nos três perfis; auditoria |
 | A15-PEND-004 | 15/12 | [pend-004](evidencias/laboratorio/pend-004/README.md) | ciclo com VM descartável registrado no log do agente e correlacionado à auditoria |
 | A15-PEND-005 | 15/12 | [pend-005](evidencias/laboratorio/pend-005/README.md) | base v1.3.0; dois clones com identidade DHCP própria; reinício preserva a identidade |
+| RF-MAIL-02 / RF-SSH-02 | 15/12 | [configuração do correio e SSH](evidencias/base/rf-mail-02-rf-ssh-02.md) | Postfix e Dovecot: recusas, aplicação conferida no serviço e restauração; SSH parado e iniciado pelo painel, com nova conexão aceita |
 
 ## Verificações reais ainda não executadas
 | Item | Por quê | Roteiro mínimo |
 |---|---|---|
-| RF-MAIL-02: configuração do Postfix (`message_size_limit`) e do Dovecot (`mail_max_userip_connections`) | implementado, sem execução registrada | Serviços → Postfix/Dovecot → Configurações: valor fora da faixa (recusa), valor válido (aplicado e verificado), restaurar |
-| RF-SSH-02: parar e iniciar o SSH pelo painel | o enunciado não exige interromper o SSH na apresentação; precisa de janela controlada | com o console da VM aberto: OpenSSH → Parar → saúde indisponível → Iniciar → `SSH-2.0` e evento de auditoria |
 | Escopo por proprietário dos logs do agente com conta real | as contas fictícias `operador`/`leitor` não têm `lab.read` | operador com `lab.read` consulta `/lab/logs` e recebe só as próprias VMs (coberto por `lab-logs.test.js`) |

@@ -90,6 +90,5 @@ npm --prefix backend test                         # 17 testes automatizados
 - **Sessão:** o token fica no `localStorage`, sem CSP ([riscos residuais](docs/seguranca/segredos.md#3-segurança-do-armazenamento-no-navegador)).
 - **Identidade DHCP dos clones:** a primeira concessão ainda registra o hostname da base até a renovação seguinte
   (≈ 5 min); a DUID já é própria.
-- **Sem evidência real (inconclusivos):** configuração do Postfix e do Dovecot pelo painel (RF-MAIL-02); parar e
-  iniciar o SSH pelo painel (RF-SSH-02); validação do serviço exclusivo pelo professor, declarada pelo desenvolvedor
-  e não anexada (RF-NTP-03). Ver [requisitos](docs/01-requisitos.md).
+- **Inconclusivo:** a validação do serviço exclusivo pelo professor foi declarada pelo desenvolvedor e não está
+  anexada (RF-NTP-03). Ver [requisitos](docs/01-requisitos.md).
