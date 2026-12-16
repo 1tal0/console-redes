@@ -69,5 +69,25 @@ auxiliares, o sudoers e a unidade são comparados por SHA-256 com `infra/`
   professor venha a exigir.
 
 ## Registro da tag
-O hash completo do commit apontado pela tag é registrado aqui no commit seguinte, com as verificações feitas no remoto
-e no Debian.
+Registro feito em 16/12/2026 em um commit **posterior** à tag, só de documentação. Esse commit não foi implantado e
+não muda o código avaliado.
+
+| Item | Valor |
+|---|---|
+| Commit da tag `entrega-final-n2` | `0388f7b517f023883f0a6ccb2e3a7bd59dadb1cd` |
+| Objeto da tag anotada | `4c2cef8df48de5a95e0da1ff1096160ab75e9d9e` |
+| Publicação | 16/12/2026, `git push origin HEAD:main entrega-final-n2`, sem force e sem reescrever o histórico |
+| Implantação | `/opt/console-n2/VERSAO`: `commit=0388f7b517f023883f0a6ccb2e3a7bd59dadb1cd`, `tag=entrega-final-n2`, `implantado_em=2026-12-16T11:40:30Z`, backup `/var/backups/console-n2/pre-0388f7b-20261216084000` |
+
+**Verificações (16/12/2026):**
+- **Remoto:** `git ls-remote origin "refs/tags/entrega-final-n2^{}"` devolveu `0388f7b517f023883f0a6ccb2e3a7bd59dadb1cd`, o mesmo commit de
+  `refs/heads/main` naquele momento e do `VERSAO`.
+- **Acesso anônimo:** o mesmo `ls-remote` sem credenciais deu o mesmo commit. Responderam 200, sem login, a árvore da
+  tag, o `docs/ENTREGA.md`, a evidência da validação final e a captura da aprovação. Isso não comprova outras
+  condições de acesso que o professor venha a exigir.
+- **Implantação:** `atualizar-console.sh` com NV-06 igual ao commit. O banco ficou íntegro, com 10 usuários e 18
+  instâncias, e nenhum evento da auditoria foi perdido. Os 9 serviços estavam ativos.
+- **Auxiliares, sudoers, unidade e agente:** SHA-256 iguais aos do repositório. O agente 2.1.0 estava em execução.
+- **Testes:** backend 17/17, frontend 3/3 com build ok, `test_lab_firstboot` 7/7 e `test_ntp_helper` 8/8.
+- **API como admin:** DNS, DHCP, NTP, serviços, operações, auditoria, métricas e laboratório responderam 200. A base
+  v1.3.0 estava registrada e desligada, com capacidade 0/2. Depois do logout, o token recebeu 401.
