@@ -279,6 +279,15 @@ Numeração própria desta auditoria (A15-PEND-xxx), independente da tabela acim
     capacidade 1/2 em H − 15 (checklist em `demonstracao.md`).
 - **Situação:** preparação concluída; ações do dia pendentes.
 
+### Rotação do `LAB_CREDENTIAL_KEY` (15/12/2026, autorizada pelo desenvolvedor)
+- **Motivo:** o valor apareceu na saída de uma ferramenta do assistente durante a preparação da demonstração (não foi
+  para o Git nem para documentos).
+- **Verificação prévia:** 0 instâncias, 0 credenciais cifradas e 0 tarefas em andamento, então nada ficou ilegível.
+- **Troca:** chave nova de 32 bytes no `backend.env` (backup `segredos-20261215213842`, 0700); `console-n2` ativo,
+  sem erros; painel 200.
+- **Próximo uso:** a primeira solicitação de VM (a contingência do dia) exercita a chave nova.
+- Registrado como R4 em [segredos](seguranca/segredos.md).
+
 ## Criação da tag (após as validações reais)
 ```bash
 git status --short                 # vazio

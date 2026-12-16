@@ -101,6 +101,8 @@ anteriores, com cópias do banco do console (5 a 6 usuários com hashes bcrypt e
 desenvolvedor, foi mantido só `n2-recovery-cenarioD-20261213T190036Z` (backup do cenário D do experimento NTP, sem
 banco do console). Não resta nenhuma cópia do banco do console no home do administrador.
 
+| R4 | O valor de `LAB_CREDENTIAL_KEY` apareceu na saída de uma ferramenta durante a preparação da demonstração (15/12, um `grep "^LAB_"` sem filtrar o valor). Não foi para o Git nem para documentos | **Trocada** às 21:38 (UTC−3) por 32 bytes aleatórios gerados no host sem exibição, depois de confirmar que não havia instância, credencial cifrada nem tarefa em andamento (nada ficou ilegível). Backup em `/var/backups/console-n2/segredos-20261215213842/` (0700); `console-n2` reiniciado sem erros. O primeiro uso da chave nova será a próxima solicitação de VM (a contingência do dia da apresentação) |
+
 Observação: a rotação expôs uma falha no reinício da tarefa do agente: o log diário ficava preso ao PowerShell
 anterior. Ela foi corrigida no `vdi-agent/iniciar.ps1`, que agora grava um log por início (ver
 [agente](../laboratorio/agente.md)).
