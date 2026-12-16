@@ -297,6 +297,26 @@ Numeração própria desta auditoria (A15-PEND-xxx), independente da tabela acim
 - **Registro:** [preparar-base](../infra/base-image/preparar-base.md#ocorrência-base-marcada-como-aborted-15122026-205437-utc3);
   contingência e checklist em [demonstração](demonstracao.md).
 
+### Validação final NV-A a NV-E (16/12/2026)
+Detalhes e capturas: [validacao-final](evidencias/validacao-final/README.md).
+- **NV-A, INCONCLUSIVO:** aprovação declarada pelo desenvolvedor (WhatsApp, 23/11/2026), sem comprovante anexado.
+- **NV-B, VALIDADO:** execução de 15/12 na mesma versão: SSH parado pelo painel, retomado pelo controle local
+  independente do SSH, nova conexão aceita, auditoria.
+- **NV-C, VALIDADO:** `integrity_check` ok; banco coerente com o VirtualBox (0 instâncias ativas, reservas liberadas,
+  nenhuma credencial cifrada remanescente); bcrypt em todos os usuários; nenhum segredo na trilha.
+- **NV-D, VALIDADO, exceto um item:**
+  - validados pelo teclado no Firefox do Ubuntu: foco, menu, diálogo, cancelamento sem operação, carregamento, vazio,
+    agente indisponível, dados desatualizados após 15 s, recuperação, logout com sessão removida do banco, erro de
+    login genérico, perfil leitor, token revogado 401 e expiração por inatividade na API (401);
+  - **inconclusivo:** a reação visual à expiração (a sessão foi renovada às 08:07:38 por interação na VM).
+- **NV-E, VALIDADO:** sudoers, auxiliares e unidade iguais ao repositório; a conta técnica não grava auxiliares,
+  sudoers nem configuração; só dados.
+- **Observações (sem violar requisito):**
+  - **O1:** notificação de perda de comunicação com o console quando só o agente está indisponível (timeout de
+    `/lab/metrics`);
+  - **O2:** aviso de permissão a cada carga para o leitor;
+  - **O3:** senhas salvas no Firefox de demonstração.
+
 ## Criação da tag (após as validações reais)
 ```bash
 git status --short                 # vazio

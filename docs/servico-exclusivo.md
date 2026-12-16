@@ -9,7 +9,7 @@
 | Operações do console | consultar estado (tracking, fontes, atividade, clientes, logs); adicionar/remover fontes `server/pool`; autorizar/negar clientes (`allow/deny` na rede `lab`); `makestep`, `burst`, simular indisponibilidade (`offline`) e recuperar (`online`+`burst`); histórico com restauração; exportar CSV |
 | Recursos | Chrony no Debian (UDP 123 em 192.168.100.10), auxiliar `/usr/local/sbin/console-redes-ntp`, sudoers mínimo, cliente chrony no Ubuntu |
 | Testes | T-EXT-01 (operação → efeito no Ubuntu: fonte selecionada `^* 192.168.100.10`), T-EXT-02 (indisponibilidade/recuperação), regras de clientes (remover `allow` → Ubuntu perde a fonte; restaurar → recupera), `tests/unit/test_ntp_helper.py`, experimento com carga ([ntp/experimento.md](ntp/experimento.md)) |
-| Validação do professor | O desenvolvedor confirmou que possui o registro original da aprovação da categoria 6 pelo professor Matias e dispensou seu anexo. A auditoria não inspecionou o original. |
+| Validação do professor | **Declarada pelo desenvolvedor com data e canal:** aprovação da categoria 6 (sincronização de tempo, Chrony) pelo professor Matias via **WhatsApp em 23/11/2026** (informação registrada em 16/12/2026). **Comprovante não anexado:** a conversa original não foi inspecionada pela auditoria. Para tornar o registro verificável, anexar uma captura sanitizada da mensagem (sem números de telefone nem dados pessoais de terceiros) em `docs/evidencias/servico-exclusivo/`. |
 
 ## Utilidade empresarial
 Uma fonte de hora interna e monitorada mantém consistentes os registros de auditoria do console, os logs de
