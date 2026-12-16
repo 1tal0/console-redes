@@ -1,0 +1,18 @@
+{
+  "name": "console-n2-apresentacao-final",
+  "private": true,
+  "description": "Gera os slides da apresentação final do Console N2",
+  "scripts": {
+    "imagens": "node preparar-imagens.js",
+    "slides": "node gerar-apresentacao.js",
+    "pdf": "powershell -ExecutionPolicy Bypass -File exportar-pdf.ps1"
+  },
+  "dependencies": {
+    "jszip": "3.10.2",
+    "pptxgenjs": "3.12.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-icons": "5.7.0",
+    "sharp": "0.35.6"
+  }
+}
