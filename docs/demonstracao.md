@@ -46,6 +46,7 @@ um ensaio com cronômetro (ver checklist).
 | 409 "Capacidade esgotada" ao solicitar | sobrou instância de ensaio: excluir pelo painel (ou usar a contingência). Planejado: contingência 1/2 + VM ao vivo 1/2 |
 | Agente indisponível | o painel mostra "Agente indisponível desde…"; no host: `Start-ScheduledTask ConsoleN2-vdi-agent` (sobe em ≈ 1 s); mostrar a contingência já criada |
 | Registro DNS "não some" no resolvedor do Ubuntu | é cache (TTL 60 s): consultar com `@192.168.100.10` |
+| Base aparece como "Abortada" no VirtualBox sem ter sido ligada | sessão de cliente encerrada à força (ex.: parada forçada do agente); não afeta os clones. Normalizar antes: `VBoxManage snapshot BASE-LINUX-v1 restore v1.3.0` ([registro](../infra/base-image/preparar-base.md#ocorrência-base-marcada-como-aborted-15122026-205437-utc3)) |
 | Relógio divergente (host suspenso) | `chronyc tracking` no Debian e no Ubuntu; o `makestep 1.0 -1` corrige no próximo ciclo ([NTP_CHRONY](NTP_CHRONY.md)) |
 
 ## Checklist operacional do dia
@@ -60,6 +61,7 @@ um ensaio com cronômetro (ver checklist).
 - [ ] Debian e Ubuntu: `chronyc tracking` (Ubuntu com `^* 192.168.100.10`; diferença do host em milissegundos).
 - [ ] Host: `(Get-ScheduledTask ConsoleN2-vdi-agent).State` = `Running`; painel → Servidores: agente disponível.
 - [ ] Laboratório: capacidade **0/2**; excluir pelo painel qualquer instância remanescente de ensaio.
+- [ ] Host: `VBoxManage showvminfo BASE-LINUX-v1 --machinereadable | Select-String VMState` = `poweroff` (se `aborted`, ver Contingências).
 
 **H − 45 min: instância de contingência**
 - [ ] Admin → Laboratório → Solicitar desktop: proprietário **operador1**, perfil **micro**, validade **480 min**

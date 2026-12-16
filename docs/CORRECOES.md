@@ -288,6 +288,15 @@ Numeração própria desta auditoria (A15-PEND-xxx), independente da tabela acim
 - **Próximo uso:** a primeira solicitação de VM (a contingência do dia) exercita a chave nova.
 - Registrado como R4 em [segredos](seguranca/segredos.md).
 
+### Ocorrência: base `aborted` (15/12/2026, 20:54) normalizada em 16/12/2026
+- **O que aconteceu:** a `BASE-LINUX-v1` apareceu como "Abortada" sem ter sido ligada. Segundo o `VBoxSVC.log`, o
+  VirtualBox marcou a VM quando um cliente com sessão aberta sobre ela foi encerrado à força, provavelmente o
+  `VBoxManage` do inventário do agente, durante a parada forçada da tarefa no diagnóstico do `iniciar.ps1`.
+- **Impacto:** nenhum. Checksums da v1.3.0 e da v1.2.0 inalterados, e as clonagens posteriores funcionaram.
+- **Normalização (autorizada):** `snapshot restore v1.3.0` → `poweroff`; checksums reconferidos.
+- **Registro:** [preparar-base](../infra/base-image/preparar-base.md#ocorrência-base-marcada-como-aborted-15122026-205437-utc3);
+  contingência e checklist em [demonstração](demonstracao.md).
+
 ## Criação da tag (após as validações reais)
 ```bash
 git status --short                 # vazio

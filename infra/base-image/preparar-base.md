@@ -142,3 +142,21 @@ com a conta administrativa da base):
 
 Árvore de snapshots: `v1.0.0 → v1.1.0 → v1.2.0 → { estado-pos-v1.2.0-preservado, v1.3.0 }`. Clones existentes da
 v1.2.0 não são alterados (desktop descartável): novas instâncias usam a v1.3.0.
+
+### Ocorrência: base marcada como `aborted` (15/12/2026, 20:54:37 UTC−3)
+- **Sintoma:** a `BASE-LINUX-v1`, desligada desde o snapshot v1.3.0 (20:14), apareceu como "Abortada" no
+  VirtualBox. Nenhum boot ocorreu (o último `VBox.log` é de 20:14).
+- **Causa:** no `VBoxSVC.log`, a thread `Watcher` regravou o `.vbox` da base às 20:54:37, comportamento do VirtualBox
+  quando um processo cliente com sessão aberta sobre a VM termina de forma abrupta. O horário coincide com a parada
+  forçada da tarefa do agente durante o diagnóstico do `iniciar.ps1`: `Stop-ScheduledTask` encerra a árvore de
+  processos, inclusive um `VBoxManage` do inventário (o agente consulta a imagem do catálogo a cada 5 s).
+- **Impacto:** nenhum.
+  - Checksums da v1.3.0 (`483A9CE1…4166`) e da v1.2.0 (`DB9CDACE…E939`) inalterados.
+  - O diferencial do estado atual não foi gravado depois de 20:14:25.
+  - As clonagens posteriores (ensaio das 21:22) funcionaram, porque o agente clona do snapshot, e não do estado
+    atual.
+- **Normalização (16/12/2026, autorizada):** `VBoxManage snapshot BASE-LINUX-v1 restore v1.3.0` → `VMState=poweroff`,
+  snapshot atual v1.3.0, diferencial novo e vazio; checksums reconferidos e inalterados.
+- **Prevenção:** evitar reiniciar o agente sem necessidade. Se a base voltar a aparecer como "Abortada" sem ter sido
+  ligada, repetir o `snapshot restore v1.3.0` (não altera o snapshot, o checksum nem o catálogo).
+
