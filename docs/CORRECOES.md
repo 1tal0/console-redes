@@ -54,6 +54,7 @@ Numeração própria desta auditoria (A15-PEND-xxx), independente da tabela acim
 | A15-PEND-004 | **Corrigido e validado no ambiente** | bf9fcfc | [pend-004](evidencias/laboratorio/pend-004/README.md) | Log JSONL do agente com rotação; /api/lab/logs com regra de proprietário; aba Logs; ciclo real com VM descartável correlacionado à auditoria |
 | A15-PEND-005 | **Corrigido e validado no ambiente** | 726ad1b | [pend-005](evidencias/laboratorio/pend-005/README.md) | Base v1.3.0 (483A9CE1…4166): DUID gerada por clone antes da rede; dois clones com identidades DHCP distintas, sem o MAC da base, persistentes no reinício |
 | A15-PEND-007 | **Corrigido e validado no ambiente** | (este commit) | [segredos](seguranca/segredos.md) | Caminhos, donos e modos reais; estratégia de sessão; risco do localStorage; link NV-03; R2 (cópias no home removidas) e R3 (token do agente trocado por 32 bytes) resolvidos com autorização |
+| A15-PEND-006 | **Corrigido (documental) — 3 requisitos inconclusivos explícitos** | (este commit) | [requisitos](01-requisitos.md) · [rastreabilidade](03-rastreabilidade.md) · [testes](testes.md) | Situação revista contra as evidências; base v1.3.0; caminhos reais; 339 links internos válidos; `.pyc` removido |
 
 ### A15-PEND-001: atualização e reversão seguras (seções 9.4 e 9.5, p.11–12)
 - **Problema corrigido:** a atualização e a reversão documentadas usavam `provisionar-conta-tecnica.sh --aplicar --migrar`,
@@ -207,6 +208,46 @@ Numeração própria desta auditoria (A15-PEND-xxx), independente da tabela acim
     anterior segurava o log diário). Três ciclos seguidos de parar e iniciar OK; isso corrige o que eu havia dado como
     resolvido na A15-PEND-005.
 - **Situação:** concluída.
+
+### A15-PEND-006: consolidação da documentação (seções 9, 9.1 e 9.5)
+- **Método:** cada situação foi cruzada com a evidência versionada, o código e o ambiente (uma declaração no
+  `CORRECOES.md` não bastou como prova). Testes executados em 15/12: backend 17/17, frontend 1/1, auxiliar NTP ok,
+  firstboot 7/7.
+- **Inconsistências corrigidas:**
+  - `01-requisitos.md`: RF-FTP-01, RF-MAIL-01, RF-DNS-02, RF-VDI-02/03/06/08, RNF-SEG-03 e RNF-OPS-01 passaram a
+    "Validado no ambiente", cada um com evidência e data (RF-VDI-03 e RF-VDI-08 com limitações explícitas).
+    Acrescentados RF-UI-04, RF-VDI-09, RNF-SEG-06 e RNF-OPS-02 (correções da auditoria) e três itens inconclusivos.
+  - `03-rastreabilidade.md`: refeita com componente, verificação, evidência, commit e situação. Não há mais
+    "pendente" nem o diretório inexistente `evidencias/laboratorio/identidade/`; todos os 37 commits citados existem.
+  - `testes.md`: contagens atuais; testes reais com data; a tabela "pendentes de execução" foi trocada pela lista do
+    que realmente falta.
+  - **Imagem-base:** `v1.0.0` como versão atual foi corrigida para **v1.3.0** em `02`, `04`, `05`, `09`,
+    `demonstracao.md` e `ADR-003`; a cadeia de snapshots e o checksum ficaram em `04-infraestrutura.md`;
+    `preparar-base.md` marca as seções 4–5 como históricas e aponta evidências reais.
+  - **Infraestrutura:** capacidade conferida no `backend.env` (2 VMs, 4 vCPU, 3072 MiB; 1 VM, 2 vCPU e 2048 MiB por
+    usuário); agente 2.1.0 e logs; atualização pelo `atualizar-console.sh`; diretórios de backup.
+  - **Caminhos:** `backend/keys/` passou a `/etc/console-n2/ssh/` em `DIAGRAMA_ARQUITETURA.md` e
+    `FICHA_DE_VERIFICACAO.md`; `backend/.env` passou a `/etc/console-n2/backend.env` em `TRANSPORTE_HTTPS.md`; a
+    instalação inicial em `implantacao.md` deixou de criar `backend/.env` no checkout (origem do R2). As menções
+    históricas foram mantidas e identificadas.
+  - `README.md`: versão final; 17 testes; incrementos; atualização segura; limitações reais, incluindo os
+    inconclusivos.
+  - **Repositório:** `tests/carga/__pycache__/*.pyc` removido; `__pycache__/` e `*.pyc` no `.gitignore`.
+  - **Defeitos meus de edições anteriores, corrigidos:** caracteres de controle em `preparar-base.md` (`\b`) e
+    `laboratorio/agente.md` (`\a`); três âncoras quebradas pela renumeração de `implantacao.md` e no `agente.md`.
+- **Requisitos que permanecem inconclusivos:**
+  - **RF-MAIL-02:** configuração do Postfix (`message_size_limit`) e do Dovecot (`mail_max_userip_connections`) pelo
+    painel; implementada, sem execução real registrada;
+  - **RF-SSH-02:** parar e iniciar o SSH pelo painel com recuperação independente; desenho implementado, ciclo não
+    executado;
+  - **RF-NTP-03:** validação do serviço exclusivo pelo professor; declarada pelo desenvolvedor, não anexada.
+- **Outras inconsistências encontradas e não resolvidas (sem evidência para decidir):**
+  - tamanho por clone: o ADR-003 e o `capacidade.md` dizem ≈ 8 GB (clone completo `--mode machine`), e o
+    `medicoes.md` diz ≈ 100 MB. Não há clone existente para medir;
+  - resíduos no host: oito pastas `LAB-*` de clones excluídos, só com `VBoxHardening.log` (sem segredos), e a pasta
+    `Debian_Server` com arquivos de instalação automatizada anteriores ao projeto;
+  - diretórios `n2-recovery-*` no home do Debian (ver A15-PEND-007).
+- **Situação:** concluída no escopo documental, com os inconclusivos acima declarados.
 
 ## Criação da tag (após as validações reais)
 ```bash

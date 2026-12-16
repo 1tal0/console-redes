@@ -30,10 +30,11 @@ antes de qualquer alteração e indica a seção 5.
 ```bash
 git clone https://github.com/1tal0/console-redes.git /home/italo/console-redes
 cd /home/italo/console-redes && git checkout entrega-final-n2 && git rev-parse HEAD
-cp backend/.env.example backend/.env && chmod 600 backend/.env   # preencher segredos (ver docs/09-implementacao.md)
 sudo bash infra/provisionar-conta-tecnica.sh --migrar            # simulação: revisar (recusa se já houver banco)
 sudo bash infra/provisionar-conta-tecnica.sh --aplicar --migrar  # conta console-n2, /opt, /var/lib, /etc, sudoers, unidade
-sudoedit /etc/console-n2/backend.env   # CONSOLE_TLS_KEY=/etc/console-n2/tls/painel.key, CONSOLE_TLS_CERT=/etc/console-n2/tls/painel.crt, SSH_IDENTITY_FILE=/etc/console-n2/ssh/<chave>
+# Segredos direto em /etc/console-n2 (nunca num backend/.env do checkout):
+sudo install -o root -g console-n2 -m 0640 backend/.env.example /etc/console-n2/backend.env   # só se ainda não existir
+sudoedit /etc/console-n2/backend.env   # JWT_SECRET, FTP_*, VDI_AGENT_TOKEN (32 bytes), LAB_CREDENTIAL_KEY, CONSOLE_TLS_KEY=/etc/console-n2/tls/painel.key, CONSOLE_TLS_CERT=/etc/console-n2/tls/painel.crt, SSH_IDENTITY_FILE=/etc/console-n2/ssh/<chave>
 sudo systemctl enable --now console-n2
 systemctl show console-n2 -p User -p ActiveState               # User=console-n2, ActiveState=active
 curl --cacert /etc/console-n2/tls/ca.crt https://console.empresa.test:3443/api/health

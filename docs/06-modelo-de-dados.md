@@ -45,7 +45,7 @@ As migrações são idempotentes e executadas na inicialização (`database/init
 `ALTER TABLE ADD COLUMN` com tolerância a coluna existente. A migração do laboratório importa
 `lab-state.json` legado (instâncias não encerradas entram como `UNKNOWN` para reconciliação) e o renomeia para
 `*.migrado-<epoch>`. Reverter para uma versão anterior: restaurar o backup do banco feito antes da atualização
-([implantação](implantacao.md#reversão)); colunas novas são ignoradas pelas versões antigas, mas tabelas novas do
+([implantação](implantacao.md#7-reversão-do-código-sem-tocar-no-banco)); colunas novas são ignoradas pelas versões antigas, mas tabelas novas do
 laboratório não são lidas por elas.
 
 ## Retenção

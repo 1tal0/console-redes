@@ -8,12 +8,13 @@ recuperação de falhas e acesso remoto pelo Ubuntu (seções 8.3 e 8.3.1), em u
 
 ## Alternativas
 1. Clones vinculados (`--options link`) a partir de snapshot.
-2. Clones completos a partir de snapshot versionado (`clonevm --snapshot v1.0.0 --mode machine`).
+2. Clones completos a partir de snapshot versionado (`clonevm --snapshot <versão do catálogo> --mode machine`; `v1.0.0` na decisão original).
 3. Personalização por ISO de seed/cloud-init vs. **guest properties** do VirtualBox.
 4. Agente como serviço do Windows vs. **tarefa agendada** do usuário dono das VMs.
 
 ## Escolha
-Clone completo a partir do snapshot `v1.0.0`; personalização por guest properties lidas por
+Clone completo a partir do snapshot indicado no catálogo (`v1.0.0` na decisão; `v1.3.0` em uso desde 15/12/2026, ver
+histórico em `infra/base-image/preparar-base.md`); personalização por guest properties lidas por
 `lab-firstboot.service` (Guest Additions); agente como tarefa agendada no logon do usuário dono das VMs;
 estado, reservas e tarefas no SQLite do console.
 

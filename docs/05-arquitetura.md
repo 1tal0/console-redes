@@ -41,7 +41,7 @@ flowchart LR
     E["/etc/console-n2 (backend.env, tls/, ssh/)"]
   end
   D -->|HTTPS 4443 host-only| W["Windows 11 · tarefa ConsoleN2-vdi-agent\nnode vdi-agent/server.js"]
-  W --> V["VirtualBox · BASE-LINUX-v1@v1.0.0 → LAB-*"]
+  W --> V["VirtualBox · BASE-LINUX-v1@v1.3.0 → LAB-*"]
 ```
 
 ## Fluxo de uma alteração (seção 6)

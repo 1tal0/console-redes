@@ -82,7 +82,7 @@ A fila `postqueue -p` vazia, isoladamente, **não** comprova recebimento.
 
 | Item | Esperado | Resultado observado | Status |
 | --- | --- | --- | --- |
-| Chave | estática em `backend/keys/` (fora do Git/Web) | Sessão `ssh2` no Debian | OK |
+| Chave | estática em `/etc/console-n2/ssh/` (fora do Git/Web; antes de 13/12 em `backend/keys/`) | Sessão `ssh2` no Debian | OK |
 | Consulta | `whoami` + hostname estático | `GET /api/ssh/info` | OK |
 | Original capturado | valor de `hostnamectl --static` | **`debian-server-italo`** | OK |
 | Temporário | nome validado (regex) | **`servidor-n2-teste`** aplicado | OK |

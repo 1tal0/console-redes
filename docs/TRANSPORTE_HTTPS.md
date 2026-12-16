@@ -44,7 +44,7 @@ npm --prefix backend ci --omit=dev
 test -r frontend/dist/index.html
 ```
 
-3. No arquivo privado `backend/.env`, preencha as variáveis de `backend/.env.example`. Preserve seu proprietário e permissões restritas. Confirme que `node` está no PATH do systemd com a versão instalada para o projeto. Ajuste usuário, grupo e diretórios de `infra/console-n2.service` se o ambiente usar outro inventário. O processo mantém as permissões técnicas delimitadas aos auxiliares dos serviços.
+3. No arquivo privado `/etc/console-n2/backend.env` (root:console-n2 0640; `sudoedit`), preencha as variáveis de `backend/.env.example`. Até 13/12 este passo usava `backend/.env` no checkout; essa cópia foi removida em 15/12 ([segredos](seguranca/segredos.md)). Preserve seu proprietário e permissões restritas. Confirme que `node` está no PATH do systemd com a versão instalada para o projeto. Ajuste usuário, grupo e diretórios de `infra/console-n2.service` se o ambiente usar outro inventário. O processo mantém as permissões técnicas delimitadas aos auxiliares dos serviços.
 4. Depois das validações prévias, encerre de forma ordenada o processo de transição que ocupa 3443 e o processo anterior da API que usa o mesmo banco e a fila. A unidade definitiva cria uma única API e desabilita a escuta de transição. Aplique a unidade a partir do checkout.
 
 ```sh

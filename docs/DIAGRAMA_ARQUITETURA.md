@@ -69,7 +69,7 @@ flowchart LR
 | Apache2 | Debian | Site `site.empresa.test` e publicação HTTP de `/srv/portal/arquivos` |
 | vsftpd | Debian | Upload/listagem/download FTP para o mesmo diretório publicado |
 | Postfix / Dovecot | Debian | SMTP e IMAP com autenticação PAM (`aluno`, `suporte`) |
-| OpenSSH | Debian | Consulta e alteração reversível de hostname, com chave **só** em `backend/keys/` |
+| OpenSSH | Debian | Consulta e alteração reversível de hostname, com chave **só** em `/etc/console-n2/ssh/` (root:console-n2 0640) |
 
 A rede interna VirtualBox `lab` isola o par `.10` / `.20`. O frontend chama `http://192.168.100.10:3000/api`.
 
@@ -185,7 +185,7 @@ sequenceDiagram
 sequenceDiagram
   participant UI as Console
   participant API as Express
-  participant KEY as backend/keys/
+  participant KEY as /etc/console-n2/ssh/
   participant SSH as OpenSSH :22
   participant HC as hostnamectl
 

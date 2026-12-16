@@ -10,7 +10,7 @@ Dados coletados no host em 13/12/2026 com `VBoxManage showvminfo/showmediuminfo`
 | Memória | 16 069 MiB (≈ 2,5 GiB livres com Debian e Ubuntu ligados) |
 | Disco | C: ≈ 137 GB livres |
 | Hipervisor | Oracle VirtualBox 7.2.16r174877 |
-| Agente | `vdi-agent` (Node.js 22) em 192.168.56.1:4443, tarefa agendada `ConsoleN2-vdi-agent` |
+| Agente | `vdi-agent` 2.1.0 (Node.js 22) em 192.168.56.1:4443, tarefa agendada `ConsoleN2-vdi-agent`; log operacional `logs\operacoes-AAAAMMDD.jsonl`, saída do processo em `logs\agent-AAAAMMDD-HHmmss.log` (um por início) |
 
 ## VMs
 | VM | SO | vCPU | RAM | Disco (capacidade / ocupado) | Adaptadores (modo · rede · MAC) |
@@ -18,7 +18,7 @@ Dados coletados no host em 13/12/2026 com `VBoxManage showvminfo/showmediuminfo`
 | Debian-Server | Debian 13 trixie | 1 | 2048 MiB | 20 GiB / 15 GiB, VDI dinâmico | 1 NAT · 08:00:27:A4:FD:6C; 2 Rede interna `lab` · **08:00:27:7D:1E:AD** (enp0s8); 3 Host-only · 08:00:27:1F:3A:CB |
 | Ubuntu | Ubuntu 25.04 | 2 | 4096 MiB | 25 GiB / 18 GiB | 1 Rede interna `lab` · **08:00:27:22:87:5B** (enp0s3); 2 NAT · 08:00:27:89:03:9C |
 | BASE-LINUX-v1 | Debian 13 trixie + XFCE + xrdp | 1 | 2048 MiB | 10,4 GiB / 7,6 GiB | 1 `lab` · 08:00:27:A1:BE:6A; 2 NAT (clones recebem MACs novos) |
-| LAB-* (clones) | da base | perfil | perfil | clone completo do snapshot `v1.0.0` | 1 `lab` (MAC gerado), 2 NAT (MAC gerado) |
+| LAB-* (clones) | da base | perfil | perfil | clone completo (`--mode machine`) do snapshot do catálogo, **`v1.3.0`** desde 15/12/2026 | 1 `lab` (MAC gerado; DUID DHCP gerada pelo clone), 2 NAT (MAC gerado) |
 
 ## Endereçamento
 | Rede | Sub-rede | Endereços | DHCP |
@@ -112,6 +112,19 @@ para o laboratório, do agente; não depende do SSH nem do Apache.
 2. Ubuntu: Ubuntu 25.04, 2 vCPU/4 GiB; adaptador 1 `lab` (MAC 08:00:27:22:87:5B para a reserva), adaptador 2 NAT;
    perfil NetworkManager `enp0s3` em DHCP com domínio `~empresa.test`; chrony com `server 192.168.100.10 iburst`.
 3. Base: [preparar-base.md](../infra/base-image/preparar-base.md). Discos de VM não são versionados (seção 10).
+   Cadeia de snapshots (15/12/2026): `v1.0.0 → v1.1.0 → v1.2.0 → { estado-pos-v1.2.0-preservado, v1.3.0 }`; versão em
+   uso: **v1.3.0**, disco `{4d9e4f01-…}.vdi`, SHA-256 `483A9CE110D51D4A9870E518A702A1F47FC0C3F2BD59BD613F0AFFB9FE384166`.
+   O checksum de cada versão anterior está em `infra/base-image/catalogo.json` (`chain`).
+
+## Capacidade do laboratório (conferida em 15/12/2026 no `backend.env`)
+`LAB_MAX_VMS=2`, `LAB_MAX_VCPU=4`, `LAB_MAX_RAM_MB=3072`, `LAB_HOST_MARGIN_MB=512`; cota padrão por usuário:
+`LAB_USER_MAX_VMS=1`, `LAB_USER_MAX_VCPU=2`, `LAB_USER_MAX_RAM_MB=2048`; validade padrão de 120 min (aviso 15 min antes).
+Até duas instâncias podem existir ao mesmo tempo, no máximo uma por usuário. Justificativa em
+[capacidade](laboratorio/capacidade.md).
+
+## Atualização do console
+`sudo bash infra/atualizar-console.sh` no Debian, a partir do checkout limpo (banco preservado, backup em
+`/var/backups/console-n2`). Procedimento completo em [implantação](implantacao.md).
 
 ## Migração do cliente para DHCP e reversão
 Procedimento real executado e evidenciado em [evidencias/prioridade-1/README.md](evidencias/prioridade-1/README.md)

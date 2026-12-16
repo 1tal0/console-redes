@@ -18,7 +18,7 @@
 - **Resultado:** cliente com IP reservado, DNS 192.168.100.10 entregue pelo DHCP.
 
 ## UC-VDI-01 — Solicitar e usar um desktop
-- **Ator:** operador com `lab.read/provision/power/delete`. **Precondições:** base com snapshot `v1.0.0`; agente
+- **Ator:** operador com `lab.read/provision/power/delete`. **Precondições:** base com snapshot do catálogo (`v1.3.0` em 15/12/2026); agente
   disponível; cota e capacidade livres.
 - **Fluxo:** escolhe perfil e validade → API reserva CPU/RAM em transação e registra a tarefa (`requestId`) →
   agente clona do snapshot, aplica CPU/RAM/MAC e identidade, inicia headless → backend obtém o IP (Kea) e testa
@@ -54,6 +54,7 @@
 - **Ator:** administrador. **Precondição:** o console não depende do SSH (controle local via sudo restrito).
 - **Fluxo:** Gestão de Serviços → OpenSSH → Iniciar → verificação `systemctl show` → banner `SSH-2.0` na aba Resumo.
 - **Contingência:** console da VM no VirtualBox (documentado em [recuperação](recuperacao.md)).
+- **Situação:** desenho implementado; o ciclo parar → iniciar ainda não foi executado no ambiente (RF-SSH-02, inconclusivo).
 
 ## UC-REC-02 — Retomar após queda do agente ou do backend
 - **Fluxo:** tarefas `running` viram `unknown` no reinício; quando o agente volta, a reconciliação consulta a VM pelo

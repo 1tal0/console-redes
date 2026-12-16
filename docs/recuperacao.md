@@ -12,7 +12,7 @@
 | VM `LAB-*` sem registro | Auditoria “VM do laboratório sem registro detectada”; mantida | Conferir proprietário/UUID e excluir manualmente com `VBoxManage unregistervm <nome> --delete` |
 | Console inacessível | — | Console da VM Debian (VirtualBox): `systemctl status console-n2`, `journalctl -u console-n2 -n 100` |
 | Perda de acesso ao painel (senha) | — | Console da VM: `sudo -u console-n2 bash /opt/console-n2/backend/scripts/account rotate <usuario>` |
-| Banco corrompido | — | `systemctl stop console-n2`; restaurar o backup (ver [implantação](implantacao.md#backup)) |
+| Banco corrompido | — | `systemctl stop console-n2`; restaurar o backup (ver [implantação](implantacao.md#6-backup)) |
 
 Contingência final: o console de cada VM no VirtualBox (teclado/tela local) permite operar os serviços
 manualmente; não é usado como mecanismo normal do painel.

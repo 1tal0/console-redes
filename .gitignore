@@ -27,3 +27,6 @@ vdi-agent/data/
 node_modules/
 dist/
 .monkeycode/
+# Python compilado
+__pycache__/
+*.pyc

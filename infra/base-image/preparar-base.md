@@ -1,5 +1,8 @@
 # Preparação e proteção da imagem-base `BASE-LINUX-v1`
 
+> **Versão em uso: v1.3.0** (15/12/2026; SHA-256 `483A9CE1…4166`). As seções 4 e 5 descrevem a criação da primeira
+> versão (`v1.0.0`) e ficam como histórico; o registro de cada versão posterior está no fim deste arquivo.
+
 Atende à seção 8.3.1, itens 3 e 6 (p.8), e à seção 12.4 (p.15). A preparação é **manual e única**; a criação
 das instâncias pelo console é automática. Cada passo indica **máquina** e **usuário**.
 
@@ -112,7 +115,7 @@ Get-FileHash "$dir\BASE-LINUX-v1.vdi" -Algorithm SHA256
 
 Grave o valor em `infra/base-image/catalogo.json` (`images[0].sha256`), com a versão `1.0.0` e o snapshot
 `v1.0.0`, e faça commit. Depois de criar e excluir instâncias de teste, recalcule o hash: ele deve ser
-**idêntico** (evidência em `docs/evidencias/laboratorio/identidade/`).
+**idêntico** (evidências: [base v1.1.0/v1.2.0](../../docs/evidencias/laboratorio/base-v1.1.0/README.md) e [v1.3.0](../../docs/evidencias/laboratorio/pend-005/README.md)).
 
 ## 6. Nova versão da base
 
@@ -123,7 +126,7 @@ para atualizá-las, exclua e solicite novamente (desktop descartável).
 ### Registro da v1.3.0 (15/12/2026, autorizada pelo desenvolvedor)
 Ordem executada (host = PowerShell da conta dona das VMs; comandos no convidado por `VBoxManage guestcontrol ... run`
 com a conta administrativa da base):
-1. Backup do `.vbox` em `%LOCALAPPDATA%\ConsoleN2ackup-base\pre-v1.3.0-20261215200949`; checksum da v1.2.0
+1. Backup do `.vbox` em `%LOCALAPPDATA%\ConsoleN2\backup-base\pre-v1.3.0-20261215200949`; checksum da v1.2.0
    conferido (`DB9CDACE…E939`, inalterado).
 2. O estado atual da base, alterado depois da v1.2.0 (boot de 14/12, e a base estava ligada pela interface gráfica),
    foi guardado no snapshot `estado-pos-v1.2.0-preservado`, que **não** é versão do catálogo. Em seguida: desligamento

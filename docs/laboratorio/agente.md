@@ -22,7 +22,7 @@
 
 ## Logs operacionais (A15-PEND-004; seções 8.3.1 item 4 e 8.5)
 O agente registra cada operação executada, recusada ou com falha em `logs\operacoes-AAAAMMDD[-N].jsonl` (UTF-8, uma
-linha JSON por registro), no diretório do agente (`%LOCALAPPDATA%\ConsoleN2gent-runtime\logs`, ajustável por
+linha JSON por registro), no diretório do agente (`%LOCALAPPDATA%\ConsoleN2\agent-runtime\logs`, ajustável por
 `AGENT_LOG_DIR`). A saída do processo (inicializações e erros internos) vai para `agent-AAAAMMDD-HHmmss.log`, um arquivo por início, com retenção dos 14 mais recentes. Assim, um novo início nunca disputa o arquivo ainda aberto pelo PowerShell da execução anterior.
 
 | Campo | Conteúdo |
@@ -47,4 +47,4 @@ Separação dos registros: **auditoria** = ações dos usuários e decisões de 
 transições** = ciclo de vida das instâncias (banco do console); **logs do agente** = execução no host (este arquivo).
 
 ## Contrato
-Ver [07-api.md](../07-api.md#camada-remota-vdi-agent-https19216856.14443).
+Ver [07-api.md](../07-api.md#camada-remota-vdi-agent-https1921685614443).

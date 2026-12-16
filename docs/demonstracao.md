@@ -1,7 +1,7 @@
 # Roteiro da demonstração — 10 minutos (seções 13 e 14)
 
 ## Preparação (antes da apresentação, sem instalar nada ao vivo)
-- [ ] Host: VirtualBox aberto; `ConsoleN2-vdi-agent` ativo; Debian e Ubuntu ligados; base desligada com snapshot `v1.0.0`.
+- [ ] Host: VirtualBox aberto; `ConsoleN2-vdi-agent` ativo; Debian e Ubuntu ligados; base desligada com snapshot `v1.3.0` (catálogo).
 - [ ] Debian: `systemctl is-active console-n2 named kea-dhcp4-server chrony apache2 vsftpd postfix dovecot ssh`.
 - [ ] Contas fictícias: `admin` (administrador), `operador1` com `lab.*`, `services.vsftpd.*`, `ntp.*`, `ftp.*`, `mail.*`; `leitor1`.
 - [ ] Dados fictícios: remover pelo painel (DNS → Excluir, com auditoria) o registro residual `n2-validacao.empresa.test A 192.168.100.210`;
