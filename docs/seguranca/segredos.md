@@ -96,10 +96,10 @@ cliente (IP ou dispositivo). A API usa `cors()` sem restrição de origem; como 
 | R2 | Cópias idênticas às de produção no home do administrador do Debian: `/home/italo/console-redes/backend/.env` (JWT_SECRET, FTP_PASS, VDI_AGENT_TOKEN e LAB_CREDENTIAL_KEY), `backend/keys/id_ed25519_redes_n1` e `~/.local/share/console-n2/tls/painel.key`, todos 0600 `italo:italo`, sobras da migração para `/etc/console-n2` (13/12) | **Removidas** depois de confirmar que a unidade de produção não as referencia. O checkout continua limpo; ficaram só os certificados públicos (`ca.crt`, `painel.crt`) e o CSR em `~/.local/share/console-n2/tls`. A cópia antiga do `.env` serviu antes para comprovar a revogação do token (R3). Em seguida, também **removido** o banco antigo do checkout (`backend/src/database/database.sqlite`, de 13/12, com hashes de senha), sem referência da produção (`CONSOLE_DB_PATH=/var/lib/console-n2/database.sqlite`) |
 | R3 | `VDI_AGENT_TOKEN` com 16 caracteres nos dois lados, abaixo dos 32 bytes aleatórios recomendados | **Trocado** por um token de 32 bytes aleatórios (64 hex), gerado no host sem exibição. Gravado em `/etc/console-n2/backend.env` (backup em `/var/backups/console-n2/segredos-20261215205240/`, 0700) e no `agent.env` (backup `agent.env.antes-20261215205253`, mesma ACL), seguido do reinício do agente e do console. Conferência: token novo → 200; token antigo → 401; sem token → 401; nenhuma recusa no agente depois do reinício do console |
 
-Ainda no home do administrador, aguardando decisão: oito diretórios `n2-recovery-*` (09 a 13/12) de recuperações e
-testes anteriores, com sete cópias legíveis do banco do console (5 a 6 usuários com hashes bcrypt e 17–19 mil eventos;
-algumas com modo 0644, mas o home é 0700) e um backup do cenário D do experimento NTP. Recomendação: removê-los ou
-movê-los para `/var/backups/console-n2` (root, 0700).
+Também removidos com autorização (15/12/2026): sete diretórios `n2-recovery-*` (09 a 13/12) de recuperações e testes
+anteriores, com cópias do banco do console (5 a 6 usuários com hashes bcrypt e 17–19 mil eventos). Por decisão do
+desenvolvedor, foi mantido só `n2-recovery-cenarioD-20261213T190036Z` (backup do cenário D do experimento NTP, sem
+banco do console). Não resta nenhuma cópia do banco do console no home do administrador.
 
 Observação: a rotação expôs uma falha no reinício da tarefa do agente: o log diário ficava preso ao PowerShell
 anterior. Ela foi corrigida no `vdi-agent/iniciar.ps1`, que agora grava um log por início (ver

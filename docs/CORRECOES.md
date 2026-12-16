@@ -202,8 +202,8 @@ Numeração própria desta auditoria (A15-PEND-xxx), independente da tabela acim
   - **R3:** `VDI_AGENT_TOKEN` com 16 caracteres, abaixo dos 32 bytes recomendados.
 - **Resultado:**
   - R3: token novo de 64 hex nos dois lados, com backups; novo → 200, antigo → 401;
-  - R2: cópias removidas do home, com o checkout limpo; depois, também o banco antigo do checkout (13/12). Os diretórios
-    `n2-recovery-*` do home (cópias antigas do banco) aguardam decisão;
+  - R2: cópias removidas do home, com o checkout limpo; depois, também o banco antigo do checkout (13/12). Também removidos, com
+    autorização, sete diretórios `n2-recovery-*` (cópias antigas do banco); mantido só o do cenário D do experimento NTP;
   - de quebra, corrigida a causa real da falha de reinício do agente: log por início no `iniciar.ps1` (o PowerShell
     anterior segurava o log diário). Três ciclos seguidos de parar e iniciar OK; isso corrige o que eu havia dado como
     resolvido na A15-PEND-005.
@@ -246,7 +246,7 @@ Numeração própria desta auditoria (A15-PEND-xxx), independente da tabela acim
     `medicoes.md` diz ≈ 100 MB. Não há clone existente para medir;
   - resíduos no host: oito pastas `LAB-*` de clones excluídos, só com `VBoxHardening.log` (sem segredos), e a pasta
     `Debian_Server` com arquivos de instalação automatizada anteriores ao projeto;
-  - diretórios `n2-recovery-*` no home do Debian (ver A15-PEND-007).
+  - diretórios `n2-recovery-*` no home do Debian: removidos depois com autorização, exceto o do cenário D (ver A15-PEND-007).
 - **Situação:** concluída no escopo documental, com os inconclusivos acima declarados.
 
 ### Fechamento dos inconclusivos RF-MAIL-02 e RF-SSH-02 (15/12/2026, autorizado pelo desenvolvedor)
