@@ -345,7 +345,7 @@ async function icon(Comp, color, px = 256) {
 
     // Resultados medidos
     const stats = [
-      ['30/33', 'requisitos funcionais validados no ambiente'],
+      ['33/33', 'requisitos funcionais validados no ambiente'],
       ['100%', 'consultas NTP respondidas a 50 e 200/s'],
       ['≤ 0,55 ms', 'desvio do relógio do cliente'],
       ['89–133 s', 'do pedido à VM pronta para RDP'],

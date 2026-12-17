@@ -53,18 +53,18 @@ Cada requisito tem prioridade \textbf{M} (obrigatório no enunciado) ou \textbf{
 \endlastfoot
 \multicolumn{4}{l}{\textit{Autenticação, usuários e interface}}\\
 RF-SES-01 & Login, perfil visível, \textit{logout} e sessão expirada voltando ao login (4) & M & Validado (12--16/12) \\
-RF-USR-01* & Criar usuários e atribuir permissões, restrito ao administrador (7) & M & Implementado \\
+RF-USR-01* & Criar usuários e atribuir permissões, restrito ao administrador (7) & M & Validado (17/12) \\
 RF-UI-01 & Atualização em até 5~s e aviso de dados desatualizados após 3 ciclos (4) & M & Validado (16/12) \\
 RF-UI-02 & Confirmação com servidor, serviço e consequência (4) & M & Validado (15/12) \\
 RF-UI-03 & Abas Resumo, Operações, Configurações e Logs por serviço (4) & M & Validado (16/12) \\
 RF-UI-04 & Menu com visão geral, servidores, serviços, auditoria e usuários; servidor selecionado visível (4) & M & Validado (15/12) \\
 \multicolumn{4}{l}{\textit{Observabilidade, serviços e configurações}}\\
 RF-MON-01* & Métricas de CPU, memória, disco, \textit{uptime} e latência com origem, unidade e horário (2) & M & Validado (16/12) \\
-RF-LOG-01 & \textit{Logs} com filtros e paginação (4) & M & Implementado \\
+RF-LOG-01 & \textit{Logs} com filtros e paginação (4) & M & Validado (17/12) \\
 RF-SVC-01 & Estados ativo, inativo, falha e desconhecido, mais saúde de aplicação (5) & M & Validado (13/12) \\
 RF-SVC-02 & Iniciar, parar e reiniciar com verificação posterior (5) & M & Validado (13/12) \\
 RF-CFG-01* & Configuração por formulário validado, com cópia anterior e restauração (5; 7.2) & M & Validado (13--15/12) \\
-RF-OPS-01 & Registro antes da execução, idempotência, concorrência, resultado desconhecido e reconciliação (6) & M & Implementado \\
+RF-OPS-01 & Registro antes da execução, idempotência, concorrência, resultado desconhecido e reconciliação (6) & M & Validado (17/12) \\
 RF-AUD-01 & Auditoria de todas as ações com correlação e diferenças (7.3) & M & Validado (13--15/12) \\
 \multicolumn{4}{l}{\textit{Serviços da base}}\\
 RF-FTP-01 & Envio, listagem e \textit{download} por FTP, \textit{hash}, publicação, limite de conexões, travessia (5.1) & M & Validado (13/12) \\
@@ -96,7 +96,7 @@ RF-NTP-03 & Escolha do serviço registrada e validada pelo professor (8.4; 14) &
 {\small\SingleSpacing Fonte: elaborado pelo autor a partir de \arq{docs/01-requisitos.md} e da validação final de 16/12/2026. * Identificador introduzido nesta documentação.\par}
 
 \medskip
-Dois requisitos estão como \textit{implementados}, e não validados no ambiente, por natureza: RF-LOG-01 e RF-OPS-01 descrevem comportamentos (paginação por cursor, idempotência, bloqueio concorrente, resultado desconhecido) cuja demonstração exige provocar condições de concorrência e \textit{timeout} que os testes automatizados reproduzem de forma controlada (\autoref{cap:testes}). Os dois requisitos validados com limitação têm a restrição descrita no \autoref{cap:limitacoes}: em RF-VDI-03, a primeira concessão DHCP de um clone registra o \textit{hostname} da base até a renovação seguinte; em RF-VDI-08, o uso de disco foi registrado apenas qualitativamente e o limite por memória do \textit{host} não foi exercido.
+Três requisitos, RF-USR-01, RF-LOG-01 e RF-OPS-01, ficaram cobertos apenas por testes automatizados e inspeção até a validação final e foram exercitados no ambiente em 17 de dezembro de 2026, pela API HTTPS contra a versão implantada (evidência em \arq{docs/evidencias/requisitos-finais/}). Em RF-USR-01, o administrador criou, alterou e excluiu um usuário com efeito imediato nas permissões, e operador, leitor e o próprio usuário criado receberam 403 em todas as tentativas de gestão de usuários. Em RF-LOG-01, duas páginas obtidas por cursor não repetiram linhas e os filtros de período, prioridade e texto devolveram apenas linhas compatíveis. Em RF-OPS-01, a repetição da mesma chave de idempotência devolveu a mesma operação sem nova execução, duas alterações simultâneas no mesmo serviço resultaram em uma execução e uma recusa 409, e a interrupção forçada do \textit{backend} durante um reinício deixou a operação com resultado desconhecido, bloqueou novas alterações no recurso e foi resolvida pela reconciliação com o estado real do serviço. Os dois requisitos validados com limitação têm a restrição descrita no \autoref{cap:limitacoes}: em RF-VDI-03, a primeira concessão DHCP de um clone registra o \textit{hostname} da base até a renovação seguinte; em RF-VDI-08, o uso de disco foi registrado apenas qualitativamente e o limite por memória do \textit{host} não foi exercido.
 
 Em relação à documentação Markdown do repositório, três situações foram atualizadas com base na validação final de 16 de dezembro (\autoref{cap:auditoria}): RF-UI-01, que passou a ter verificação visual do aviso de dados desatualizados após 15~s; RF-UI-03, verificado no painel por teclado; e RF-NTP-03, com o comprovante da aprovação anexado.
 

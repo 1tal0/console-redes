@@ -30,7 +30,7 @@ Todos os dados vêm da documentação e das evidências do repositório; nada fo
 | DNS, DHCP e NTP | [DNS_BIND9.md](../DNS_BIND9.md), [DHCP_KEA.md](../DHCP_KEA.md), [NTP_CHRONY.md](../NTP_CHRONY.md) |
 | Tecnologias e versões | `frontend/package.json`, `backend/package.json`, `infra/console-redes-*` |
 | Segurança e RBAC | [documentação oficial, cap. 15](../documentacao-oficial/capitulos/15-seguranca.tex) |
-| Resultados (30/33 RF, NTP 100% e ≤ 0,55 ms, VM pronta em 89–133 s) | [documentação oficial, cap. 20 e 22](../documentacao-oficial/capitulos/22-resultados.tex) |
+| Resultados (33/33 RF, NTP 100% e ≤ 0,55 ms, VM pronta em 89–133 s) | [documentação oficial, cap. 20 e 22](../documentacao-oficial/capitulos/22-resultados.tex) |
 
 | Imagem | Captura original |
 |---|---|
