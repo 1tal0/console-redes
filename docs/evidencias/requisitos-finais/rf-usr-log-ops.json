@@ -1,0 +1,627 @@
+{
+ "inicio": "2026-12-17T12:53:50.792Z",
+ "rf_usr_01": [
+  {
+   "verificacao": "admin cria operador com permissão ftp.read",
+   "aprovado": true,
+   "detalhe": [
+    201,
+    {
+     "message": "Utilizador criado com sucesso.",
+     "user": {
+      "id": 178,
+      "name": "Teste RF-USR-01",
+      "username": "rf-usr-189537",
+      "role": "operador",
+      "created_at": "2026-12-17 12:53:52",
+      "mailboxes": [],
+      "permissions": [
+       "ftp.read"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "verificacao": "novo usuário entra e recebe exatamente as permissões atribuídas",
+   "aprovado": true,
+   "detalhe": [
+    200,
+    {
+     "id": 178,
+     "username": "rf-usr-189537",
+     "name": "Teste RF-USR-01",
+     "role": "operador",
+     "mailboxes": [],
+     "permissions": [
+      "ftp.read"
+     ]
+    }
+   ]
+  },
+  {
+   "verificacao": "permissão atribuída vale no recurso (ftp.read → listar arquivos)",
+   "aprovado": true,
+   "detalhe": 200
+  },
+  {
+   "verificacao": "permissão não atribuída é recusada (reiniciar vsftpd)",
+   "aprovado": true,
+   "detalhe": [
+    403,
+    {
+     "error": "Permissão insuficiente para esta operação."
+    }
+   ]
+  },
+  {
+   "verificacao": "admin altera permissões (acrescenta ftp.upload)",
+   "aprovado": true,
+   "detalhe": [
+    200,
+    {
+     "message": "Utilizador atualizado com sucesso.",
+     "user": {
+      "id": 178,
+      "name": "Teste RF-USR-01",
+      "username": "rf-usr-189537",
+      "role": "operador",
+      "created_at": "2026-12-17 12:53:52",
+      "mailboxes": [],
+      "permissions": [
+       "ftp.read",
+       "ftp.upload"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "verificacao": "alteração vale na sessão já aberta",
+   "aprovado": true,
+   "detalhe": [
+    "ftp.read",
+    "ftp.upload"
+   ]
+  },
+  {
+   "verificacao": "permissão sem a dependência é recusada (ftp.upload sem ftp.read)",
+   "aprovado": true,
+   "detalhe": [
+    400,
+    {
+     "error": "Permissões inválidas para o perfil ou com dependências ausentes."
+    }
+   ]
+  },
+  {
+   "verificacao": "perfil inexistente é recusado",
+   "aprovado": true,
+   "detalhe": [
+    400,
+    {
+     "error": "Perfil inválido. Utilize admin, operador ou leitor."
+    }
+   ]
+  },
+  {
+   "verificacao": "username duplicado é recusado",
+   "aprovado": true,
+   "detalhe": [
+    409,
+    {
+     "error": "Já existe um utilizador com este username."
+    }
+   ]
+  },
+  {
+   "verificacao": "senha curta é recusada",
+   "aprovado": true,
+   "detalhe": [
+    400,
+    {
+     "error": "A palavra-passe deve ter no mínimo 6 caracteres."
+    }
+   ]
+  },
+  {
+   "verificacao": "admin não pode rebaixar o próprio perfil",
+   "aprovado": true,
+   "detalhe": [
+    400,
+    {
+     "error": "Você não pode alterar o seu próprio papel de acesso."
+    }
+   ]
+  },
+  {
+   "verificacao": "operador1 (não admin) não lista, cria, altera nem exclui usuários",
+   "aprovado": true,
+   "detalhe": {
+    "listar": 403,
+    "criar": 403,
+    "alterar": 403,
+    "excluir": 403
+   }
+  },
+  {
+   "verificacao": "leitor1 (não admin) não lista, cria, altera nem exclui usuários",
+   "aprovado": true,
+   "detalhe": {
+    "listar": 403,
+    "criar": 403,
+    "alterar": 403,
+    "excluir": 403
+   }
+  },
+  {
+   "verificacao": "rf-usr-189537 (não admin) não lista, cria, altera nem exclui usuários",
+   "aprovado": true,
+   "detalhe": {
+    "listar": 403,
+    "criar": 403,
+    "alterar": 403,
+    "excluir": 403
+   }
+  },
+  {
+   "verificacao": "admin exclui o usuário de teste",
+   "aprovado": true,
+   "detalhe": [
+    200,
+    {
+     "message": "Utilizador removido com sucesso."
+    }
+   ]
+  },
+  {
+   "verificacao": "usuário excluído não entra mais",
+   "aprovado": true,
+   "detalhe": "login recusado"
+  },
+  {
+   "verificacao": "sessão do usuário excluído deixa de valer",
+   "aprovado": true,
+   "detalhe": 401
+  }
+ ],
+ "rf_log_01": [
+  {
+   "verificacao": "fontes de log disponíveis",
+   "aprovado": true,
+   "detalhe": {
+    "sources": [
+     {
+      "id": "system",
+      "label": "Sistema",
+      "kind": "journal"
+     },
+     {
+      "id": "auth",
+      "label": "Autenticação (sshd, sudo)",
+      "kind": "journal"
+     },
+     {
+      "id": "ftp",
+      "label": "vsftpd",
+      "kind": "journal"
+     },
+     {
+      "id": "mail",
+      "label": "Correio (Postfix + Dovecot)",
+      "kind": "journal"
+     },
+     {
+      "id": "postfix",
+      "label": "Postfix",
+      "kind": "journal"
+     },
+     {
+      "id": "dovecot",
+      "label": "Dovecot",
+      "kind": "journal"
+     },
+     {
+      "id": "ssh",
+      "label": "OpenSSH",
+      "kind": "journal"
+     },
+     {
+      "id": "apache2",
+      "label": "Apache (serviço)",
+      "kind": "journal"
+     },
+     {
+      "id": "apache",
+      "label": "Apache (access.log)",
+      "kind": "arquivo"
+     },
+     {
+      "id": "apache-error",
+      "label": "Apache (error.log)",
+      "kind": "arquivo"
+     },
+     {
+      "id": "dns",
+      "label": "BIND 9",
+      "kind": "journal"
+     },
+     {
+      "id": "dhcp",
+      "label": "Kea DHCPv4",
+      "kind": "journal"
+     },
+     {
+      "id": "ntp",
+      "label": "Chrony",
+      "kind": "journal"
+     },
+     {
+      "id": "console",
+      "label": "Console N2",
+      "kind": "journal"
+     }
+    ]
+   }
+  },
+  {
+   "verificacao": "paginação por cursor: 2 páginas de 20 sem repetição e em ordem decrescente",
+   "aprovado": true,
+   "detalhe": {
+    "pagina1": 20,
+    "pagina2": 20,
+    "repetidas": 0,
+    "primeira": [
+     "2026-12-17T12:53:10.217Z"
+    ],
+    "ultima": [
+     "2026-12-17T12:38:25.694Z"
+    ],
+    "cursor_seguinte": true
+   }
+  },
+  {
+   "verificacao": "filtro de período (últimas 2 h, Chrony)",
+   "aprovado": true,
+   "detalhe": {
+    "linhas": 22,
+    "fora_do_periodo": []
+   }
+  },
+  {
+   "verificacao": "filtro de prioridade (até warning = 4)",
+   "aprovado": true,
+   "detalhe": {
+    "linhas": 50,
+    "acima_de_4": 0
+   }
+  },
+  {
+   "verificacao": "busca por texto combinada com período",
+   "aprovado": true,
+   "detalhe": {
+    "linhas": 28,
+    "sem_o_texto": []
+   }
+  },
+  {
+   "verificacao": "leitor pagina o access.log do Apache (fonte permitida ao leitor)",
+   "aprovado": true,
+   "detalhe": {
+    "pagina1": 10,
+    "pagina2": 10,
+    "cursor": "f:10"
+   }
+  },
+  {
+   "verificacao": "leitor não lê logs do sistema, de autenticação nem do console",
+   "aprovado": true,
+   "detalhe": {
+    "system": 403,
+    "auth": 403,
+    "console": 403
+   }
+  },
+  {
+   "verificacao": "entradas inválidas são recusadas (cursor, prioridade, período invertido, fonte)",
+   "aprovado": true,
+   "detalhe": {
+    "cursor": 400,
+    "prioridade": 400,
+    "periodo": 400,
+    "fonte": 400
+   }
+  }
+ ],
+ "rf_ops_01": [
+  {
+   "verificacao": "idempotência: mesma Idempotency-Key devolve a mesma operação sem reexecutar",
+   "aprovado": true,
+   "detalhe": {
+    "primeira": [
+     200,
+     false,
+     "9101bb6a-5814-46cc-878a-50668d309cc6"
+    ],
+    "repeticao": [
+     200,
+     true,
+     "9101bb6a-5814-46cc-878a-50668d309cc6"
+    ]
+   }
+  },
+  {
+   "verificacao": "operação registrada com estado final e instantes (criação → início → fim)",
+   "aprovado": true,
+   "detalhe": {
+    "state": "succeeded",
+    "action": "restart",
+    "resourceId": "vsftpd",
+    "actor": "teste-admin",
+    "requestedAt": "2026-12-17T12:53:54.842Z",
+    "startedAt": "2026-12-17T12:53:54.877Z",
+    "finishedAt": "2026-12-17T12:53:55.068Z",
+    "durationMs": 190
+   }
+  },
+  {
+   "verificacao": "mesma Idempotency-Key em outra ação é recusada",
+   "aprovado": true,
+   "detalhe": [
+    422,
+    {
+     "error": "Idempotency-Key já usada em outra operação."
+    }
+   ]
+  },
+  {
+   "verificacao": "concorrência: duas alterações simultâneas no mesmo serviço → uma executa, a outra recebe 409",
+   "aprovado": true,
+   "detalhe": {
+    "tentativa": 1,
+    "status": [
+     200,
+     409
+    ],
+    "mensagem_409": "Já existe uma operação em andamento neste recurso."
+   }
+  },
+  {
+   "verificacao": "queda do backend durante a execução → operação fica “resultado desconhecido”",
+   "aprovado": true,
+   "detalhe": {
+    "atraso_s": 0.25,
+    "resposta_ao_cliente": null,
+    "operacao": "7089c9c7-022c-49ab-8ae0-a9af77d88321",
+    "erro": "Backend reiniciado durante a execução."
+   }
+  },
+  {
+   "verificacao": "nova alteração no recurso é bloqueada enquanto o resultado é desconhecido",
+   "aprovado": true,
+   "detalhe": [
+    409,
+    "Há uma operação com resultado desconhecido neste recurso. Reconcilie antes de repetir."
+   ]
+  },
+  {
+   "verificacao": "reconciliação consulta o estado real e conclui a operação",
+   "aprovado": true,
+   "detalhe": [
+    200,
+    {
+     "state": "succeeded",
+     "error": null,
+     "result": {
+      "unit": "postfix.service",
+      "state": "ativo",
+      "activeState": "active",
+      "subState": "running",
+      "mainPid": 7945,
+      "since": "Thu 2026-12-17 09:53:57 -03"
+     }
+    }
+   ]
+  },
+  {
+   "verificacao": "serviço ativo depois do teste",
+   "aprovado": true,
+   "detalhe": {
+    "state": "ativo",
+    "activeState": "active",
+    "subState": "running",
+    "health": {
+     "healthy": true,
+     "check": "SMTP 25 (banner 220)",
+     "detail": "220 mail.empresa.test ESMTP Postfix (Debian)",
+     "latencyMs": 115,
+     "checkedAt": "2026-12-17T12:54:04.019Z"
+    }
+   }
+  },
+  {
+   "verificacao": "operador sem a permissão do serviço é recusado antes de registrar a operação",
+   "aprovado": false,
+   "detalhe": [
+    200,
+    null
+   ]
+  }
+ ],
+ "auditoria_resumo": [
+  [
+   "Logs",
+   "Consultar logs",
+   "falha"
+  ],
+  [
+   "Logs",
+   "Consultar logs",
+   "sucesso"
+  ],
+  [
+   "Logs",
+   "Listar fontes de log",
+   "sucesso"
+  ],
+  [
+   "Serviços",
+   "Acompanhar operação",
+   "sucesso"
+  ],
+  [
+   "Serviços",
+   "Consultar operações",
+   "sucesso"
+  ],
+  [
+   "Serviços",
+   "Consultar serviço",
+   "sucesso"
+  ],
+  [
+   "Serviços",
+   "Iniciar serviço",
+   "falha"
+  ],
+  [
+   "Serviços",
+   "Reconciliar operação",
+   "sucesso"
+  ],
+  [
+   "Serviços",
+   "Reiniciar serviço",
+   "falha"
+  ],
+  [
+   "Serviços",
+   "Reiniciar serviço",
+   "sucesso"
+  ],
+  [
+   "Sessão",
+   "Entrar",
+   "sucesso"
+  ],
+  [
+   "Usuários",
+   "Atualizar usuário",
+   "falha"
+  ],
+  [
+   "Usuários",
+   "Criar usuário",
+   "falha"
+  ],
+  [
+   "Usuários",
+   "Excluir usuário",
+   "sucesso"
+  ]
+ ],
+ "auditoria_negados": [
+  [
+   "leitor1",
+   "Logs",
+   "Consultar logs",
+   "Fonte de log fora do escopo de leitura."
+  ],
+  [
+   "leitor1",
+   "Usuários",
+   "Atualizar usuário",
+   "Perfil sem permissão."
+  ],
+  [
+   "leitor1",
+   "Usuários",
+   "Criar usuário",
+   "Perfil sem permissão."
+  ],
+  [
+   "leitor1",
+   "Usuários",
+   "Excluir usuário",
+   "Perfil sem permissão."
+  ],
+  [
+   "leitor1",
+   "Usuários",
+   "Listar usuários",
+   "Perfil sem permissão."
+  ],
+  [
+   "operador1",
+   "Usuários",
+   "Atualizar usuário",
+   "Perfil sem permissão."
+  ],
+  [
+   "operador1",
+   "Usuários",
+   "Criar usuário",
+   "Perfil sem permissão."
+  ],
+  [
+   "operador1",
+   "Usuários",
+   "Excluir usuário",
+   "Perfil sem permissão."
+  ],
+  [
+   "operador1",
+   "Usuários",
+   "Listar usuários",
+   "Perfil sem permissão."
+  ],
+  [
+   "rf-usr-189537",
+   "Serviços",
+   "Reiniciar serviço",
+   "Permissão ausente: services.vsftpd.restart."
+  ],
+  [
+   "rf-usr-189537",
+   "Sessão",
+   "Entrar",
+   "Credenciais incorretas."
+  ],
+  [
+   "rf-usr-189537",
+   "Usuários",
+   "Atualizar usuário",
+   "Perfil sem permissão."
+  ],
+  [
+   "rf-usr-189537",
+   "Usuários",
+   "Criar usuário",
+   "Perfil sem permissão."
+  ],
+  [
+   "rf-usr-189537",
+   "Usuários",
+   "Excluir usuário",
+   "Perfil sem permissão."
+  ],
+  [
+   "rf-usr-189537",
+   "Usuários",
+   "Listar usuários",
+   "Perfil sem permissão."
+  ],
+  [
+   null,
+   "Sessão",
+   "Consultar sessão",
+   "Sessão revogada ou expirada."
+  ]
+ ],
+ "fim": "2026-12-17T12:54:04.658Z",
+ "resumo": {
+  "rf_usr_01": "17/17",
+  "rf_log_01": "8/8",
+  "rf_ops_01": "8/9"
+ }
+}
